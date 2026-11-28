@@ -8,6 +8,7 @@ import {
   Send,
   Clock,
   ArrowUpRight,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SiteSettings } from '../types';
@@ -114,7 +115,7 @@ function parseBusinessHours(rawHours: string): BusinessHourItem[] {
       days = seg.slice(0, colonIdx).trim();
       hours = seg.slice(colonIdx + 1).trim();
     } else {
-      const match = seg.match(/^([a-zA-Z\s\-]+?)\s*[-:]?\s*(\d.*|closed.*)$/i);
+      const match = seg.match(/^([a-zA-Z\s-]+?)\s*[-:]?\s*(\d.*|closed.*)$/i);
       if (match) {
         days = match[1].trim();
         hours = match[2].trim();
@@ -690,6 +691,49 @@ const Contact: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Showroom & Location Map */}
+          <section id="map" className="mt-12 lg:mt-16">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400 mb-2">
+                  Showroom &amp; Studio
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-light text-neutral-950 dark:text-white">
+                  Find Us in Bengaluru
+                </h2>
+                <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400 max-w-2xl">
+                  Visit our Mission Road studio and Bangalore Curtains showroom to compare curtain fabrics, PVC and zebra blinds, mosquito mesh, and motorised tracks.
+                </p>
+              </div>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Decor+Drapes+Instyle+Mission+Road+Bengaluru"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:border-sky-400 dark:hover:border-sky-500 transition-colors shrink-0 self-start sm:self-auto"
+              >
+                <MapPin className="w-4 h-4 text-sky-500" />
+                <span>Open in Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
+              </a>
+            </div>
+
+            <Surface className="overflow-hidden p-2 sm:p-3">
+              <div className="w-full h-[320px] sm:h-[420px] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                <iframe
+                  title="Decor Drapes Instyle Bangalore Location Map"
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1944.0738054050848!2d77.58994253612006!3d12.962404815078278!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae15fde41358f3%3A0x51705d17187d7f8a!2sDecor%20Drapes%20Instyle%20%2F%20Monsoon%20Blinds%20%2F%20Zebra%20Blinds%20%2F%20Roller%20Blinds!5e0!3m2!1sen!2sin!4v1756963029833!5m2!1sen!2sin"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="transition-all duration-500"
+                />
+              </div>
+            </Surface>
+          </section>
 
           <div className="mt-20 pt-8 border-t border-neutral-200 dark:border-neutral-800 flex justify-center">
             <BrandMark />

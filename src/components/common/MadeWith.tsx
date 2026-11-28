@@ -37,11 +37,10 @@ const InstagramIcon: React.FC<{ className?: string }> = ({ className = "w-3.5 h-
   </svg>
 );
 
-export default function FooterMadeWith({
-  settings: _settings = [],
-}: {
+export default function FooterMadeWith(props: {
   settings?: SiteSettings[];
 }) {
+  void props.settings;
   const [open, setOpen] = useState(false);
   const [hasLiked, setHasLiked] = useState(false);
 
@@ -195,14 +194,15 @@ export default function FooterMadeWith({
             p-3.5
           "
         >
-          {/* Top Section: Avatar + Name + Contact Mail + Instagram + Close */}
+          {/* Top Section: Initials Avatar + Name + Contact Mail + Instagram + Close */}
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src="https://avatars.githubusercontent.com/u/125809323?v=4"
-                alt="Pankaj"
-                className="w-9 h-9 rounded-full object-cover ring-2 ring-neutral-200 dark:ring-neutral-700/80 flex-shrink-0"
-              />
+              <div
+                aria-hidden
+                className="w-9 h-9 rounded-full bg-gradient-to-br from-neutral-900 to-neutral-700 dark:from-neutral-100 dark:to-neutral-300 text-white dark:text-neutral-900 flex items-center justify-center font-bold text-sm ring-2 ring-neutral-200 dark:ring-neutral-700/80 flex-shrink-0 select-none"
+              >
+                P
+              </div>
               <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
                   Pankaj

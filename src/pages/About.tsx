@@ -7,11 +7,11 @@ import {
   Target,
   Award,
   Heart,
-  MapPin,
-  Phone,
-  Mail,
   ArrowUpRight,
+  GraduationCap,
+  Languages,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 function BrandMark() {
   return (
@@ -344,48 +344,203 @@ const About: React.FC = () => {
           <section className="mb-24 md:mb-32">
             <SectionHeading
               title="Meet Our Team"
-              subtitle="The people behind the excellence."
+              subtitle="Leadership, specialists, and craftspeople behind Decor Drapes Instyle."
             />
 
-            {teamMembers.length > 0 ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {teamMembers.map((member) => (
-                  <Surface
-                    key={member.id}
-                    className="group p-7 text-center hover:-translate-y-1 hover:shadow-md"
+            {teamMembers.length > 0 ? (() => {
+              const resolveTier = (member: TeamMember, idx: number): 1 | 2 | 3 => {
+                if (member.level === 1 || member.level === 2 || member.level === 3) {
+                  return member.level;
+                }
+                if (member.tier === 'leadership') return 1;
+                if (member.tier === 'lead') return 2;
+                if (member.tier === 'specialist') return 3;
+
+                const pos = (member.position || '').toLowerCase();
+                if (/(founder|owner|ceo|director|managing|partner|proprietor)/.test(pos)) return 1;
+                if (/(head|lead|manager|supervisor|coordinator|architect)/.test(pos)) return 2;
+                if (idx === 0) return 1;
+                return 3;
+              };
+
+              const tier1: TeamMember[] = [];
+              const tier2: TeamMember[] = [];
+              const tier3: TeamMember[] = [];
+
+              teamMembers.forEach((m, idx) => {
+                const t = resolveTier(m, idx);
+                if (t === 1) tier1.push(m);
+                else if (t === 2) tier2.push(m);
+                else tier3.push(m);
+              });
+
+              const formatLanguages = (
+                langs?: string | string[] | Record<string, string>
+              ): string => {
+                if (!langs) return '';
+                if (Array.isArray(langs)) return langs.filter(Boolean).join(', ');
+                if (typeof langs === 'object') {
+                  return Object.values(langs).filter(Boolean).join(', ');
+                }
+                return langs.trim();
+              };
+
+              const renderMemberCard = (member: TeamMember, size: 'lg' | 'md' | 'sm') => {
+                const spokenLanguages = formatLanguages(
+                  member.languages as string | string[] | Record<string, string> | undefined
+                );
+
+                return (
+                <Surface
+                  key={member.id}
+                  className={`group text-center hover:-translate-y-1 hover:shadow-md ${
+                    size === 'lg'
+                      ? 'p-8 sm:p-9 w-full max-w-md border-sky-200/80 dark:border-sky-500/30'
+                      : size === 'md'
+                      ? 'p-7 w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] max-w-sm'
+                      : 'p-6 sm:p-7'
+                  }`}
+                >
+                  <div
+                    className={`relative mx-auto ${
+                      size === 'lg' ? 'w-28 h-28' : size === 'md' ? 'w-24 h-24' : 'w-20 h-20'
+                    }`}
                   >
-                    <div className="relative w-24 h-24 mx-auto">
-                      <div className="absolute inset-0 rounded-full bg-gradient-to-br from-sky-400 to-amber-400 opacity-0 group-hover:opacity-100 blur-md transition-opacity duration-500" />
-
-                      <div className="relative w-24 h-24 overflow-hidden rounded-full ring-4 ring-white dark:ring-neutral-900">
-                        <img
-                          src={
-                            member.image ||
-                            'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg'
-                          }
-                          alt={member.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-br from-sky-400 to-amber-400 opacity-0 group-hover:opacity-100 blur-md transition-opacity duration-500" />
+                    <div
+                      className={`relative overflow-hidden rounded-full ring-4 ring-white dark:ring-neutral-900 ${
+                        size === 'lg' ? 'w-28 h-28' : size === 'md' ? 'w-24 h-24' : 'w-20 h-20'
+                      }`}
+                    >
+                      <img
+                        src={
+                          member.image ||
+                          'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg'
+                        }
+                        alt={member.name}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
+                  </div>
 
-                    <div className="mt-6">
-                      <h3 className="text-lg font-medium text-neutral-950 dark:text-white">
-                        {member.name}
-                      </h3>
+                  <div className="mt-5">
+                    {(member.department || member.experience) && (
+                      <div className="mb-2 flex flex-wrap justify-center gap-1.5">
+                        {member.department && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 dark:bg-sky-400/10 text-sky-700 dark:text-sky-300">
+                            {member.department}
+                          </span>
+                        )}
+                        {member.experience && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 dark:bg-amber-400/10 text-amber-700 dark:text-amber-300">
+                            {member.experience}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                      <p className="mt-1 text-sm font-medium text-sky-600 dark:text-sky-400">
-                        {member.position}
+                    <h3
+                      className={`${
+                        size === 'lg' ? 'text-xl' : 'text-lg'
+                      } font-medium text-neutral-950 dark:text-white`}
+                    >
+                      {member.name}
+                    </h3>
+
+                    <p className="mt-1 text-sm font-medium text-sky-600 dark:text-sky-400">
+                      {member.position}
+                    </p>
+
+                    {member.location && (
+                      <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+                        {member.location}
                       </p>
+                    )}
 
-                      <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400 leading-6 max-w-xs mx-auto">
+                    {(member.education || spokenLanguages) && (
+                      <div className="mt-3 flex flex-col items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
+                        {member.education && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-200">
+                            <GraduationCap className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                            <span>{member.education}</span>
+                          </span>
+                        )}
+                        {spokenLanguages && (
+                          <span className="inline-flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400">
+                            <Languages className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span>{spokenLanguages}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {member.bio && (
+                      <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400 leading-6 max-w-xs mx-auto">
                         {member.bio}
                       </p>
+                    )}
+
+                    {member.reportsTo && (
+                      <p className="mt-3 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+                        Reports to: {member.reportsTo}
+                      </p>
+                    )}
+                  </div>
+                </Surface>
+                );
+              };
+
+              return (
+                <div className="space-y-2">
+                  {/* Tier 1: Leadership */}
+                  {tier1.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-6">
+                      {tier1.map((m) => renderMemberCard(m, 'lg'))}
                     </div>
-                  </Surface>
-                ))}
-              </div>
-            ) : (
+                  )}
+
+                  {/* Org Connector Stem */}
+                  {tier1.length > 0 && (tier2.length > 0 || tier3.length > 0) && (
+                    <div className="py-1" aria-hidden>
+                      <div className="w-px h-8 bg-neutral-300 dark:bg-neutral-700 mx-auto" />
+                      <div className="max-w-3xl mx-auto h-px bg-neutral-200 dark:bg-neutral-800" />
+                    </div>
+                  )}
+
+                  {/* Tier 2: Department Leads */}
+                  {tier2.length > 0 && (
+                    <div className="pt-2">
+                      <p className="text-center text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500 mb-5">
+                        Department Leads &amp; Consultation
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-5">
+                        {tier2.map((m) => renderMemberCard(m, 'md'))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Org Connector Stem to Tier 3 */}
+                  {tier2.length > 0 && tier3.length > 0 && (
+                    <div className="py-2" aria-hidden>
+                      <div className="w-px h-8 bg-neutral-300 dark:bg-neutral-700 mx-auto" />
+                      <div className="max-w-4xl mx-auto h-px bg-neutral-200 dark:bg-neutral-800" />
+                    </div>
+                  )}
+
+                  {/* Tier 3: Specialists & Installation Team */}
+                  {tier3.length > 0 && (
+                    <div className="pt-2">
+                      <p className="text-center text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500 mb-5">
+                        Design, Tailoring &amp; Installation Specialists
+                      </p>
+                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {tier3.map((m) => renderMemberCard(m, 'sm'))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })() : (
               <Surface className="text-center p-10 border-dashed">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-sky-50 dark:bg-sky-400/10 flex items-center justify-center">
                   <Users className="w-7 h-7 text-sky-500 dark:text-sky-400" />
@@ -401,76 +556,34 @@ const About: React.FC = () => {
           </section>
 
           <section>
-            <SectionHeading
-              title="Visit Us"
-              subtitle="We'd love to connect with you."
-            />
-
-            <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-6">
-              <Surface className="overflow-hidden p-2">
-                <div className="w-full h-[300px] sm:h-[360px] rounded-2xl overflow-hidden">
-                  <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1944.0738054050848!2d77.58994253612006!3d12.962404815078278!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae15fde41358f3%3A0x51705d17187d7f8a!2sDecor%20Drapes%20Instyle%20%2F%20Monsoon%20Blinds%20%2F%20Zebra%20Blinds%20%2F%20Roller%20Blinds!5e0!3m2!1sen!2sin!4v1756963029833!5m2!1sen!2sin"
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="grayscale hover:grayscale-0 transition-all duration-500"
-                  />
-                </div>
-              </Surface>
-
-              <Surface className="p-7 sm:p-8">
+            <Surface className="p-8 sm:p-10 lg:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="max-w-xl">
                 <p className="text-xs uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400 mb-2">
-                  Come visit
+                  Showroom &amp; Home Visits
                 </p>
-
-                <h3 className="text-xl font-medium text-neutral-950 dark:text-white mb-7">
-                  {storeName}
-                </h3>
-
-                <div className="space-y-5">
-                  <div className="flex items-start gap-4">
-                    <IconTile icon={MapPin} tone="sky" />
-                    <div className="pt-1">
-                      <p className="text-xs uppercase tracking-wider text-neutral-400 dark:text-neutral-500 mb-1">
-                        Address
-                      </p>
-                      <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-6">
-                        {getSetting('store_address') ||
-                          '123 MG Road, Bengaluru, India'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <IconTile icon={Phone} tone="gold" />
-                    <div>
-                      <p className="text-xs uppercase tracking-wider text-neutral-400 dark:text-neutral-500 mb-1">
-                        Phone
-                      </p>
-                      <p className="text-sm text-neutral-700 dark:text-neutral-300">
-                        {getSetting('primary_phone') || '+91 98765 43210'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <IconTile icon={Mail} tone="sky" />
-                    <div>
-                      <p className="text-xs uppercase tracking-wider text-neutral-400 dark:text-neutral-500 mb-1">
-                        Email
-                      </p>
-                      <p className="text-sm text-neutral-700 dark:text-neutral-300 break-all">
-                        {getSetting('primary_email') || 'info@decordrapes.com'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </Surface>
-            </div>
+                <h2 className="text-2xl sm:text-3xl font-light text-neutral-950 dark:text-white">
+                  Ready to explore swatches in person?
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  Visit our Mission Road showroom in Bengaluru (Bangalore Curtains), or reach out for directions, timings, and free doorstep measurement.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <Link
+                  to="/contact#map"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-medium transition-colors shadow-sm"
+                >
+                  <span>View Map &amp; Contact</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/products"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-sm font-medium transition-colors"
+                >
+                  <span>Browse Products</span>
+                </Link>
+              </div>
+            </Surface>
           </section>
 
           <div className="mt-20 pt-8 border-t border-neutral-200 dark:border-neutral-800 flex justify-center">

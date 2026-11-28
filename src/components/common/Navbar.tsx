@@ -85,23 +85,58 @@ const Navbar: React.FC = () => {
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
   const [aboutMenuOpen, setAboutMenuOpen] = useState(false);
-  const aboutMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const aboutOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aboutCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aboutMenuRef = useRef<HTMLDivElement>(null);
 
+  const clearAboutTimers = () => {
+    if (aboutOpenTimeoutRef.current) {
+      clearTimeout(aboutOpenTimeoutRef.current);
+      aboutOpenTimeoutRef.current = null;
+    }
+    if (aboutCloseTimeoutRef.current) {
+      clearTimeout(aboutCloseTimeoutRef.current);
+      aboutCloseTimeoutRef.current = null;
+    }
+  };
+
   const handleAboutMouseEnter = () => {
-    if (aboutMenuTimeoutRef.current) clearTimeout(aboutMenuTimeoutRef.current);
-    setAboutMenuOpen(true);
+    if (aboutCloseTimeoutRef.current) {
+      clearTimeout(aboutCloseTimeoutRef.current);
+      aboutCloseTimeoutRef.current = null;
+    }
+    if (!aboutMenuOpen && !aboutOpenTimeoutRef.current) {
+      aboutOpenTimeoutRef.current = setTimeout(() => {
+        setAboutMenuOpen(true);
+        aboutOpenTimeoutRef.current = null;
+      }, 200);
+    }
   };
 
   const handleAboutMouseLeave = () => {
-    aboutMenuTimeoutRef.current = setTimeout(() => {
+    if (aboutOpenTimeoutRef.current) {
+      clearTimeout(aboutOpenTimeoutRef.current);
+      aboutOpenTimeoutRef.current = null;
+    }
+    aboutCloseTimeoutRef.current = setTimeout(() => {
       setAboutMenuOpen(false);
-    }, 160);
+      aboutCloseTimeoutRef.current = null;
+    }, 220);
+  };
+
+  const closeAboutMenu = () => {
+    clearAboutTimers();
+    setAboutMenuOpen(false);
   };
 
   useEffect(() => {
+    clearAboutTimers();
     setAboutMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    return () => clearAboutTimers();
+  }, []);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -221,16 +256,6 @@ const Navbar: React.FC = () => {
       to: "/catalogue",
       icon: <BookOpen size={12} />,
     },
-    {
-      label: "Check Warranty",
-      to: "/warranty",
-      icon: <ShieldCheck size={12} />,
-    },
-    {
-      label: "About Us",
-      to: "/about",
-      icon: <Info size={12} />,
-    },
   ];
 
   return (
@@ -244,22 +269,38 @@ const Navbar: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            {/* Left Section - Logo & Navigation */}
-            <div className="flex items-center space-x-8">
-              {/* Minimal Brand Identity */}
+            {/* Left Section - Collab Logos & Navigation */}
+            <div className="flex items-center space-x-5 xl:space-x-8">
+              {/* Brand Collab Identity: Instyle x Bangalore Curtains */}
               <Link
                 to="/"
-                className="flex items-center gap-2 flex-shrink-0 group focus:outline-none"
-                title={storeName || "Decor Drapes Instyle"}
+                className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 group focus:outline-none"
+                title={`${storeName || "Decor Drapes Instyle"} x Curtains in Bangalore (Bangalore Curtains)`}
               >
                 <img
                   src="https://res.cloudinary.com/dmiwq3l2s/image/upload/v1764768203/vfw82jmca7zl5p86czhy.png"
-                  alt="Instyle Logo"
+                  alt="Decor Drapes Instyle Logo"
                   className="w-7 h-7 sm:w-8 sm:h-8 object-contain transition-transform duration-300 group-hover:scale-105"
                 />
-                <span className="font-display font-bold text-base sm:text-lg tracking-tight text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors">
+                <span className="font-display font-bold text-sm sm:text-base tracking-tight text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors">
                   Instyle
                 </span>
+                <span className="text-neutral-300 dark:text-neutral-600 text-xs font-light select-none" aria-hidden>
+                  ×
+                </span>
+                <img
+                  src="/logos/bangalore-curtains.png"
+                  alt="Bangalore Curtains Affiliate Showroom"
+                  className="w-7 h-7 sm:w-8 sm:h-8 object-contain transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="hidden sm:flex flex-col leading-none">
+                  <span className="text-xs font-semibold tracking-tight text-neutral-800 dark:text-neutral-200">
+                    Bangalore Curtains
+                  </span>
+                  <span className="text-[9px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Showroom Affiliate
+                  </span>
+                </div>
               </Link>
 
               {/* Desktop Navigation Links - Simple and Clean */}
@@ -310,7 +351,7 @@ const Navbar: React.FC = () => {
                                 {/* Featured Showcase Image Card */}
                                 <Link
                                   to="/about"
-                                  onClick={() => setAboutMenuOpen(false)}
+                                  onClick={closeAboutMenu}
                                   className="group relative rounded-2xl overflow-hidden bg-neutral-950 flex flex-col justify-end p-5 min-h-[260px] border border-neutral-200/50 dark:border-neutral-800 animate-mega-showcase"
                                 >
                                   <img
@@ -339,7 +380,7 @@ const Navbar: React.FC = () => {
                                 <div className="flex flex-col justify-between space-y-1 py-0.5">
                                   <Link
                                     to="/our-work"
-                                    onClick={() => setAboutMenuOpen(false)}
+                                    onClick={closeAboutMenu}
                                     className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item"
                                   >
                                     <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -358,7 +399,7 @@ const Navbar: React.FC = () => {
 
                                   <Link
                                     to="/catalogue"
-                                    onClick={() => setAboutMenuOpen(false)}
+                                    onClick={closeAboutMenu}
                                     className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:40ms]"
                                   >
                                     <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-400/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -377,7 +418,7 @@ const Navbar: React.FC = () => {
 
                                   <Link
                                     to="/warranty"
-                                    onClick={() => setAboutMenuOpen(false)}
+                                    onClick={closeAboutMenu}
                                     className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:80ms]"
                                   >
                                     <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-400/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -396,7 +437,7 @@ const Navbar: React.FC = () => {
 
                                   <Link
                                     to="/about"
-                                    onClick={() => setAboutMenuOpen(false)}
+                                    onClick={closeAboutMenu}
                                     className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:120ms]"
                                   >
                                     <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-400/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -591,12 +632,18 @@ const Navbar: React.FC = () => {
                 >
                   <img
                     src="https://res.cloudinary.com/dmiwq3l2s/image/upload/v1764768203/vfw82jmca7zl5p86czhy.png"
-                    alt="Instyle Logo"
+                    alt="Decor Drapes Instyle Logo"
                     className="w-7 h-7 object-contain"
                   />
-                  <div className="font-display font-bold text-neutral-900 dark:text-white text-base">
+                  <span className="font-display font-bold text-neutral-900 dark:text-white text-sm">
                     Instyle
-                  </div>
+                  </span>
+                  <span className="text-neutral-400 text-xs">×</span>
+                  <img
+                    src="/logos/bangalore-curtains.png"
+                    alt="Bangalore Curtains Logo"
+                    className="w-7 h-7 object-contain"
+                  />
                 </Link>
                 <button
                   onClick={() => setSidebarOpen(false)}

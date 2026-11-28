@@ -1,49 +1,60 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import Spinner from '../components/common/Spinner';
-import { ref, onValue } from '../config/firebase';
-import { database as db } from '../config/firebase';
+import { ref, onValue, database as db } from '../config/firebase';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
+import { ArrowRight, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
 interface WorkItem {
   id: string;
   url?: string;
+  imageUrl?: string;
   caption?: string;
-  type?: 'image' | 'video';
-  videoUrl?: string;
+  type?: string;
   category?: string;
   title?: string;
-  width?: number;
-  height?: number;
+  createdAt?: string | number;
 }
 
 interface OurWorkPublicProps {
   horizontalPreview?: boolean;
+  animatedReel?: boolean;
   previewCount?: number;
   items?: WorkItem[];
   showTitle?: boolean;
   isEmbedded?: boolean;
 }
 
+// Optimize Cloudinary image delivery cleanly without modifying already-transformed URLs
+function optimizeImageUrl(rawUrl: string): string {
+  if (!rawUrl) return '';
+  if (rawUrl.includes('res.cloudinary.com') && rawUrl.includes('/image/upload/') && !rawUrl.includes('/f_auto')) {
+    return rawUrl.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_900/');
+  }
+  return rawUrl;
+}
+
 const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
   horizontalPreview = false,
+  animatedReel = false,
   previewCount,
   items: propItems,
   showTitle = true,
-  isEmbedded = false
+  isEmbedded = false,
 }) => {
   const [items, setItems] = useState<WorkItem[]>(propItems || []);
   const [loading, setLoading] = useState(propItems ? false : true);
   const [index, setIndex] = useState<number | null>(null);
   const [columns, setColumns] = useState(2);
+  const stripRef = useRef<HTMLDivElement>(null);
 
-  // Calculate column count based on screen size
   useEffect(() => {
-    if (horizontalPreview) return;
-    
+    if (horizontalPreview || animatedReel || isEmbedded) return;
+
     const updateColumns = () => {
       const width = window.innerWidth;
       if (width < 640) setColumns(2);
@@ -55,238 +66,280 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
     updateColumns();
     window.addEventListener('resize', updateColumns);
     return () => window.removeEventListener('resize', updateColumns);
-  }, [horizontalPreview]);
+  }, [horizontalPreview, animatedReel, isEmbedded]);
 
-  // Fetch items from Firebase if not provided via props
+  // Fetch images ONLY from Firebase ourWork (skipping video entries and duplicate URLs)
   useEffect(() => {
     if (!propItems) {
-      const unsubscribe = onValue(ref(db, "ourWork"), (snapshot) => {
-        if (snapshot.exists()) {
-          const data = snapshot.val();
-          const arr: WorkItem[] = Object.keys(data).map((key) => ({
-            id: key,
-            ...data[key],
-            title: data[key].caption || 'Our Work',
-          }));
+      const unsubscribe = onValue(
+        ref(db, 'ourWork'),
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.val();
+            const seenUrls = new Set<string>();
+            const imageOnly: WorkItem[] = Object.keys(data)
+              .map((key) => {
+                const raw = data[key] || {};
+                const imgUrl = (raw.url || raw.imageUrl || '').trim();
+                return {
+                  id: key,
+                  ...raw,
+                  url: imgUrl,
+                  title: raw.caption || raw.title || 'Installation Work',
+                } as WorkItem;
+              })
+              .reverse()
+              .filter((item) => {
+                if ((item.type || 'image').toLowerCase() === 'video' || !item.url) {
+                  return false;
+                }
+                const normalized = item.url.split('?')[0];
+                if (seenUrls.has(normalized)) return false;
+                seenUrls.add(normalized);
+                return true;
+              });
 
-          setItems(previewCount ? arr.slice(0, previewCount) : arr);
-        }
-        setLoading(false);
-      });
+            setItems(previewCount ? imageOnly.slice(0, previewCount) : imageOnly);
+          } else {
+            setItems([]);
+          }
+          setLoading(false);
+        },
+        () => setLoading(false)
+      );
 
       return () => unsubscribe();
     }
-  }, [horizontalPreview, previewCount, propItems]);
+  }, [previewCount, propItems]);
 
-  // Create image-only array for lightbox
-  const imageItems = useMemo(() => 
-    items.filter(item => item.type === "image"), 
-    [items]
-  );
+  // Deduplicated unique display items strictly from Firebase / propItems (never demo images)
+  const displayItems = useMemo(() => {
+    const seen = new Set<string>();
+    return items.filter((item) => {
+      const url = (item.url || item.imageUrl || '').trim();
+      if (!url || (item.type || 'image').toLowerCase() === 'video') return false;
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
+  }, [items]);
 
-  // Group items into columns for masonry layout
+  const useEmbeddedShowcase = isEmbedded || animatedReel;
+
   const columnsArray = useMemo(() => {
-    if (horizontalPreview) return [];
-    
+    if (horizontalPreview || useEmbeddedShowcase) return [];
+
     const columnsArr: WorkItem[][] = Array.from({ length: columns }, () => []);
-    items.forEach((item, index) => {
-      columnsArr[index % columns].push(item);
+    displayItems.forEach((item, idx) => {
+      columnsArr[idx % columns].push(item);
     });
     return columnsArr;
-  }, [items, columns, horizontalPreview]);
+  }, [displayItems, columns, horizontalPreview, useEmbeddedShowcase]);
 
-  // Skeleton loader
-  const Skeleton = () => (
-    <div 
-      className="animate-pulse bg-neutral-200/80 dark:bg-neutral-800/80 rounded-3xl w-full"
-      style={{ height: `${200 + Math.random() * 200}px` }}
-    />
-  );
+  const openLightboxForItem = (itemId: string) => {
+    const idx = displayItems.findIndex((img) => img.id === itemId);
+    if (idx !== -1) setIndex(idx);
+  };
 
-  // Render individual item card
-  const renderItem = (item: WorkItem) => {
+  const scrollStrip = (dir: -1 | 1) => {
+    if (!stripRef.current) return;
+    stripRef.current.scrollBy({ left: dir * 340, behavior: 'smooth' });
+  };
+
+  const renderCard = (item: WorkItem, showcaseMode = false) => {
+    const src = optimizeImageUrl(item.url || item.imageUrl || '');
     return (
-      <div 
+      <div
         key={item.id}
-        className={`
-          group relative bg-white dark:bg-neutral-900/80
-          border border-neutral-200/80 dark:border-neutral-800
-          rounded-3xl shadow-sm hover:shadow-xl dark:shadow-black/20
-          overflow-hidden transition-all duration-300
-          hover:-translate-y-0.5
-          ${horizontalPreview ? 'flex-shrink-0 w-72 mx-2' : 'w-full mb-4'}
-        `}
-        onClick={() => {
-          if (item.type === 'image') {
-            const imageIndex = imageItems.findIndex(img => img.id === item.id);
-            if (imageIndex !== -1) setIndex(imageIndex);
+        onClick={() => openLightboxForItem(item.id)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openLightboxForItem(item.id);
           }
         }}
+        className={`group relative overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800/80 cursor-pointer transition-all hover:shadow-md ${
+          showcaseMode
+            ? displayItems.length <= 4
+              ? 'w-full'
+              : 'w-72 sm:w-80 shrink-0 snap-start'
+            : horizontalPreview
+            ? 'flex-shrink-0 w-72 mx-2 mb-4'
+            : 'w-full mb-4'
+        }`}
       >
-        {/* Media type indicator */}
-        <div className="absolute top-3 right-3 z-10">
-          <div className={`
-            px-3 py-1 rounded-full text-xs font-medium
-            ${item.type === 'video' 
-              ? 'bg-amber-500/95 text-white' 
-              : 'bg-white/90 dark:bg-neutral-900/90 text-neutral-700 dark:text-neutral-300 border border-white/60 dark:border-neutral-700/80'
-            }
-          `}>
-            {item.type === 'video' ? 'Video' : 'Image'}
-          </div>
-        </div>
-
-        {item.type === 'video' && item.videoUrl ? (
-          <div className="relative pb-[56.25%]">
-            <iframe
-              src={item.videoUrl}
-              className="absolute inset-0 w-full h-full object-cover rounded-t-3xl"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              title={item.title}
-            />
-          </div>
-        ) : (
-          <div className="relative overflow-hidden">
-            <img 
-              src={item.url || '/placeholder-work.jpg'} 
-              alt={item.title || 'Our work item'} 
-              className="w-full h-auto rounded-t-3xl group-hover:scale-[1.025] transition-transform duration-500"
-              loading="lazy"
-            />
-            {/* View overlay for images */}
-            <div className="absolute inset-0 bg-sky-500/0 group-hover:bg-sky-500/10 transition-colors duration-300 rounded-t-3xl" />
-          </div>
-        )}
-        
-        <div className="p-4">
-          {item.caption && (
-            <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed">
-              {item.caption}
-            </p>
-          )}
-          {item.category && (
-            <button className="
-              bg-sky-50 dark:bg-sky-400/10
-              hover:bg-sky-100 dark:hover:bg-sky-400/15
-              text-sky-700 dark:text-sky-300
-              border border-sky-100 dark:border-sky-400/20
-              text-xs font-medium px-3 py-1.5 rounded-full transition-colors
-            ">
-              {item.category}
-            </button>
+        <div className={`relative overflow-hidden ${showcaseMode ? 'aspect-[4/3]' : ''}`}>
+          <img
+            src={src}
+            alt={item.caption || item.title || 'Decor Drapes Instyle installation'}
+            className={`w-full ${
+              showcaseMode ? 'h-full object-cover' : 'h-auto'
+            } group-hover:scale-[1.03] transition-transform duration-500`}
+            loading={showcaseMode ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+          {(item.category || item.caption) && (
+            <>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                {item.category && (
+                  <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-amber-300 mb-1">
+                    {item.category}
+                  </span>
+                )}
+                {item.caption && (
+                  <p className="text-xs sm:text-sm text-white/95 leading-snug line-clamp-2">
+                    {item.caption}
+                  </p>
+                )}
+              </div>
+            </>
           )}
         </div>
-
-        {/* View button overlay for images */}
-        {item.type === 'image' && (
-          <div className="
-            absolute inset-0 flex items-center justify-center
-            opacity-0 group-hover:opacity-100 transition-opacity duration-300
-            bg-neutral-950/20 rounded-3xl pointer-events-none
-          ">
-            <div className="
-              bg-white/95 dark:bg-neutral-900/95
-              text-neutral-900 dark:text-white
-              border border-neutral-200/80 dark:border-neutral-700
-              px-5 py-2.5 rounded-full text-sm font-medium shadow-lg
-            ">
-              View Full Size
-            </div>
-          </div>
-        )}
       </div>
     );
   };
 
   return (
-    <div className={horizontalPreview || isEmbedded
-        ? "w-full"
-        : "relative overflow-hidden bg-neutral-50 dark:bg-neutral-950 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 text-neutral-900 dark:text-neutral-100 transition-colors duration-300"}>
-      {/* Subtle brand atmosphere */}
-      {!horizontalPreview && !isEmbedded && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[32rem] -translate-x-1/2 rounded-full bg-sky-400/5 blur-3xl"
-        />
-      )}
-
+    <div
+      className={
+        horizontalPreview || useEmbeddedShowcase
+          ? 'w-full'
+          : 'relative overflow-hidden bg-neutral-50 dark:bg-neutral-950 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-neutral-900 dark:text-neutral-100 transition-colors duration-300'
+      }
+    >
       {/* Header */}
       {!horizontalPreview && showTitle && (
-        <div className="relative text-center mb-10 sm:mb-12">
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-200/80 dark:border-amber-400/20 bg-amber-50 dark:bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 mb-4">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            Portfolio
-          </span>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight text-neutral-950 dark:text-white mb-3">
-            Our Work
-          </h1>
-          <p className="max-w-2xl mx-auto text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
-            Explore our latest projects and creative work
-          </p>
+        <div
+          className={
+            isEmbedded
+              ? 'mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4'
+              : 'relative text-center mb-12'
+          }
+        >
+          <div className={isEmbedded ? 'max-w-xl' : 'max-w-2xl mx-auto'}>
+            <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0373ab] dark:text-[#4db8ee] font-semibold">
+              Recent Installations
+            </span>
+            <h2
+              className={
+                isEmbedded
+                  ? 'hm-display mt-1.5 text-3xl sm:text-4xl lg:text-5xl font-semibold text-neutral-900 dark:text-white'
+                  : 'text-3xl sm:text-4xl md:text-5xl font-light tracking-tight text-neutral-950 dark:text-white mt-2 mb-3'
+              }
+            >
+              Our Work in Bengaluru
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+              Real residential and commercial installations photographed after fitting.
+            </p>
+          </div>
+
+          {isEmbedded && (
+            <div className="flex items-center gap-3 shrink-0">
+              {displayItems.length > 4 && (
+                <div className="hidden sm:flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollStrip(-1)}
+                    aria-label="Scroll previous work"
+                    className="p-2 rounded-full border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollStrip(1)}
+                    aria-label="Scroll next work"
+                    className="p-2 rounded-full border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+              <Link
+                to="/our-work"
+                className="group inline-flex items-center gap-2 font-medium text-sm sm:text-base text-[#0373ab] hover:text-[#058dd0] dark:text-[#4db8ee] dark:hover:text-white"
+              >
+                <span>Explore full gallery</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Horizontal preview mode */}
-      {horizontalPreview ? (
-        <div className="flex gap-4 w-full overflow-x-auto pb-5 hide-scrollbar px-4 sm:px-6">
-          {loading
-            ? Array(previewCount || 8).fill(0).map((_, i) => (
-                <div key={i} className="flex-shrink-0 w-72">
-                  <Skeleton />
-                </div>
-              ))
-            : items.map((item) => renderItem(item))}
+      {loading ? (
+        <div className="py-16 flex items-center justify-center w-full">
+          <Spinner fullScreen={false} text="Loading installation photos..." />
         </div>
-      ) : loading ? (
-        <div className="py-24 flex items-center justify-center w-full">
-          <Spinner fullScreen={false} text="Loading our portfolio..." />
+      ) : displayItems.length === 0 ? (
+        <div className="text-center py-14 px-4 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800 bg-white/50 dark:bg-neutral-900/40">
+          <ImageIcon className="w-9 h-9 mx-auto text-neutral-400 dark:text-neutral-500 mb-3" />
+          <p className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            No installation photos available yet.
+          </p>
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+            Photos of recent curtain, blind, and motorised installations will appear here soon.
+          </p>
+        </div>
+      ) : useEmbeddedShowcase ? (
+        /* Unique, non-repeating embedded gallery */
+        displayItems.length <= 4 ? (
+          <div
+            className={`grid gap-5 ${
+              displayItems.length === 1
+                ? 'grid-cols-1 max-w-md'
+                : displayItems.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2'
+                : displayItems.length === 3
+                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+            }`}
+          >
+            {displayItems.map((item) => renderCard(item, true))}
+          </div>
+        ) : (
+          <div
+            ref={stripRef}
+            className="flex gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-2"
+          >
+            {displayItems.map((item) => renderCard(item, true))}
+          </div>
+        )
+      ) : horizontalPreview ? (
+        <div className="flex gap-4 w-full overflow-x-auto pb-5 hide-scrollbar px-4 sm:px-6">
+          {displayItems.map((item) => renderCard(item, false))}
         </div>
       ) : (
-        /* Masonry grid mode */
         <div
           className="masonry-grid"
-          style={{
-            '--columns': columns,
-            '--gap': '1.5rem',
-          } as React.CSSProperties}
+          style={
+            {
+              '--columns': columns,
+              '--gap': '1.25rem',
+            } as React.CSSProperties
+          }
         >
           {columnsArray.map((column, colIndex) => (
             <div key={`col-${colIndex}`} className="masonry-column">
-              {column.map((item) => renderItem(item))}
+              {column.map((item) => renderCard(item, false))}
             </div>
           ))}
         </div>
       )}
 
-      {/* Empty state */}
-      {!loading && items.length === 0 && (
-        <div className="relative text-center py-16 sm:py-20">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-sky-50 dark:bg-sky-400/10 border border-sky-100 dark:border-sky-400/20 flex items-center justify-center">
-            <svg className="w-10 h-10 text-sky-500 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <h3 className="text-xl font-light text-neutral-900 dark:text-neutral-100 mb-2">
-            No Work Available
-          </h3>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Check back soon for our latest projects
-          </p>
-        </div>
-      )}
-
-      {/* Lightbox for images */}
-      {!horizontalPreview && index !== null && (
+      {index !== null && (
         <Lightbox
-          slides={imageItems.map(i => ({ src: i.url! }))}
+          slides={displayItems.map((i) => ({ src: optimizeImageUrl(i.url || i.imageUrl || '') }))}
           open={index !== null}
           index={index}
           close={() => setIndex(null)}
           plugins={[Zoom, Thumbnails]}
           styles={{
-            container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+            container: { backgroundColor: 'rgba(0, 0, 0, 0.92)' },
           }}
         />
       )}
@@ -297,41 +350,17 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
           grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
           gap: var(--gap);
         }
-        
         .masonry-column {
           display: flex;
           flex-direction: column;
           gap: var(--gap);
         }
-
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
         .hide-scrollbar {
           -ms-overflow-style: none;
           scrollbar-width: none;
-        }
-        
-        /* Better image loading */
-        img {
-          display: block;
-          max-width: 100%;
-          height: auto;
-        }
-
-        /* Keep the masonry layout comfortable on narrow screens */
-        @media (max-width: 639px) {
-          .masonry-grid {
-            gap: 0.875rem;
-          }
-          .masonry-column {
-            gap: 0.875rem;
-          }
-        }
-        
-        /* Smooth transitions */
-        * {
-          transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
         }
       `}</style>
     </div>

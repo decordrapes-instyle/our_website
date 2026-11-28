@@ -124,20 +124,24 @@ const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-6">
-            <div className="flex items-center space-x-2">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center">
-                <img
-                  src="https://res.cloudinary.com/dmiwq3l2s/image/upload/v1764768203/vfw82jmca7zl5p86czhy.png"
-                  alt="Store Logo"
-                  className="w-8 h-8 object-contain"
-                />
-              </div>
-              <span className="text-2xl font-bold">
+            <div className="flex items-center space-x-2.5">
+              <img
+                src="https://res.cloudinary.com/dmiwq3l2s/image/upload/v1764768203/vfw82jmca7zl5p86czhy.png"
+                alt="Decor Drapes Instyle Logo"
+                className="w-8 h-8 object-contain"
+              />
+              <span className="text-xl font-bold">
                 Instyle
               </span>
+              <span className="text-neutral-400 text-sm">×</span>
+              <img
+                src="/logos/bangalore-curtains.png"
+                alt="Bangalore Curtains Showroom"
+                className="w-8 h-8 object-contain"
+              />
             </div>
-            <p className="text-gray-400 leading-relaxed">
-              {getSetting("store_tagline")}
+            <p className="text-neutral-500 dark:text-neutral-400 text-sm leading-relaxed">
+              {getSetting("store_tagline") || "Curtains in Bangalore (Bangalore Curtains) & Custom Window Blinds by Decor Drapes Instyle."}
             </p>
             <div className="flex space-x-4">
               {[ 

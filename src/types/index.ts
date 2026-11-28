@@ -105,7 +105,7 @@ export interface GoogleSheetsSync {
   id: string;
   action: 'create' | 'update' | 'delete';
   itemId: string;
-  data: any;
+  data: Record<string, unknown>;
   status: 'pending' | 'synced' | 'failed';
   timestamp: string;
   performedBy: string;
@@ -219,6 +219,15 @@ export interface TeamMember {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  // Optional hierarchy & organization props for backend extension
+  tier?: 'leadership' | 'lead' | 'specialist';
+  level?: 1 | 2 | 3;
+  department?: string;
+  reportsTo?: string;
+  experience?: string;
+  location?: string;
+  education?: string;
+  languages?: string | string[];
 }
 
 export interface SiteSettings {

@@ -1,45 +1,45 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ref, onValue, database } from "../config/firebase";
-import { Testimonial, Product } from "../types";
+import { Testimonial } from "../types";
 import Hero from "../components/Hero";
+import ShowroomBanner from "../components/ShowroomBanner";
+import PartnerMarquees from "../components/PartnerMarquees";
+import SolutionsGuide from "../components/SolutionsGuide";
 import Spinner from "../components/common/Spinner";
 import ProductCard from "../components/product/ProductCard";
 import ProductModal from "../components/product/ProductModal";
+import { ProductWithRating } from "../utils/productUser";
 import OurWorkPublic from "./OurWork";
 import Reviews from "../components/Reviews";
 import {
   ArrowRight,
+  Award,
   BookOpen,
+  Building2,
   Check,
   CheckCircle,
   Clock,
+  Columns3,
   EyeOff,
   Ruler,
   Shield,
-  Sparkles,
   Zap,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
 /*  Brand                                                                      */
-/*  amber  #f59e0b  → actions + highlights (always with dark ink text on it)   */
-/*  blue   #058dd0  → structure, icons, links                                  */
-/*  ink    #062a3d  → deep blue used for the one dark moment (CTA)             */
-/*  #0373ab / #4db8ee are darker / lighter blues for small TEXT, because the   */
-/*  brand blue alone is only ~3.7:1 on white.                                  */
+/*  amber  #f59e0b  -> actions + highlights (always with dark ink text on it)   */
+/*  blue   #058dd0  -> structure, icons, links                                  */
+/*  ink    #062a3d  -> deep blue used for the one dark moment (CTA)             */
 /* -------------------------------------------------------------------------- */
 
-// Swap these for your own photos (put them in /public) when you can —
-// hot-linked stock/Google thumbnails are the weakest part of this page.
 const CATEGORY_IMAGES = {
-  sheer:
-    "https://media.istockphoto.com/id/1442115350/photo/modern-design-of-gray-fabric-sofa-with-cushion-and-round-black-coffee-table-in-luxury-white.jpg?s=612x612&w=0&k=20&c=zlTdhIZWcT-yjRSbQU2ZP5H40n76o47TcMRUsEYFc_s=",
-  blinds:
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4vYrHlcgnWE_dTb1ugv9CyaWoDTtAzJnPxA&s",
-  mosquito:
-    "https://media.istockphoto.com/id/1492463709/photo/hand-hold-pleated-mosquito-net-wire-screen-handle-on-house-window.jpg?s=612x612&w=0&k=20&c=RitElFFOlM8T7mLdViTCT-H0Z2Y7B71tbGLkZDYy8jY=",
-  motorized:
-    "https://media.istockphoto.com/id/1438964450/photo/roller-blinds-on-the-windows-in-the-interior.jpg?s=612x612&w=0&k=20&c=Gs9RNXBV1Svrem8VEgoOtw2ZZQUj0eo1kjC5otE3wY8=",
+  sheer: "/images/windows/curtains-sheer.jpg",
+  blinds: "/images/windows/zebra-roller-blinds.jpg",
+  pvcVenetian: "/images/windows/pvc-venetian-blinds.jpg",
+  mosquito: "/images/windows/mosquito-mesh.jpg",
+  motorized: "/images/windows/motorised-blinds.jpg",
+  industrial: "/images/windows/industrial-blinds.jpg",
 };
 
 /* -------------------------------------------------------------------------- */
@@ -56,45 +56,63 @@ interface Category {
 
 const PRODUCT_CATEGORIES: Category[] = [
   {
-    title: "Curtain sheer fabrics",
+    title: "Curtains & Sheer Drapes",
     description:
-      "Light, airy fabric that softens daylight and keeps the room private.",
+      "Airy day sheers, blackout bedroom drapes, and tailored ceiling tracks from our Bangalore Curtains showroom.",
     icon: <EyeOff className="h-6 w-6" />,
     image: CATEGORY_IMAGES.sheer,
-    features: ["Light filtering", "Elegant draping", "Many colours"],
+    features: ["Sheer & blackout layers", "Custom stitching", "Showroom fabric books"],
   },
   {
-    title: "Ready-made blinds",
+    title: "Zebra, Roller & Roman Blinds",
     description:
-      "Precision-cut in standard sizes, ready for quick installation.",
+      "Custom-cut Zebra day-night shades, blackout Rollers, and soft Roman folds fitted to the millimetre.",
     icon: <Ruler className="h-6 w-6" />,
     image: CATEGORY_IMAGES.blinds,
-    features: ["Perfect fit", "Quick installation", "Multiple sizes"],
+    features: ["Zebra, Roller & Roman", "Custom sizing", "24h fitting"],
   },
   {
-    title: "Pleated mosquito mesh",
+    title: "PVC & Wooden Venetian Blinds",
     description:
-      "Keeps insects out and the breeze in, then folds away when you don’t need it.",
+      "Waterproof PVC slats for kitchens and wet balconies, plus natural kiln-dried wood for warm rooms.",
+    icon: <Columns3 className="h-6 w-6" />,
+    image: CATEGORY_IMAGES.pvcVenetian,
+    features: ["Waterproof PVC", "Real wood slats", "Fine tilt control"],
+  },
+  {
+    title: "Pleated & Sliding Mosquito Mesh",
+    description:
+      "Keeps insects out and breeze in with slim aluminium frames that fold away cleanly.",
     icon: <Shield className="h-6 w-6" />,
     image: CATEGORY_IMAGES.mosquito,
-    features: ["Insect protection", "Full ventilation", "Discreet design"],
+    features: ["Pleated & hinged doors", "Full ventilation", "Custom frame colours"],
   },
   {
-    title: "Motorised solutions",
+    title: "Motorised Blinds & Curtains",
     description:
-      "Automated curtains and blinds that move at the touch of a button.",
+      "Automated tracks and blinds powered by Somfy, Dooya, Wistar, and Novo with remote, app, and voice control.",
     icon: <Zap className="h-6 w-6" />,
     image: CATEGORY_IMAGES.motorized,
-    features: ["Smart control", "Energy efficient", "Quiet operation"],
+    features: ["Somfy, Dooya, Wistar & Novo", "App & voice control", "Quiet drive"],
+  },
+  {
+    title: "Commercial & Industrial Blinds",
+    description:
+      "Heavy-duty solar screen rollers and vertical blinds engineered for offices, studios, and commercial spans.",
+    icon: <Building2 className="h-6 w-6" />,
+    image: CATEGORY_IMAGES.industrial,
+    features: ["Glare & heat reduction", "Wide spans", "Flame-retardant options"],
   },
 ];
 
-// Column spans give the grid a 7/5 – 5/7 rhythm instead of four equal boxes.
+// Alternating 7/5 - 5/7 rhythm across 3 rows
 const CATEGORY_SPANS = [
   "md:col-span-7",
   "md:col-span-5",
   "md:col-span-5",
   "md:col-span-7",
+  "md:col-span-7",
+  "md:col-span-5",
 ];
 
 const BENEFITS = [
@@ -111,7 +129,7 @@ const BENEFITS = [
   {
     title: "Premium materials",
     description: "Quality fabrics built to last.",
-    icon: <Sparkles className="h-5 w-5" />,
+    icon: <Award className="h-5 w-5" />,
   },
   {
     title: "5-year warranty",
@@ -198,7 +216,7 @@ const HOME_STYLES = `
   background: linear-gradient(135deg, rgb(5 141 208 / .2), rgb(245 158 11 / .2));
 }
 
-/* ---- Product grid entrance (fires when data lands) --------------------- */
+/* ---- Product grid entrance --------------------------------------------- */
 @keyframes hm-pop {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: none; }
@@ -385,8 +403,8 @@ const CategoryCard: React.FC<{
 /* -------------------------------------------------------------------------- */
 
 const Home: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [products, setProducts] = useState<ProductWithRating[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<ProductWithRating | null>(null);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
 
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -412,10 +430,18 @@ const Home: React.FC = () => {
       (snap) => {
         if (snap.exists()) {
           const data = snap.val();
-          const list: Product[] = Object.keys(data).map((k) => ({
-            id: k,
-            ...data[k],
-          }));
+          const list: ProductWithRating[] = Object.keys(data).map((k) => {
+            const raw = data[k] || {};
+            const ratingSum = typeof raw.ratingSum === "number" ? raw.ratingSum : 0;
+            const ratingCount = typeof raw.ratingCount === "number" ? raw.ratingCount : 0;
+            return {
+              ...raw,
+              id: k,
+              ratingSum,
+              ratingCount,
+              averageRating: ratingCount > 0 ? ratingSum / ratingCount : 0,
+            };
+          });
           setProducts(list);
         } else {
           setProducts([]);
@@ -440,14 +466,21 @@ const Home: React.FC = () => {
     };
   }, []);
 
-  const previewProducts = products.slice(0, 4);
-
   return (
     <div className="hm-root overflow-x-clip bg-neutral-50 text-neutral-900 transition-colors duration-300 dark:bg-neutral-950 dark:text-neutral-100">
       <style>{HOME_STYLES}</style>
 
       {/* HERO */}
       <Hero />
+
+      {/* NEW SHOWROOM BANNER (Curtains in Bangalore / Bangalore Curtains) */}
+      <ShowroomBanner />
+
+      {/* CLIENT & SUPPLIER MARQUEES */}
+      <PartnerMarquees />
+
+      {/* COMPLETE WINDOW GUIDE FOR FIRST-TIME VISITORS */}
+      <SolutionsGuide />
 
       {/* RANGE */}
       <section className={SECTION}>
@@ -500,10 +533,10 @@ const Home: React.FC = () => {
                 with a five-year warranty behind it.
               </p>
               <a
-                href="/estimate"
+                href="/contact"
                 className="hm-focus group mt-7 inline-flex items-center gap-2 font-medium text-[#0373ab] hover:text-[#058dd0] dark:text-[#4db8ee] dark:hover:text-white"
               >
-                Get a free quote
+                Ask for an estimate
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </a>
             </div>
@@ -529,18 +562,18 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
+      {/* CAPABILITIES & LIVE PRODUCT REEL */}
       <section className={SECTION}>
         <div className={CONTAINER}>
           <SectionHeading
-            title="Featured products"
+            title="Built for any scale"
             aside={
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a
                   href="/products"
                   className="hm-focus group inline-flex items-center gap-2 font-medium text-neutral-800 hover:text-[#058dd0] dark:text-neutral-200 dark:hover:text-[#4db8ee]"
                 >
-                  View all products
+                  Explore all products
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </a>
                 <a
@@ -552,50 +585,104 @@ const Home: React.FC = () => {
                 </a>
               </div>
             }
-          />
-
-          <div
-            aria-busy={loadingProducts}
-            className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4"
           >
-            {loadingProducts ? (
-              <div className="col-span-full py-16 flex items-center justify-center">
-                <Spinner fullScreen={false} text="Loading signature collection..." />
+            From a single apartment window to multi-floor hospitals and IT campuses across Bengaluru.
+          </SectionHeading>
+
+          {/* Capability Strip in Whitespace */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 border-y border-neutral-200 dark:border-neutral-800 py-8 mb-12">
+            {[
+              {
+                label: "Scale",
+                title: "1 to 500+ Windows",
+                desc: "Homes, villas, hospitals, and corporate office floors.",
+              },
+              {
+                label: "Craft",
+                title: "In-House Tailoring",
+                desc: "Sheer drapes, blackout curtains, and precision-cut blinds.",
+              },
+              {
+                label: "Automation",
+                title: "Somfy, Dooya, Wistar & Novo",
+                desc: "Wired and battery smart drives installed and paired.",
+              },
+              {
+                label: "Assurance",
+                title: "24h Fit & 5-Year Warranty",
+                desc: "Measured by hand on site with direct after-care.",
+              },
+            ].map((cap) => (
+              <div key={cap.title} className="space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#0373ab] dark:text-[#4db8ee] font-semibold">
+                  {cap.label}
+                </span>
+                <h3 className="hm-display text-lg font-semibold text-neutral-900 dark:text-white">
+                  {cap.title}
+                </h3>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                  {cap.desc}
+                </p>
               </div>
-            ) : previewProducts.length > 0 ? (
-              previewProducts.map((p, idx) => (
+            ))}
+          </div>
+
+          <div aria-busy={loadingProducts}>
+            {loadingProducts ? (
+              <div className="py-12 flex items-center justify-center">
+                <Spinner fullScreen={false} text="Loading product collection..." />
+              </div>
+            ) : products.length > 0 ? (
+              products.length <= 4 ? (
                 <div
-                  key={p.id}
-                  className="hm-pop w-full"
-                  style={{ animationDelay: `${idx * 70}ms` }}
+                  className={`grid gap-5 ${
+                    products.length === 1
+                      ? "grid-cols-1 max-w-sm"
+                      : products.length === 2
+                      ? "grid-cols-1 sm:grid-cols-2"
+                      : products.length === 3
+                      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                  }`}
                 >
-                  <ProductCard
-                    product={p}
-                    onViewDetails={() => setSelectedProduct(p)}
-                  />
+                  {products.map((p) => (
+                    <ProductCard
+                      key={p.id}
+                      product={p}
+                      onViewDetails={() => setSelectedProduct(p)}
+                      className="w-full"
+                    />
+                  ))}
                 </div>
-              ))
+              ) : (
+                <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-3">
+                  {products.map((p) => (
+                    <div key={p.id} className="shrink-0 snap-start flex">
+                      <ProductCard
+                        product={p}
+                        onViewDetails={() => setSelectedProduct(p)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )
             ) : (
-              <div className="col-span-full rounded-2xl border border-dashed border-neutral-300 px-6 py-14 text-center dark:border-neutral-700">
-                <p className="hm-display text-xl font-semibold text-neutral-900 dark:text-white">
-                  Our product list is being updated
+              <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-neutral-200 dark:border-neutral-800">
+                <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+                  Browse our full motorised drives, blinds, and drapery range in Products or open the Virtual Catalogue.
                 </p>
-                <p className="mx-auto mt-2 max-w-md text-neutral-600 dark:text-neutral-400">
-                  Browse the virtual catalogue, or tell us what you need and
-                  we’ll point you to the right range.
-                </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3">
                   <a
-                    href="/catalogue"
-                    className="hm-focus rounded-full border border-[#058dd0]/50 px-5 py-2.5 text-sm font-semibold text-[#0373ab] transition-colors hover:bg-[#058dd0] hover:text-white dark:text-[#4db8ee] dark:hover:text-white"
+                    href="/products#motorised"
+                    className="hm-focus rounded-full bg-[#058dd0] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0373ab]"
                   >
-                    Open the catalogue
+                    Motorised Solutions
                   </a>
                   <a
                     href="/contact"
-                    className="hm-focus rounded-full bg-[#f59e0b] px-5 py-2.5 text-sm font-semibold text-[#062a3d] transition-colors hover:bg-[#fbb53a]"
+                    className="hm-focus rounded-full border border-neutral-300 dark:border-neutral-700 px-5 py-2.5 text-sm font-semibold text-neutral-800 dark:text-neutral-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-900"
                   >
-                    Contact us
+                    Book Swatch Visit
                   </a>
                 </div>
               </div>
@@ -604,15 +691,15 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* OUR WORK (renders its own heading) */}
+      {/* OUR WORK (Image-only non-repeating gallery) */}
       <section className={SECTION}>
         <div className={CONTAINER}>
           {loadingWork ? (
             <div className="py-16 flex items-center justify-center">
-              <Spinner fullScreen={false} text="Loading our portfolio..." />
+              <Spinner fullScreen={false} text="Loading installation photos..." />
             </div>
           ) : (
-            <OurWorkPublic previewCount={5} isEmbedded={true} />
+            <OurWorkPublic previewCount={12} isEmbedded={true} />
           )}
         </div>
       </section>
@@ -621,8 +708,7 @@ const Home: React.FC = () => {
       <section className={SECTION}>
         <div className={CONTAINER}>
           <SectionHeading title="What our customers say">
-            Hear from the people who’ve had Instyle in their homes — the
-            products, the fitting and the service.
+            Real feedback from Bangalore homes and offices on our products, fitting, and service.
           </SectionHeading>
           <div className="w-full">
             <Reviews localReviews={testimonials} isEmbedded={true} />
@@ -646,8 +732,7 @@ const Home: React.FC = () => {
                   Let’s see your windows.
                 </h2>
                 <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">
-                  Book a free doorstep consultation. One of our window decor
-                  specialists will visit, and you’ll get a detailed quote.
+                  Book a free doorstep consultation in Bengaluru. One of our specialists brings swatch books, measures every window, and prepares your estimate.
                 </p>
 
                 <div className="mt-9 flex flex-wrap gap-3">
@@ -655,13 +740,13 @@ const Home: React.FC = () => {
                     href="/contact"
                     className="hm-focus inline-flex items-center justify-center rounded-full bg-[#f59e0b] px-7 py-3.5 font-semibold text-[#062a3d] transition-all duration-200 hover:bg-[#fbb53a] hover:shadow-[0_8px_30px_-8px_rgba(245,158,11,0.7)] active:translate-y-px"
                   >
-                    Book consultation
+                    Ask for Estimate
                   </a>
                   <a
                     href="/estimate"
                     className="hm-focus inline-flex items-center justify-center rounded-full border border-white/30 px-7 py-3.5 font-medium text-white transition-colors duration-200 hover:bg-white/10 active:translate-y-px"
                   >
-                    Get free quote
+                    See Sample Estimate
                   </a>
                 </div>
               </div>

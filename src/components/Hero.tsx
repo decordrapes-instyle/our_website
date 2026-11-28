@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ShoppingBag,
+  BookOpen,
   CheckCircle,
   Shield,
   Ruler,
@@ -580,17 +582,7 @@ type Slide = {
 const Hero: React.FC = () => {
   const { get } = useSiteSettings();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [_isMobile, setIsMobile] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
 
   const phoneNumber = get("phone_number") || "+91 9738101408";
 
@@ -720,9 +712,11 @@ const Hero: React.FC = () => {
   };
 
   useEffect(() => {
-    const interval = setInterval(nextSlide, SLIDE_MS);
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % slides.length);
+    }, SLIDE_MS);
     return () => clearInterval(interval);
-  }, [activeSlide]);
+  }, [activeSlide, slides.length]);
 
   return (
     <section
@@ -742,7 +736,8 @@ const Hero: React.FC = () => {
 
           <div className="flex items-center gap-2 mb-5 animate-fade-up">
             {/* Need Help Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
     bg-neutral-100 dark:bg-neutral-900
     border border-neutral-200 dark:border-neutral-800"
             >
@@ -774,35 +769,28 @@ const Hero: React.FC = () => {
               {/* Heading Hierarchy */}
               <div className="mb-6">
                 {/* Designer Kicker Pill */}
-
-                <div className="inline-flex items-center gap-2 mb-6 animate-fade-up">
-                  <span className="text-[11px] sm:text-xs font-bold tracking-[0.16em] uppercase
-    text-neutral-900 dark:text-white">
+                <div className="inline-flex items-center gap-2 mb-5 animate-fade-up">
+                  <span className="text-[11px] sm:text-xs font-bold tracking-[0.16em] uppercase text-neutral-900 dark:text-white">
                     Decor Drapes Instyle
                   </span>
-
                   <span className="h-3 w-px bg-neutral-300 dark:bg-neutral-700" />
-
-                  <span className="text-[10px] sm:text-xs font-medium tracking-wide
-    text-neutral-500 dark:text-neutral-400">
-                    Bespoke Window Treatments
+                  <span className="text-[10px] sm:text-xs font-medium tracking-wide text-neutral-500 dark:text-neutral-400">
+                    Curtains in Bangalore &amp; Custom Blinds
                   </span>
                 </div>
-
 
                 {/* Designer Typography Heading */}
                 <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-[-0.035em] leading-[1.08] sm:leading-[1.04] mb-5 animate-fade-up delay-100">
                   <span className="block text-neutral-900 dark:text-white font-display">
-                    Transform Your
+                    Windows Dressed for
                   </span>
                   <span className="block font-serif font-normal italic tracking-[-0.015em] text-transparent bg-clip-text bg-gradient-to-r from-neutral-950 via-neutral-700 to-neutral-900 dark:from-white dark:via-neutral-200 dark:to-neutral-400 pt-1">
-                    Living Space.
+                    How You Live.
                   </span>
                 </h1>
 
                 <p className="text-base sm:text-lg md:text-xl text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xl mb-8 font-normal animate-fade-up delay-150">
-                  Custom blinds & mosquito nets with precise measurement, expert
-                  installation, and comprehensive{" "}
+                  Custom blinds, curtains, mosquito mesh, and motorised tracks in Bengaluru. Measured free at your doorstep with a{" "}
                   <span className="font-semibold text-neutral-900 dark:text-neutral-200 underline decoration-emerald-500/40 decoration-2 underline-offset-4">
                     5-year warranty
                   </span>
@@ -879,27 +867,37 @@ const Hero: React.FC = () => {
                 `}
               </style>
 
-              {/* CTA Buttons - Not full width */}
-              <div className="flex flex-nowrap gap-2 sm:gap-3.5 justify-start animate-fade-up delay-250">
-                <a href="/products" className="inline-flex items-center justify-center gap-1 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base bg-[#0fa5e5] text-white font-semibold rounded-full hover:bg-[#0b8fc5] hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95">
+              {/* CTA Buttons - Single balanced row on desktop, wraps cleanly on small screens */}
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 justify-start animate-fade-up delay-250">
+                <Link
+                  to="/products"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm bg-[#0fa5e5] text-white font-semibold rounded-full hover:bg-[#0b8fc5] hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
+                >
                   <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span className="whitespace-nowrap">View Products</span>
-                </a>
+                </Link>
 
-                <a href="/estimate" className="inline-flex items-center justify-center gap-1 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base bg-transparent border border-[#c78d2e] text-[#c78d2e] font-semibold rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95">
+                <Link
+                  to="/catalogue"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold rounded-full hover:bg-neutral-800 dark:hover:bg-neutral-100 hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
+                >
+                  <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-amber-400 dark:text-amber-600" />
+                  <span className="whitespace-nowrap">Virtual Catalogue</span>
+                </Link>
+
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm bg-transparent border border-[#c78d2e] text-[#b47a1f] dark:text-[#f59e0b] font-semibold rounded-full hover:bg-[#c78d2e]/10 hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
+                >
                   <Quote className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="whitespace-nowrap">Get Free Quote</span>
+                  <span className="whitespace-nowrap">Ask for Estimate</span>
                   <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                </a>
-
-                {/* Call Button - Mobile Visible, Desktop Hidden
-                {isMobile && (
-                  <a href={`tel:${phoneNumber}`} className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 text-white font-semibold rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95">
-                    <Phone className="w-4 h-4" />
-                    <span>Call Now</span>
-                  </a>
-                )} */}
+                </Link>
               </div>
+
+              <p className="mt-4 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 animate-fade-up delay-300">
+                Free swatch visit across Bengaluru, or walk into our Bangalore Curtains showroom.
+              </p>
             </div>
             {/* Right Column - Carousel - Comes after content on mobile */}
             <div className="w-full lg:order-2 mt-8 lg:mt-0 animate-fade-up delay-150">
