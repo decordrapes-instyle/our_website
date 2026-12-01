@@ -45,6 +45,29 @@ function App() {
   const location = useLocation();
   const isMobile = useIsMobile();
 
+  // Ensure every page navigation starts at the top unless a deep anchor hash (e.g. #map) is requested
+  useEffect(() => {
+    const rawHash = location.hash;
+    if (rawHash && !rawHash.startsWith("#/")) {
+      const targetId = rawHash.slice(1);
+      const scrollToAnchor = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return true;
+        }
+        return false;
+      };
+      if (!scrollToAnchor()) {
+        const timer = window.setTimeout(scrollToAnchor, 120);
+        return () => window.clearTimeout(timer);
+      }
+      return;
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname, location.hash]);
+
   // Track whether an active A4 catalogue group or detail sheet view is opened
   const [catalogueGroupOpen, setCatalogueGroupOpen] = useState(() => {
     if (typeof window === "undefined") return false;

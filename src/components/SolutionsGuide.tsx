@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Blinds,
@@ -143,8 +143,39 @@ export const SolutionsGuide: React.FC = () => {
   const [activeId, setActiveId] = useState<string>(SOLUTIONS[0].id);
   const current = SOLUTIONS.find((s) => s.id === activeId) || SOLUTIONS[0];
 
+  // Warm & decode all option photos up front so tab switching is instant with zero delay
+  useEffect(() => {
+    let cancelled = false;
+    const warmImages = () => {
+      if (cancelled) return;
+      SOLUTIONS.forEach((sol) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = sol.image;
+        img.decode?.().catch(() => {});
+      });
+    };
+    const timer = window.setTimeout(warmImages, 150);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   return (
     <section className="py-16 md:py-24 bg-white dark:bg-neutral-950">
+      <style>{`
+        @keyframes dd-guide-swap {
+          from { opacity: 0; transform: translate3d(0, 6px, 0); }
+          to   { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .dd-guide-swap {
+          animation: dd-guide-swap 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .dd-guide-swap { animation: none !important; }
+        }
+      `}</style>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
@@ -193,17 +224,30 @@ export const SolutionsGuide: React.FC = () => {
 
         {/* Open Whitespace Two-Column Showcase */}
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left: HD Preview Image + Summary */}
+          {/* Left: Pre-mounted stacked HD Preview Images (instant GPU cross-fade) + Summary */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="overflow-hidden rounded-[1.5rem] bg-neutral-100 dark:bg-neutral-900 aspect-[4/3]">
-              <img
-                src={current.image}
-                alt={current.label}
-                className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.02]"
-              />
+            <div className="relative overflow-hidden rounded-[1.5rem] bg-neutral-100 dark:bg-neutral-900 aspect-[4/3]">
+              {SOLUTIONS.map((sol) => {
+                const isActive = sol.id === current.id;
+                return (
+                  <img
+                    key={sol.id}
+                    src={sol.image}
+                    alt={sol.label}
+                    decoding="async"
+                    loading="eager"
+                    aria-hidden={!isActive}
+                    className={`absolute inset-0 w-full h-full object-cover will-change-opacity transition-[opacity,transform] duration-300 ease-out ${
+                      isActive
+                        ? "opacity-100 z-10 scale-100"
+                        : "opacity-0 z-0 scale-[1.01] pointer-events-none"
+                    }`}
+                  />
+                );
+              })}
             </div>
 
-            <div className="space-y-3">
+            <div key={current.id} className="space-y-3 dd-guide-swap">
               <p className="text-xs font-mono uppercase tracking-wider text-[#0373ab] dark:text-[#4db8ee] font-semibold">
                 {current.label}
               </p>
@@ -220,7 +264,7 @@ export const SolutionsGuide: React.FC = () => {
           </div>
 
           {/* Right: Hairline-divided varieties list (zero nested cards) */}
-          <div className="lg:col-span-6 flex flex-col justify-between">
+          <div key={`list-${current.id}`} className="lg:col-span-6 flex flex-col justify-between dd-guide-swap">
             <p className="text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-3">
               Available Options
             </p>

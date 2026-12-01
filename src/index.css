@@ -21,13 +21,7 @@
 @layer base {
   @media (max-width:380px) {
     html {
-      font-size: 90%
-    }
-
-    body {
-      zoom: 0.95;
-      -moz-transform: scale(.95);
-      -moz-transform-origin: top left
+      font-size: 92%;
     }
   }
 }

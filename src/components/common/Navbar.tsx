@@ -164,6 +164,21 @@ const Navbar: React.FC = () => {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [profileMenuOpen, aboutMenuOpen]);
 
+  // Lock background page scroll & allow Escape to close mobile drawer cleanly
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [sidebarOpen]);
+
   const getDashboardPath = () => {
     if (currentUser?.role === "production") {
       return "https://admin.decordrapesinstyle.com";
@@ -261,7 +276,7 @@ const Navbar: React.FC = () => {
   return (
     <>
       <nav
-        className={`bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 shadow-sm font-sans transition-all duration-300 ${
+        className={`bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 shadow-sm font-sans transition-[background-color,box-shadow] duration-200 ${
           isScrolled
             ? "fixed top-0 left-0 right-0 z-40 shadow-lg bg-white/95 dark:bg-neutral-900/95 backdrop-blur-sm"
             : "relative"
@@ -585,8 +600,11 @@ const Navbar: React.FC = () => {
 
               {/* Mobile Menu Button */}
               <button
+                type="button"
+                aria-label="Open menu"
+                aria-expanded={sidebarOpen}
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all duration-200"
+                className="lg:hidden p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors duration-200"
               >
                 <AlignRight
                   size={18}
@@ -601,27 +619,27 @@ const Navbar: React.FC = () => {
       {/* Add spacing when navbar becomes fixed */}
       {isScrolled && <div className="h-16" />}
 
-      {/* Mobile Sidebar */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          {/* Overlay */}
-          <div
-            className="fixed inset-0 bg-neutral-950/30 dark:bg-neutral-900/50 transition-all duration-200 backdrop-blur-sm"
-            onClick={() => setSidebarOpen(false)}
-          />
+      {/* Mobile Sidebar - Pre-mounted & GPU composited for zero open/close lag */}
+      <div
+        aria-hidden={!sidebarOpen}
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ease-out ${
+          sidebarOpen
+            ? "opacity-100 pointer-events-auto visible"
+            : "opacity-0 pointer-events-none invisible"
+        }`}
+      >
+        {/* Lightweight solid scrim (avoids full-viewport backdrop-blur GPU frame drops) */}
+        <div
+          className="fixed inset-0 bg-neutral-950/50 dark:bg-black/70"
+          onClick={() => setSidebarOpen(false)}
+        />
 
-          {/* Sidebar */}
-          <div
-            className="
-  fixed right-0 top-0 h-full w-72
-  bg-white dark:bg-neutral-950
-  shadow-xl
-  border-l border-neutral-200 dark:border-neutral-700
-  transform transition-transform duration-200 ease-out
-  animate-slideInRight
-  font-sans
-"
-          >
+        {/* Drawer */}
+        <div
+          className={`fixed right-0 top-0 h-full w-72 bg-white dark:bg-neutral-950 shadow-2xl border-l border-neutral-200 dark:border-neutral-700 font-sans overscroll-contain will-change-transform transition-transform duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+            sidebarOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+        >
             <div className="flex flex-col h-full">
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b border-neutral-200 dark:border-neutral-700">
@@ -801,7 +819,6 @@ const Navbar: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
 
       {/* Testimonial Modal */}
       <TestimonialForm
@@ -810,34 +827,19 @@ const Navbar: React.FC = () => {
       />
 
       <style>{`
-        @keyframes slideInRight {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-
         @keyframes fadeIn {
           from {
             opacity: 0;
-            transform: translateY(-4px);
+            transform: translate3d(0, -4px, 0);
           }
           to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translate3d(0, 0, 0);
           }
         }
 
-        .animate-slideInRight {
-          animation: slideInRight 0.2s ease-out forwards;
-        }
-
         .animate-fadeIn {
-          animation: fadeIn 0.15s ease-out forwards;
+          animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
       `}</style>
     </>

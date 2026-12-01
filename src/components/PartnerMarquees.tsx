@@ -9,6 +9,15 @@ interface LogoSpec {
 
 const CLIENT_LOGOS: LogoSpec[] = [
   {
+    name: "Wipro",
+    lightSrc: "/logos/clients/wipro.svg",
+    darkSrc: "/logos/clients/wipro-dark.svg",
+  },
+  {
+    name: "Canara Bank",
+    lightSrc: "/logos/clients/canara-bank.svg",
+  },
+  {
     name: "Sparsh Hospital",
     lightSrc: "/logos/clients/sparsh-hospital.svg",
     darkSrc: "/logos/clients/sparsh-hospital-dark.svg",
@@ -29,6 +38,9 @@ const CLIENT_LOGOS: LogoSpec[] = [
     rounded: true,
   },
 ];
+
+// Temporarily paused from homepage display; assets & specs retained for easy re-enabling
+const SHOW_SUPPLIER_MARQUEE = false;
 
 const SUPPLIER_LOGOS: LogoSpec[] = [
   {
@@ -107,7 +119,8 @@ const MarqueeRow: React.FC<MarqueeRowProps> = ({
   direction = "left",
   durationSeconds = 36,
 }) => {
-  const repeatedHalf = [...items, ...items, ...items];
+  const repeatedHalf =
+    items.length >= 6 ? [...items, ...items] : [...items, ...items, ...items];
 
   return (
     <div className="relative overflow-hidden py-3">
@@ -178,18 +191,20 @@ export const PartnerMarquees: React.FC = () => {
           <MarqueeRow items={CLIENT_LOGOS} direction="left" durationSeconds={36} />
         </div>
 
-        <div className="pt-8 border-t border-neutral-200/70 dark:border-neutral-800/80 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-            <h2 className="hm-display text-xl sm:text-2xl font-semibold text-neutral-900 dark:text-white">
-              Suppliers &amp; brands we work seamlessly with
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-              Direct sourcing for blind hardware, upholstery and drapery fabrics
-            </p>
-          </div>
+        {SHOW_SUPPLIER_MARQUEE && (
+          <div className="pt-8 border-t border-neutral-200/70 dark:border-neutral-800/80 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+              <h2 className="hm-display text-xl sm:text-2xl font-semibold text-neutral-900 dark:text-white">
+                Suppliers &amp; brands we work seamlessly with
+              </h2>
+              <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+                Direct sourcing for blind hardware, upholstery and drapery fabrics
+              </p>
+            </div>
 
-          <MarqueeRow items={SUPPLIER_LOGOS} direction="right" durationSeconds={40} />
-        </div>
+            <MarqueeRow items={SUPPLIER_LOGOS} direction="right" durationSeconds={40} />
+          </div>
+        )}
       </div>
     </section>
   );
