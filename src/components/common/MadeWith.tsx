@@ -211,7 +211,7 @@ export default function FooterMadeWith(props: {
                 <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   {/* Contact Mail Pill */}
                   <a
-                    href="mailto:pkumar8782744.pku@gmail.com"
+                    href="mailto:pankajsah1@proton.me"
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200/60 dark:border-neutral-700/60 transition-colors"
                     title="Send an email"
                   >
@@ -221,14 +221,14 @@ export default function FooterMadeWith(props: {
 
                   {/* Instagram Pill */}
                   <a
-                    href="https://instagram.com/pankajshah.1"
+                    href="https://instagram.com/pankajsha.1"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 hover:bg-pink-100 dark:hover:bg-pink-900/40 border border-pink-200/60 dark:border-pink-800/60 transition-colors"
-                    title="Instagram @pankajshah.1"
+                    title="Instagram @pankajsha.1"
                   >
                     <InstagramIcon className="w-3 h-3" />
-                    <span>@pankajshah.1</span>
+                    <span>@pankajsha.1</span>
                   </a>
                 </div>
               </div>
