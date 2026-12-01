@@ -16,6 +16,7 @@ export function generateZebraBlindSvg(
 
   const bg = '#f8f8fa';
   const cleanId = (variantName || 'blind').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+  const safeName = (variantName || 'Blind').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   let innerContent = '';
 
@@ -52,7 +53,7 @@ export function generateZebraBlindSvg(
       <!-- Side Guide Cord -->
       <line x1="565" y1="78" x2="565" y2="440" stroke="#71717a" stroke-width="1.5" stroke-dasharray="4 4"/>
       <text x="320" y="475" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="600" fill="#71717a">
-        ${variantName} • Full Front View
+        ${safeName} • Full Front View
       </text>
     `;
   } else if (viewIndex === 2) {
@@ -74,7 +75,7 @@ export function generateZebraBlindSvg(
       `).join('')}
       <rect x="40" y="225" width="560" height="10" fill="rgba(0,0,0,0.2)"/>
       <text x="320" y="468" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="600" fill="#52525b">
-        Fabric Weave & Light-Filtering Detail
+        Fabric Weave &amp; Light-Filtering Detail
       </text>
     `;
   } else if (viewIndex === 3) {
@@ -115,7 +116,7 @@ export function generateZebraBlindSvg(
       <circle cx="525" cy="235" r="22" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="1.5"/>
       <polygon points="525,247 516,232 534,232" fill="#18181b"/>
       <text x="320" y="440" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="600" fill="#52525b">
-        Smart Tubular Motor & RF Controller
+        Smart Tubular Motor &amp; RF Controller
       </text>
     `;
   } else {

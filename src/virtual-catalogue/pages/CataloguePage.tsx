@@ -223,17 +223,32 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         ref={catalogueRef}
         style={{ '--sheet-zoom': zoomScale } as React.CSSProperties}
       >
-        {sheets.map((pageProducts, index) => (
-          <A4Sheet
-            key={index}
-            pageNumber={index + 1}
-            brandTitle={catalogue.brand}
-            catalogueTitle={catalogue.title}
-            products={pageProducts}
-            currency={catalogue.currency || '₹'}
-            onOpenDetail={onOpenDetail}
-          />
-        ))}
+        {sheets.length > 0 ? (
+          sheets.map((pageProducts, index) => (
+            <A4Sheet
+              key={index}
+              pageNumber={index + 1}
+              brandTitle={catalogue.brand}
+              catalogueTitle={catalogue.title}
+              products={pageProducts}
+              currency={catalogue.currency || '₹'}
+              onOpenDetail={onOpenDetail}
+            />
+          ))
+        ) : (
+          <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-6 py-16">
+            <p className="text-base font-semibold text-neutral-800 dark:text-neutral-200">
+              No series published in {catalogue.title} yet.
+            </p>
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="mt-4 px-5 py-2 rounded-full text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity"
+            >
+              Back to collections
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

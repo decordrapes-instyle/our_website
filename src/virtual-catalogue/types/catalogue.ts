@@ -14,7 +14,7 @@ export interface Product {
   primaryCode: string;        // e.g. "BB-6204"
   name: string;               // e.g. "Deep Groove Ball Bearing 6200 Series"
   type: string;               // e.g. "Deep groove ball bearing"
-  price: number;
+  price?: number;             // Deprecated / omitted in catalogue display
   currency?: string;
   dimensions?: {
     d?: number;               // Bore (mm)
@@ -24,6 +24,7 @@ export interface Product {
   features: string[];
   summary: string;
   specs: Record<string, string>;
+  heroImage?: string;
   images: string[];           // Default product images
   variants?: Variant[];       // When isSeries is true
   sheetPage?: number;

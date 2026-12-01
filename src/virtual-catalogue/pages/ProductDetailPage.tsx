@@ -1,7 +1,10 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
 import { updateOgMetadata } from '../utils/seo';
+import { FileDown, Loader2 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -13,7 +16,6 @@ interface GalleryItem {
   code: string;
   name: string;
   image: string;
-  price: number;
   specs: Record<string, string>;
   features: string[];
 }
@@ -23,58 +25,65 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   catalogue,
   onBack,
 }) => {
-  const currency = catalogue.currency || '₹';
-  const currentPrice = product.price;
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [pdfProgress, setPdfProgress] = useState('');
+  const toast = useToast();
 
-  // Aggregate all series / product images paired with their specific codes & metadata
-  const galleryItems: GalleryItem[] = useMemo(() => {
-    if (product.variants && product.variants.length > 0) {
-      return product.variants.map((v, idx) => ({
-        code: v.code,
-        name: v.name || `${product.name} (${v.code})`,
-        image: v.images?.[0] || product.images?.[idx] || '',
-        price: v.price ?? product.price,
-        specs: v.specs || product.specs || {},
-        features: product.features || [],
-      })).filter((item) => Boolean(item.image));
-    }
+  // Sheet 1 uses the product/catalogue hero image; series variants start cleanly from Sheet 2 onward
+  const explicitHero =
+    product.heroImage ||
+    product.images?.[0] ||
+    catalogue.coverImage ||
+    '';
+  const heroImage = explicitHero || product.variants?.[0]?.images?.[0] || '';
 
-    if (product.images && product.images.length > 0) {
-      return product.images.map((img, idx) => ({
-        code: idx === 0 ? product.primaryCode : `${product.primaryCode}-${idx + 1}`,
-        name: idx === 0 ? product.name : `${product.name} (View ${idx + 1})`,
-        image: img,
-        price: product.price,
-        specs: product.specs || {},
-        features: product.features || [],
-      }));
-    }
-
-    return [{
+  const firstItem: GalleryItem = useMemo(
+    () => ({
       code: product.primaryCode,
       name: product.name,
-      image: '',
-      price: product.price,
+      image: heroImage,
       specs: product.specs || {},
       features: product.features || [],
-    }];
-  }, [product]);
+    }),
+    [product, heroImage]
+  );
 
-  const firstItem = galleryItems[0] || {
-    code: product.primaryCode,
-    name: product.name,
-    image: '',
-    price: product.price,
-    specs: {},
-    features: [],
-  };
-  const secondaryItems = galleryItems.slice(1);
+  const secondaryItems: GalleryItem[] = useMemo(() => {
+    if (product.variants && product.variants.length > 0) {
+      const startIdx = explicitHero ? 0 : 1;
+      return product.variants
+        .slice(startIdx)
+        .map((v, idx) => ({
+          code: v.code,
+          name: v.name || `${product.name} (${v.code})`,
+          image: v.images?.[0] || product.images?.[idx + startIdx] || '',
+          specs: v.specs || product.specs || {},
+          features: product.features || [],
+        }))
+        .filter((item) => Boolean(item.image));
+    }
 
-  // Split secondary items into groups of 2 for subsequent A4 showcase sheets (Top & Bottom halves)
+    const extraImages = (product.images || []).filter(
+      (img, idx) =>
+        Boolean(img) &&
+        !(idx === 0 && img === heroImage) &&
+        !(product.heroImage && img === product.heroImage)
+    );
+
+    return extraImages.map((img, idx) => ({
+      code: `${product.primaryCode}-${idx + 2}`,
+      name: `${product.name} (View ${idx + 2})`,
+      image: img,
+      specs: product.specs || {},
+      features: product.features || [],
+    }));
+  }, [product, explicitHero, heroImage]);
+
+  // Split secondary items into groups of 4 (2x2 quad grid) per subsequent A4 showcase sheet
   const galleryGroups: GalleryItem[][] = useMemo(() => {
     const groups: GalleryItem[][] = [];
-    for (let i = 0; i < secondaryItems.length; i += 2) {
-      groups.push(secondaryItems.slice(i, i + 2));
+    for (let i = 0; i < secondaryItems.length; i += 4) {
+      groups.push(secondaryItems.slice(i, i + 4));
     }
     return groups;
   }, [secondaryItems]);
@@ -84,28 +93,53 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     updateOgMetadata({
       title: `${product.name} (${product.primaryCode}) | ${catalogue.brand}`,
-      description: `${product.summary} Available from ${currency}${currentPrice.toFixed(2)}.`,
+      description: product.summary || `${product.name} specifications & swatch gallery.`,
       image: firstItem.image,
     });
-  }, [product, currentPrice, firstItem.image, catalogue, currency]);
+  }, [product, firstItem.image, catalogue]);
 
-  // Clean specification rows for Sheet 1
-  const rows: [string, string][] = [
-    ['Base Price (Excl. GST)', `${currency}${currentPrice.toFixed(2)}`],
-    ['Applicable GST (18%)', `${currency}${(currentPrice * 0.18).toFixed(2)}`],
-    ['Total Price (Incl. GST)', `${currency}${(currentPrice * 1.18).toFixed(2)}`],
-    ...Object.entries(product.specs || {}).filter(([k]) => {
+  // Clean technical specification rows for Sheet 1 (zero price/GST rows)
+  const rows: [string, string][] = Object.entries(product.specs || {}).filter(
+    ([k]) => {
       const lower = k.toLowerCase();
-      if (lower.includes('series code') || lower.includes('variant') || lower.includes('serial slot')) {
+      if (
+        lower.includes('series code') ||
+        lower.includes('variant') ||
+        lower.includes('serial slot') ||
+        lower.includes('price') ||
+        lower.includes('gst')
+      ) {
         return false;
       }
       return true;
-    }),
-  ];
+    }
+  );
+
+  const handleSavePdf = async () => {
+    if (isSavingPdf) return;
+    setIsSavingPdf(true);
+    setPdfProgress('Preparing...');
+    try {
+      const { exportCatalogueToPdf } = await import('../utils/pdfExport');
+      await exportCatalogueToPdf(
+        product.primaryCode,
+        product.name,
+        (progress) => setPdfProgress(progress),
+        '#detail'
+      );
+      toast.success('Product sheet PDF downloaded successfully!');
+    } catch (err) {
+      console.error('PDF generation error:', err);
+      toast.error('Failed to generate PDF. Please try again.');
+    } finally {
+      setIsSavingPdf(false);
+      setPdfProgress('');
+    }
+  };
 
   return (
     <div id="detail">
-      {/* Back button strictly from inspire.html */}
+      {/* Back button */}
       <button
         type="button"
         className="back"
@@ -118,17 +152,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </svg>
       </button>
 
+      {/* Floating Save PDF Control */}
+      <div className="fab" role="group" aria-label="Detail sheet actions">
+        <button
+          type="button"
+          data-tip={isSavingPdf ? `Generating PDF (${pdfProgress})...` : 'Download Light Mode PDF'}
+          aria-label="Download Light Mode PDF"
+          onClick={handleSavePdf}
+          disabled={isSavingPdf}
+          style={{ opacity: isSavingPdf ? 1 : undefined }}
+        >
+          {isSavingPdf ? (
+            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+          ) : (
+            <FileDown className="w-4 h-4" />
+          )}
+        </button>
+      </div>
+
       <main className="pages">
         {/* ===== SHEET 1: Overview, First Image & Specs ===== */}
         <section className="sheet dsheet">
           <div className="in">
             {/* Header */}
             <div className="hd">
-              <span>{catalogue.brand}</span>
+              <SheetHeaderBrand />
               <span>{catalogue.title}</span>
             </div>
 
-            {/* Title, Category, Code, Price, and Action Button */}
+            {/* Title, Category & Code (no price) */}
             <div className="dh">
               <div>
                 <p className="k">{product.type}</p>
@@ -142,34 +194,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   )}
                 </p>
               </div>
-
-              <div className="r">
-                <div>
-                  <p className="pr">
-                    {currency}{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
-                  <p className="gst-line">
-                    + 18% GST (Total: {currency}{(currentPrice * 1.18).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl.)
-                  </p>
-                </div>
-              </div>
             </div>
 
-            {/* First Image with Code Badge */}
+            {/* First Image: 3:4 portrait hero frame with shadow inside showcase whitespace */}
             <div className="hero">
-              {firstItem.code && (
-                <div className="series-code-badge">
-                  {firstItem.code}
-                </div>
-              )}
-              <img
-                src={getOptimizedImageUrl(firstItem.image, 'detail')}
-                width="1600"
-                height="1200"
-                loading="eager"
-                decoding="async"
-                alt={`${product.name} - ${firstItem.code}`}
-              />
+              <div className="hero-frame">
+                {firstItem.code && (
+                  <div className="series-code-badge">{firstItem.code}</div>
+                )}
+                <img
+                  src={getOptimizedImageUrl(firstItem.image, 'detail')}
+                  loading="eager"
+                  decoding="async"
+                  crossOrigin="anonymous"
+                  alt={`${product.name} - ${firstItem.code}`}
+                />
+              </div>
             </div>
 
             {/* Summary, Chips & Specification List */}
@@ -189,69 +229,82 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="two-specs">
                 <span className="specs-label">Technical Specifications</span>
                 <dl className="s">
-                  {rows.slice(0, 10).map(([key, val], idx) => (
-                    <div key={idx}>
-                      <dt>{key}</dt>
-                      <dd>{String(val)}</dd>
+                  {rows.length > 0 ? (
+                    rows.slice(0, 10).map(([key, val], idx) => (
+                      <div key={idx}>
+                        <dt>{key}</dt>
+                        <dd>{String(val)}</dd>
+                      </div>
+                    ))
+                  ) : (
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{product.type}</dd>
                     </div>
-                  ))}
+                  )}
                 </dl>
               </div>
             </div>
 
             {/* Footer */}
             <div className="ft">
-              <span>{product.primaryCode}{product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}</span>
+              <span>
+                {product.primaryCode}
+                {product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}
+              </span>
               <span>1 / {totalSheets}</span>
             </div>
           </div>
         </section>
 
-        {/* ===== SHEET 2+: Stacked 2-Card Showcase (Top & Bottom Halves, Zero Wasted Space) ===== */}
+        {/* ===== SHEET 2+: 4-Image 2x2 Showcase Grid per A4 Sheet ===== */}
         {galleryGroups.map((group, n) => (
           <section key={n} className="sheet dsheet">
             <div className="in">
               {/* Header */}
               <div className="hd">
-                <span>{catalogue.brand}</span>
+                <SheetHeaderBrand />
                 <span>{catalogue.title}</span>
               </div>
 
-              {/* Two Stacked Horizontal Cards filling the full A4 height */}
+              {/* 2x2 Grid Showcase (4 items per A4 page, no price) */}
               <div className="gallery-spread">
                 {group.map((item, cellIdx) => {
-                  const itemPrice = item.price;
-                  const displaySpecs = Object.entries(item.specs || {}).filter(([k]) => {
-                    const lower = k.toLowerCase();
-                    return !lower.includes('series code') && !lower.includes('serial slot');
-                  });
+                  const displaySpecs = Object.entries(item.specs || {}).filter(
+                    ([k]) => {
+                      const lower = k.toLowerCase();
+                      return (
+                        !lower.includes('series code') &&
+                        !lower.includes('serial slot') &&
+                        !lower.includes('price') &&
+                        !lower.includes('gst')
+                      );
+                    }
+                  );
 
                   return (
                     <div key={cellIdx} className="gallery-card">
-                      {/* Full-width landscape image filling half A4 */}
                       <div className="gallery-card-media">
                         {item.code && (
-                          <div className="series-code-badge">
-                            {item.code}
-                          </div>
+                          <div className="series-code-badge">{item.code}</div>
                         )}
                         <img
                           src={getOptimizedImageUrl(item.image, 'detail')}
-                          width="1600"
+                          width="1200"
                           height="900"
-                          loading="lazy"
+                          loading="eager"
                           decoding="async"
+                          crossOrigin="anonymous"
                           alt={`${item.name} - ${item.code}`}
                         />
                       </div>
 
-                      {/* Compact info bar below image: name + specs + price */}
                       <div className="gallery-card-info">
                         <h2>{item.name}</h2>
 
                         {displaySpecs.length > 0 && (
                           <div className="gallery-card-specs">
-                            {displaySpecs.slice(0, 3).map(([k, v]) => (
+                            {displaySpecs.slice(0, 2).map(([k, v]) => (
                               <div key={k} className="gallery-spec-row">
                                 <span className="k">{k}</span>
                                 <b>{v}</b>
@@ -259,15 +312,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                             ))}
                           </div>
                         )}
-
-                        <div className="gallery-card-price">
-                          <span className="main-pr">
-                            {currency}{itemPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                          <span className="sub-pr">
-                            +18% GST
-                          </span>
-                        </div>
                       </div>
                     </div>
                   );
@@ -276,7 +320,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
               {/* Footer */}
               <div className="ft">
-                <span>{product.primaryCode}{product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}</span>
+                <span>
+                  {product.primaryCode}
+                  {product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}
+                </span>
                 <span>
                   {n + 2} / {totalSheets}
                 </span>

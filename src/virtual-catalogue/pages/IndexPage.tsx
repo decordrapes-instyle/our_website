@@ -348,8 +348,8 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
                   <div className="truncate mr-2">
                     <span className="font-semibold text-neutral-900 dark:text-neutral-100">{p.name}</span>
                   </div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100 flex-shrink-0 font-mono text-xs">
-                    {p.currency || '₹'}{p.price.toFixed(0)}
+                  <span className="font-semibold text-neutral-600 dark:text-neutral-300 flex-shrink-0 font-mono text-[11px]">
+                    {p.primaryCode}
                   </span>
                 </div>
               ))}

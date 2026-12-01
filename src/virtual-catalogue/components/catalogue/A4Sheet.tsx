@@ -1,6 +1,7 @@
 import React from 'react';
 import { Product } from '../../types/catalogue';
 import { ProductCard } from './ProductCard';
+import { SheetHeaderBrand } from './SheetBrandWatermark';
 
 interface A4SheetProps {
   pageNumber: number;
@@ -16,7 +17,6 @@ export const A4Sheet: React.FC<A4SheetProps> = ({
   brandTitle,
   catalogueTitle,
   products,
-  currency = '₹',
   onOpenDetail,
 }) => {
   return (
@@ -24,7 +24,7 @@ export const A4Sheet: React.FC<A4SheetProps> = ({
       <div className="in">
         {/* Header */}
         <div className="hd">
-          <span>{brandTitle}</span>
+          <SheetHeaderBrand />
           <span>{catalogueTitle}</span>
         </div>
 
@@ -34,7 +34,6 @@ export const A4Sheet: React.FC<A4SheetProps> = ({
             <ProductCard
               key={p.id}
               product={p}
-              currency={currency}
               onOpenDetail={onOpenDetail}
             />
           ))}

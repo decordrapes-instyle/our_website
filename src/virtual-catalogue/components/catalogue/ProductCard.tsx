@@ -4,18 +4,19 @@ import { getOptimizedImageUrl } from '../../utils/image';
 
 interface ProductCardProps {
   product: Product;
-  currency?: string;
   onOpenDetail: (code: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  currency = '₹',
   onOpenDetail,
 }) => {
-  // Aggregate all unique images: product.images + all variant images
+  // Aggregate all unique images: heroImage + product.images + all variant images
   const allImages = useMemo(() => {
     const list: string[] = [];
+    if (product.heroImage) {
+      list.push(product.heroImage);
+    }
     if (product.images && product.images.length > 0) {
       for (const img of product.images) {
         if (img && !list.includes(img)) list.push(img);
@@ -36,8 +37,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [activeImgIdx, setActiveImgIdx] = useState<number>(0);
 
   const currentCode = product.primaryCode;
-  const currentPrice = product.price;
-
   const largeImg = allImages[activeImgIdx] || allImages[0] || '';
 
   // Other images (excluding the active preview image)
@@ -45,9 +44,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     return allImages.map((_, i) => i).filter((i) => i !== activeImgIdx);
   }, [allImages, activeImgIdx]);
 
-  // Web view: show first 4 thumbnails + overflow count badge
-  // PDF view: shows all thumbnails wrapped without count badge
-  const MAX_VISIBLE_THUMBS = 4;
+  // Web & PDF view: show 5 swatch sub-images + a 5th mockup tile showing count of remaining images
+  const MAX_VISIBLE_THUMBS = 5;
   const visibleThumbs = useMemo(() => otherImages.slice(0, MAX_VISIBLE_THUMBS), [otherImages]);
   const overflowThumbs = useMemo(() => otherImages.slice(MAX_VISIBLE_THUMBS), [otherImages]);
   const overflowCount = overflowThumbs.length;
@@ -81,7 +79,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
         {allImages.length > 1 && (
           <div className="th">
-            {/* Visible thumbnails in web */}
             {visibleThumbs.map((idx) => (
               <img
                 key={idx}
@@ -98,7 +95,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               />
             ))}
 
-            {/* Web overflow count div: hides extra cards behind count badge */}
             {overflowCount > 0 && (
               <div
                 className="th-count-badge"
@@ -106,34 +102,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   e.stopPropagation();
                   onOpenDetail(currentCode);
                 }}
-                title={`+${overflowCount} more views. Click to open detail.`}
+                title={`+${overflowCount} more views. Click to open detail sheet.`}
               >
-                +{overflowCount}
+                <img
+                  src={getOptimizedImageUrl(allImages[overflowThumbs[0]], 'thumb')}
+                  alt=""
+                  loading="eager"
+                  crossOrigin="anonymous"
+                />
+                <span className="th-count-label">+{overflowCount}</span>
               </div>
             )}
-
-            {/* Overflow thumbnails: hidden on web via .th-overflow-img, revealed in PDF as wrap cards */}
-            {overflowThumbs.map((idx) => (
-              <img
-                key={idx}
-                src={getOptimizedImageUrl(allImages[idx], 'thumb')}
-                alt=""
-                loading="eager"
-                crossOrigin="anonymous"
-                className="th-overflow-img"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveImgIdx(idx);
-                }}
-                style={{ cursor: 'pointer' }}
-                title="Click to preview in card"
-              />
-            ))}
           </div>
         )}
       </div>
 
-      {/* Text / Information Column (inspire.html editorial scale) */}
+      {/* Text / Information Column */}
       <div className="tx">
         <p className="k">{product.type}</p>
         <h3>{product.name}</h3>
@@ -174,14 +158,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="pr">
-          <div>
-            <span className="main-price">
-              {currency}{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <span className="gst-note">
-              + 18% GST (₹{(currentPrice * 1.18).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl.)
-            </span>
-          </div>
+          <span className="view-cta">View Specifications &rarr;</span>
         </div>
       </div>
     </div>

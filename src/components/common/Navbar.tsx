@@ -664,8 +664,10 @@ const Navbar: React.FC = () => {
                   />
                 </Link>
                 <button
+                  type="button"
+                  aria-label="Close menu"
                   onClick={() => setSidebarOpen(false)}
-                  className="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors duration-200"
+                  className="p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors duration-200"
                 >
                   <X
                     size={18}
