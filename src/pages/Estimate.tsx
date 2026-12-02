@@ -7,12 +7,27 @@ import { useSiteSettings } from "../hooks/useSiteSettings";
 const quotaionImageUrl =
   "https://res.cloudinary.com/ds6um53cx/image/upload/v1767854182/utegoz4baqwjeyac10qd.jpg";
 
+const ESTIMATE_USE_CASES = [
+  "before any work starts.",
+  "line-by-line A4 PDF.",
+  "free doorstep visit.",
+  "zero hidden charges.",
+];
+
 export default function Estimate() {
   const { currentUser, loading: authLoading } = useAuth();
   const { get } = useSiteSettings();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [useCaseIdx, setUseCaseIdx] = useState(0);
 
   const phone = get("primary_phone") || get("phone_number") || "+91 97381 01408";
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setUseCaseIdx((prev) => (prev + 1) % ESTIMATE_USE_CASES.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const syncPreview = () => setPreviewOpen(window.location.hash === "#preview");
@@ -50,21 +65,36 @@ export default function Estimate() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors duration-300">
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-20 sm:space-y-28">
+    <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors duration-300">
+      <style>{`
+        @keyframes est-word-swap {
+          0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .est-word-swap {
+          animation: est-word-swap 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .est-word-swap { animation: none !important; }
+        }
+      `}</style>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-20 sm:space-y-24">
         {/* Hero: Simple overview of how our estimate looks */}
-        <section className="grid lg:grid-cols-[1.15fr_0.85fr] gap-12 lg:gap-16 items-center">
+        <section className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-center">
           <div>
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#0373ab] dark:text-[#4db8ee] mb-4">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#0373ab] dark:text-[#4db8ee] mb-3 sm:mb-4">
               Transparent Window Pricing
             </p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-neutral-950 dark:text-white leading-[1.08]">
-              Clear estimates,{" "}
-              <span className="font-normal text-[#058dd0] dark:text-[#4db8ee]">
-                before any work starts.
+            <h1 className="text-[2rem] sm:text-4xl lg:text-[3rem] font-extrabold tracking-[-0.03em] text-neutral-950 dark:text-white leading-[1.12]">
+              <span className="block font-display">Clear estimates,</span>
+              <span
+                key={useCaseIdx}
+                className="inline-block font-serif font-normal italic tracking-[-0.015em] leading-[1.22] pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#058dd0] via-neutral-800 to-[#c78d2e] dark:from-[#4db8ee] dark:via-neutral-200 dark:to-[#f59e0b] est-word-swap"
+              >
+                {ESTIMATE_USE_CASES[useCaseIdx]}
               </span>
             </h1>
-            <p className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-lg leading-relaxed">
+            <p className="mt-4 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-lg leading-relaxed">
               After a free home measurement in Bengaluru, we share a neat A4 sheet showing every blind, curtain, motor, and GST line by line.
             </p>
 
@@ -243,7 +273,7 @@ export default function Estimate() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       {previewOpen && (
         <div

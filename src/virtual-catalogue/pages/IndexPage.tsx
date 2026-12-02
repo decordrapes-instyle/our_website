@@ -1,16 +1,20 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Catalogue, Product } from '../types/catalogue';
 import { updateOgMetadata } from '../utils/seo';
 import { getOptimizedImageUrl } from '../utils/image';
-import { Search, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+
+const CATALOGUE_USE_CASES = [
+  'View Catalogue.',
+  'Download A4 PDF.',
+  'Share Spec Sheets.',
+  'Print-Ready Formats.',
+];
 
 interface IndexPageProps {
   catalogues: Catalogue[];
   allProducts: Product[];
   onSelectCatalogue: (slug: string) => void;
-  onOpenProduct: (code: string) => void;
-  searchQuery: string;
-  onSearchChange: (q: string) => void;
   brandName?: string;
 }
 
@@ -18,14 +22,10 @@ export const IndexPage: React.FC<IndexPageProps> = ({
   catalogues,
   allProducts,
   onSelectCatalogue,
-  onOpenProduct,
-  searchQuery,
-  onSearchChange,
   brandName = 'Decor Drapes Instyle',
 }) => {
-  const query = searchQuery.trim().toLowerCase();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [mounted, setMounted] = useState(false);
+  const [useCaseIdx, setUseCaseIdx] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -36,144 +36,92 @@ export const IndexPage: React.FC<IndexPageProps> = ({
     });
   }, [brandName, catalogues]);
 
-  const matchingCatalogues = useMemo(() => {
-    return catalogues
-      .map((cat) => {
-        const prods = allProducts.filter((p) => p.catalogueId === cat.id);
-        if (!query) {
-          return { catalogue: cat, matchingProducts: prods, totalCount: prods.length };
-        }
-        const filtered = prods.filter((p) => {
-          const matchName = p.name.toLowerCase().includes(query);
-          const matchCode = p.primaryCode.toLowerCase().includes(query);
-          const matchRange = p.seriesCodeRange?.toLowerCase().includes(query);
-          const matchType = p.type?.toLowerCase().includes(query);
-          const matchVariants = p.variants?.some((v) =>
-            v.code.toLowerCase().includes(query) || (v.name && v.name.toLowerCase().includes(query))
-          );
-          const matchCat =
-            cat.title.toLowerCase().includes(query) || cat.subtitle.toLowerCase().includes(query);
-          return matchName || matchCode || matchRange || matchType || matchVariants || matchCat;
-        });
-        return { catalogue: cat, matchingProducts: filtered, totalCount: prods.length };
-      })
-      .filter((group) => !query || group.matchingProducts.length > 0);
-  }, [catalogues, allProducts, query]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setUseCaseIdx((prev) => (prev + 1) % CATALOGUE_USE_CASES.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const totalMatchingItems = useMemo(() => {
-    if (!query) return 0;
-    return matchingCatalogues.reduce((sum, g) => sum + g.matchingProducts.length, 0);
-  }, [matchingCatalogues, query]);
+  const catalogueGroups = useMemo(() => {
+    return catalogues.map((cat) => {
+      const prods = allProducts.filter((p) => p.catalogueId === cat.id);
+      return { catalogue: cat, totalCount: prods.length };
+    });
+  }, [catalogues, allProducts]);
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-gray-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors relative overflow-hidden ${
+      className={`min-h-screen flex flex-col bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors relative overflow-hidden ${
         mounted ? 'opacity-100' : 'opacity-0'
       }`}
       style={{ transition: 'opacity 0.3s ease' }}
     >
-      {/* Ambient background glows matching website Hero */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[350px] rounded-full bg-sky-400/5 dark:bg-sky-400/10 blur-3xl" />
-      <div className="pointer-events-none absolute top-40 right-10 w-[350px] h-[350px] rounded-full bg-amber-400/5 dark:bg-amber-400/10 blur-3xl" />
+      <style>{`
+        @keyframes vc-word-swap {
+          0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .vc-word-swap {
+          animation: vc-word-swap 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .vc-word-swap { animation: none !important; }
+        }
+      `}</style>
 
-      {/* Hero / Header Section matching website aesthetic */}
-      <header className="pt-8 sm:pt-12 md:pt-14 pb-8 sm:pb-10 px-4 text-center select-none flex flex-col items-center relative z-10">
-        {/* Kicker Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-neutral-200/90 dark:border-neutral-800 bg-white/70 dark:bg-neutral-900/70 backdrop-blur-md shadow-xs mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-600 dark:text-neutral-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-          <span>Virtual Catalogue · Architectural Collections</span>
-        </div>
+      {/* Subtle dot pattern matching website Hero */}
+      <div className="pointer-events-none absolute inset-0 z-0 opacity-5 dark:opacity-[0.03]">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.1)_1px,transparent_0)] bg-[size:40px_40px]" />
+      </div>
 
-        {/* Heading with Playfair Display serif italic accent */}
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-light tracking-tight text-neutral-950 dark:text-white max-w-3xl leading-[1.15]">
-          Explore Our <span className="font-serif italic font-normal text-amber-600 dark:text-amber-400">Architectural Series</span>
+      {/* Hero / Header Section matching website Hero & Navbar aesthetic */}
+      <header className="pt-6 sm:pt-10 pb-5 sm:pb-7 px-4 text-center select-none flex flex-col items-center relative z-10">
+        {/* Heading with rotating micro-interaction phrase */}
+        <h1 className="text-[2rem] sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.03em] text-neutral-900 dark:text-white max-w-2xl leading-[1.14]">
+          <span className="block font-display">Architectural Series.</span>
+          <span
+            key={useCaseIdx}
+            className="inline-block font-serif font-normal italic tracking-[-0.015em] leading-[1.22] pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#058dd0] via-neutral-800 to-[#c78d2e] dark:from-[#4db8ee] dark:via-neutral-200 dark:to-[#f59e0b] vc-word-swap"
+          >
+            {CATALOGUE_USE_CASES[useCaseIdx]}
+          </span>
         </h1>
 
-        {/* Subtitle */}
-        <p className="mt-3 sm:mt-4 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
-          Browse custom roller blinds, zebra shades, fabrics, and bearing assemblies formatted in printable A4 presentation sheets.
+        {/* Subtitle with consistent line break */}
+        <p className="mt-2 sm:mt-2.5 text-[13px] sm:text-[15px] text-neutral-600 dark:text-neutral-400 max-w-lg mx-auto leading-relaxed">
+          Custom roller blinds, zebra shades, fabrics &amp; hardware
+          <br />
+          in printable A4 presentation sheets.
         </p>
-
-        {/* Glassmorphism Search Bar */}
-        <div className="w-full max-w-md mx-auto mt-6">
-          <div className="relative">
-            <Search className="w-4 h-4 text-neutral-400 dark:text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search by series, code, or name..."
-              className="w-full bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm rounded-full pl-11 pr-20 py-3 border border-neutral-200 dark:border-neutral-800 focus:border-amber-500 dark:focus:border-amber-400 focus:ring-4 focus:ring-amber-500/10 focus:outline-none shadow-xs hover:shadow-md transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => onSearchChange('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 transition-colors"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          {query && (
-            <p className="mt-2.5 text-center text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-              Found <span className="font-semibold text-neutral-900 dark:text-neutral-200">{totalMatchingItems}</span> matching item{totalMatchingItems === 1 ? '' : 's'} in{' '}
-              <span className="font-semibold text-neutral-900 dark:text-neutral-200">{matchingCatalogues.length}</span> categor{matchingCatalogues.length === 1 ? 'y' : 'ies'}
-            </p>
-          )}
-        </div>
       </header>
 
-      {/* Main Content: Luxury Category Cards */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-16 sm:pb-24 relative z-10">
-        {matchingCatalogues.length === 0 ? (
-          <div className="text-center py-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-sm rounded-3xl border border-neutral-200/80 dark:border-neutral-800 p-8 max-w-md mx-auto shadow-sm">
-            <p className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
-              No matching products found
-            </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-5">
-              Try searching with another code, series name, or keyword.
-            </p>
-            <button
-              onClick={() => onSearchChange('')}
-              className="px-5 py-2 text-xs font-semibold rounded-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 shadow-sm transition-opacity"
-            >
-              Reset Search
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {matchingCatalogues.map(({ catalogue: cat, matchingProducts, totalCount }, idx) => (
-              <CatalogueCard
-                key={cat.id}
-                cat={cat}
-                totalCount={totalCount}
-                allCategoryProducts={allProducts.filter((p) => p.catalogueId === cat.id)}
-                matchingProducts={matchingProducts}
-                query={query}
-                index={idx}
-                onSelectCatalogue={onSelectCatalogue}
-                onOpenProduct={onOpenProduct}
-              />
-            ))}
-          </div>
-        )}
+      {/* Main Content: Clean Mobile-Friendly Category Cards */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-12 sm:pb-20 relative z-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
+          {catalogueGroups.map(({ catalogue: cat, totalCount }, idx) => (
+            <CatalogueCard
+              key={cat.id}
+              cat={cat}
+              totalCount={totalCount}
+              allCategoryProducts={allProducts.filter((p) => p.catalogueId === cat.id)}
+              index={idx}
+              onSelectCatalogue={onSelectCatalogue}
+            />
+          ))}
+        </div>
       </main>
     </div>
   );
 };
 
-/* ── Luxury Category Card with Subcategory Avatars ── */
+/* ── Clean Category Card with Subcategory Avatars ── */
 interface CatalogueCardProps {
   cat: Catalogue;
   totalCount: number;
   allCategoryProducts: Product[];
-  matchingProducts: Product[];
-  query: string;
   index: number;
   onSelectCatalogue: (slug: string) => void;
-  onOpenProduct: (code: string) => void;
 }
 
 interface SubcategoryAvatar {
@@ -187,11 +135,8 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
   cat,
   totalCount,
   allCategoryProducts,
-  matchingProducts,
-  query,
   index,
   onSelectCatalogue,
-  onOpenProduct,
 }) => {
   const previewAvatars = useMemo<SubcategoryAvatar[]>(() => {
     const items: SubcategoryAvatar[] = [];
@@ -239,7 +184,7 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
 
   return (
     <div
-      className="group relative flex flex-col justify-between p-5 sm:p-6 lg:p-6 rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-neutral-900/80 backdrop-blur-sm border border-neutral-200/80 dark:border-neutral-800 hover:border-amber-500/50 dark:hover:border-amber-500/40 shadow-xs hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 cursor-pointer text-left"
+      className="relative flex flex-col justify-between p-4 sm:p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-xs cursor-pointer text-left"
       onClick={() => onSelectCatalogue(cat.slug)}
       role="button"
       tabIndex={0}
@@ -248,7 +193,7 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
     >
       {/* Top Header */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
             <span className="font-bold text-neutral-800 dark:text-neutral-300">
               {String(index + 1).padStart(2, '0')}
@@ -265,18 +210,18 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
         </div>
 
         {/* Title */}
-        <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors leading-snug line-clamp-2">
+        <h2 className="text-base sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white leading-snug line-clamp-2">
           {cat.title}
         </h2>
 
         {/* Subtitle */}
-        <p className="mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed line-clamp-2">
+        <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed line-clamp-2">
           {cat.subtitle}
         </p>
       </div>
 
       {/* Bottom section: Avatars & Explore */}
-      <div className="mt-5 pt-4 border-t border-neutral-100 dark:border-neutral-800/80">
+      <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-neutral-100 dark:border-neutral-800/80">
         <div className="flex items-center justify-between gap-2.5">
           {/* Avatar Stack */}
           <div className="flex items-center gap-2 min-w-0">
@@ -286,7 +231,7 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
                   <div
                     key={av.id || i}
                     title={`${av.name} (${av.code})`}
-                    className="relative inline-block w-8 h-8 rounded-full ring-2 ring-white dark:ring-neutral-900 bg-neutral-100 dark:bg-neutral-800 shadow-xs overflow-hidden flex-shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    className="relative inline-block w-8 h-8 rounded-full ring-2 ring-white dark:ring-neutral-900 bg-neutral-100 dark:bg-neutral-800 shadow-xs overflow-hidden flex-shrink-0"
                     style={{ zIndex: 10 - i }}
                   >
                     <img
@@ -323,44 +268,11 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
           </div>
 
           {/* Action indicator */}
-          <div className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors flex-shrink-0">
+          <div className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-900 dark:text-white flex-shrink-0">
             <span>Explore A4</span>
-            <ArrowRight className="w-3.5 h-3.5 inline-block transition-transform duration-200 group-hover:translate-x-1" />
+            <ArrowRight className="w-3.5 h-3.5 inline-block" />
           </div>
         </div>
-
-        {/* Search match preview when query is active */}
-        {query && matchingProducts.length > 0 && (
-          <div
-            className="mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 space-y-1.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 dark:text-neutral-500 mb-1">
-              Matches ({matchingProducts.length})
-            </p>
-            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
-              {matchingProducts.slice(0, 3).map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => onOpenProduct(p.primaryCode)}
-                  className="p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 hover:bg-white dark:hover:bg-neutral-800 border border-neutral-200/60 dark:border-neutral-700/60 flex items-center justify-between text-xs cursor-pointer transition-colors"
-                >
-                  <div className="truncate mr-2">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{p.name}</span>
-                  </div>
-                  <span className="font-semibold text-neutral-600 dark:text-neutral-300 flex-shrink-0 font-mono text-[11px]">
-                    {p.primaryCode}
-                  </span>
-                </div>
-              ))}
-              {matchingProducts.length > 3 && (
-                <p className="text-[10px] text-neutral-400 dark:text-neutral-500 text-right pt-0.5 font-mono">
-                  +{matchingProducts.length - 3} more
-                </p>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

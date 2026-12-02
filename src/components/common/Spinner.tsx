@@ -7,6 +7,9 @@ export interface SpinnerProps {
   className?: string;
 }
 
+const BRAND_LOGO_URL =
+  "https://res.cloudinary.com/dmiwq3l2s/image/upload/w_96,h_96,c_fit,f_auto,q_auto/v1764768203/vfw82jmca7zl5p86czhy.png";
+
 export const BrandLoader: React.FC<SpinnerProps> = ({
   fullScreen = true,
   text = "Loading...",
@@ -20,13 +23,6 @@ export const BrandLoader: React.FC<SpinnerProps> = ({
       ? "w-16 h-16"
       : "w-12 h-12";
 
-  const ringDimensions =
-    size === "sm"
-      ? "w-12 h-12"
-      : size === "lg"
-      ? "w-24 h-24"
-      : "w-20 h-20";
-
   const textSize =
     size === "sm"
       ? "text-xs"
@@ -36,32 +32,64 @@ export const BrandLoader: React.FC<SpinnerProps> = ({
 
   const content = (
     <div
-      className={`flex flex-col items-center justify-center gap-4 ${className}`}
+      role="status"
+      aria-live="polite"
+      className={`flex flex-col items-center justify-center gap-3 ${className}`}
     >
-      {/* Branded Logo Container */}
-      <div className="relative flex items-center justify-center">
-        {/* Subtle rotating accent ring */}
-        <div
-          className={`absolute ${ringDimensions} rounded-full border-2 border-amber-500/20 border-t-amber-500 animate-spin`}
-        />
-        {/* Center Navbar Logo with gentle pulse */}
+      <style>{`
+        @keyframes dd-logo-draw {
+          0% {
+            clip-path: inset(0 100% 0 0);
+            opacity: 0.7;
+          }
+          58% {
+            clip-path: inset(0 0% 0 0);
+            opacity: 1;
+          }
+          82% {
+            clip-path: inset(0 0% 0 0);
+            opacity: 1;
+          }
+          100% {
+            clip-path: inset(0 0% 0 100%);
+            opacity: 0.5;
+          }
+        }
+        .dd-logo-draw {
+          animation: dd-logo-draw 1.8s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+          will-change: clip-path, opacity;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .dd-logo-draw {
+            animation: none !important;
+            clip-path: inset(0 0% 0 0) !important;
+            opacity: 1 !important;
+          }
+        }
+      `}</style>
+
+      {/* Actual Navbar Brand Logo with smooth stroke-reveal (no ring, no zoom, ~2KB) */}
+      <div className={`relative ${logoDimensions} select-none`}>
         <img
-          src="https://www.decordrapesinstyle.com/assets/image/logo-minified.png"
+          src={BRAND_LOGO_URL}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="w-full h-full object-contain opacity-15"
+        />
+        <img
+          src={BRAND_LOGO_URL}
           alt="Decor Drapes Instyle"
-          className={`relative ${logoDimensions} object-contain select-none drop-shadow-sm`}
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-contain dd-logo-draw"
         />
       </div>
 
-      {/* Shimmer Loading Text */}
+      {/* Loading Text */}
       {text && (
-        <div className="flex flex-col items-center gap-1.5 mt-1">
-          <p
-            className={`font-display font-semibold tracking-wider ${textSize} animate-shimmer-text select-none`}
-          >
-            {text}
-          </p>
-          
-        </div>
+        <p className={`font-display font-medium tracking-wider ${textSize} text-neutral-600 dark:text-neutral-300 select-none`}>
+          {text}
+        </p>
       )}
     </div>
   );
@@ -71,7 +99,7 @@ export const BrandLoader: React.FC<SpinnerProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/90 dark:bg-neutral-950/90 backdrop-blur-md transition-colors">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/95 dark:bg-neutral-950/95 transition-colors">
       {content}
     </div>
   );

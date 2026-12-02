@@ -83,12 +83,14 @@ const BareLogo: React.FC<{ item: LogoSpec }> = ({ item }) => {
         <img
           src={item.lightSrc}
           alt={item.name}
+          loading="lazy"
           decoding="async"
           className={`${cls} dark:hidden`}
         />
         <img
           src={item.darkSrc}
           alt={item.name}
+          loading="lazy"
           decoding="async"
           className={`${cls} hidden dark:block`}
         />
@@ -101,6 +103,7 @@ const BareLogo: React.FC<{ item: LogoSpec }> = ({ item }) => {
       <img
         src={item.lightSrc}
         alt={item.name}
+        loading="lazy"
         decoding="async"
         className={cls}
       />

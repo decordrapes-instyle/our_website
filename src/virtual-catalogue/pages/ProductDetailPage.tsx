@@ -1,10 +1,54 @@
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
 import { updateOgMetadata } from '../utils/seo';
 import { FileDown, Loader2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
+
+interface FadeInDetailImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+  src: string;
+}
+
+const FadeInDetailImage: React.FC<FadeInDetailImageProps> = ({
+  src,
+  className = '',
+  onLoad,
+  onError,
+  ...rest
+}) => {
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+      return;
+    }
+    setLoaded(false);
+    // Safety fallback so an image is never stuck invisible at opacity: 0
+    const timer = window.setTimeout(() => setLoaded(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, [src]);
+
+  return (
+    <img
+      ref={imgRef}
+      src={src}
+      className={`detail-img ${loaded ? 'is-loaded' : ''} ${className}`.trim()}
+      onLoad={(e) => {
+        setLoaded(true);
+        onLoad?.(e);
+      }}
+      onError={(e) => {
+        setLoaded(true);
+        onError?.(e);
+      }}
+      {...rest}
+    />
+  );
+};
 
 interface ProductDetailPageProps {
   product: Product;
@@ -202,11 +246,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 {firstItem.code && (
                   <div className="series-code-badge">{firstItem.code}</div>
                 )}
-                <img
+                <FadeInDetailImage
                   src={getOptimizedImageUrl(firstItem.image, 'detail')}
                   loading="eager"
                   decoding="async"
-                  crossOrigin="anonymous"
                   alt={`${product.name} - ${firstItem.code}`}
                 />
               </div>
@@ -288,13 +331,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         {item.code && (
                           <div className="series-code-badge">{item.code}</div>
                         )}
-                        <img
+                        <FadeInDetailImage
                           src={getOptimizedImageUrl(item.image, 'detail')}
-                          width="1200"
-                          height="900"
+                          width={1200}
+                          height={900}
                           loading="eager"
                           decoding="async"
-                          crossOrigin="anonymous"
                           alt={`${item.name} - ${item.code}`}
                         />
                       </div>

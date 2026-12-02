@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ref, onValue, database } from "../config/firebase";
 import { Testimonial } from "../types";
 import Hero from "../components/Hero";
@@ -9,8 +9,9 @@ import Spinner from "../components/common/Spinner";
 import ProductCard from "../components/product/ProductCard";
 import ProductModal from "../components/product/ProductModal";
 import { ProductWithRating } from "../utils/productUser";
-import OurWorkPublic from "./OurWork";
-import Reviews from "../components/Reviews";
+
+const OurWorkPublic = lazy(() => import("./OurWork"));
+const Reviews = lazy(() => import("../components/Reviews"));
 import {
   ArrowRight,
   Award,
@@ -699,7 +700,9 @@ const Home: React.FC = () => {
               <Spinner fullScreen={false} text="Loading installation photos..." />
             </div>
           ) : (
-            <OurWorkPublic previewCount={12} isEmbedded={true} />
+            <Suspense fallback={<div className="py-12 flex items-center justify-center"><Spinner fullScreen={false} text="Loading installation photos..." /></div>}>
+              <OurWorkPublic previewCount={12} isEmbedded={true} />
+            </Suspense>
           )}
         </div>
       </section>
@@ -711,7 +714,9 @@ const Home: React.FC = () => {
             Real feedback from Bangalore homes and offices on our products, fitting, and service.
           </SectionHeading>
           <div className="w-full">
-            <Reviews localReviews={testimonials} isEmbedded={true} />
+            <Suspense fallback={null}>
+              <Reviews localReviews={testimonials} isEmbedded={true} />
+            </Suspense>
           </div>
         </div>
       </section>

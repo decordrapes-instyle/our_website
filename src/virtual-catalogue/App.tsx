@@ -14,7 +14,6 @@ export const App: React.FC = () => {
   const [activeProductCode, setActiveProductCode] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
 
   // Load initial data
@@ -178,21 +177,12 @@ export const App: React.FC = () => {
             onGoHome={() => navigateTo('home')}
           />
         ) : (
-          /* Route 1: Clean Minimal Index Page (Brand + Search + Category Cards) */
+          /* Route 1: Clean Minimal Index Page (Brand + Category Cards) */
           <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors">
             <IndexPage
               catalogues={catalogues}
               allProducts={allProducts}
               onSelectCatalogue={(slug) => navigateTo(slug)}
-              onOpenProduct={(code) => {
-                const target = allProducts.find(
-                  (p) => p.primaryCode === code || p.variants?.some((v) => v.code === code)
-                );
-                const parentCat = catalogues.find((c) => c.id === target?.catalogueId);
-                navigateTo(parentCat?.slug || 'bearings', code);
-              }}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
               brandName="Decor Drapes Instyle"
             />
           </div>

@@ -1,26 +1,26 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Suspense, lazy, useState, useEffect } from "react";
 import Home from "./pages/Home";
-import Products from "./pages/Products";
-import Catalogue from "./pages/Catalogue";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Estimate from "./pages/Estimate";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import OurWorkPublic from "./pages/OurWork";
-import TermsPage from "./pages/Terms";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
+import Navbar from "./components/common/Navbar";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PageRouteGuard from "./components/common/PageRouteGuard";
 import Spinner from "./components/common/Spinner";
 
+const Products = lazy(() => import("./pages/Products"));
+const Catalogue = lazy(() => import("./pages/Catalogue"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Estimate = lazy(() => import("./pages/Estimate"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const OurWorkPublic = lazy(() => import("./pages/OurWork"));
+const TermsPage = lazy(() => import("./pages/Terms"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./components/auth/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Verified = lazy(() => import("./pages/Verified"));
 const AuthHandler = lazy(() => import("./context/Auth"));
 const Warranty = lazy(() => import("./pages/Warranty"));
-const Navbar = lazy(() => import("./components/common/Navbar"));
 const Footer = lazy(() => import("./components/common/Footer"));
 const TitleUpdater = lazy(() => import("./components/common/TitleUpdater"));
 import { Toaster } from "react-hot-toast";
@@ -108,11 +108,7 @@ function App() {
         <TitleUpdater />
       </Suspense>
 
-      {!hideHeaderFooter && (
-        <Suspense fallback={null}>
-          <Navbar />
-        </Suspense>
-      )}
+      {!hideHeaderFooter && <Navbar />}
 
       <main>
         <Suspense fallback={<Spinner fullScreen text="Loading page..." />}>

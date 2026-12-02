@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { Product } from '../../types/catalogue';
 import { getOptimizedImageUrl } from '../../utils/image';
 
@@ -158,7 +159,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="pr">
-          <span className="view-cta">View Specifications &rarr;</span>
+          <span className="view-cta">
+            <span>View Specifications</span>
+            <ArrowUpRight className="view-cta-icon" aria-hidden="true" />
+          </span>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Blinds,
@@ -142,12 +142,17 @@ const SOLUTIONS: SolutionTab[] = [
 export const SolutionsGuide: React.FC = () => {
   const [activeId, setActiveId] = useState<string>(SOLUTIONS[0].id);
   const current = SOLUTIONS.find((s) => s.id === activeId) || SOLUTIONS[0];
+  const sectionRef = useRef<HTMLElement>(null);
 
-  // Warm & decode all option photos up front so tab switching is instant with zero delay
+  // Warm & decode all option photos only when the section approaches the viewport
   useEffect(() => {
-    let cancelled = false;
+    const el = sectionRef.current;
+    if (!el) return;
+    let warmed = false;
+
     const warmImages = () => {
-      if (cancelled) return;
+      if (warmed) return;
+      warmed = true;
       SOLUTIONS.forEach((sol) => {
         const img = new Image();
         img.decoding = "async";
@@ -155,15 +160,27 @@ export const SolutionsGuide: React.FC = () => {
         img.decode?.().catch(() => {});
       });
     };
-    const timer = window.setTimeout(warmImages, 150);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      warmImages();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          warmImages();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <section className="py-16 md:py-24 bg-white dark:bg-neutral-950">
+    <section ref={sectionRef} className="py-16 md:py-24 bg-white dark:bg-neutral-950">
       <style>{`
         @keyframes dd-guide-swap {
           from { opacity: 0; transform: translate3d(0, 6px, 0); }

@@ -199,12 +199,24 @@ svg.i {
 }
 
 @media (max-width: 820px) {
+  .back {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+  }
+  .back[data-tip]::after {
+    top: auto;
+    bottom: calc(100% + 10px);
+    left: 0;
+    right: auto;
+    transform: translateY(4px);
+  }
   .fab {
     bottom: 12px;
     right: 12px;
     gap: 2px;
     padding: 3px 4px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 68px);
     overflow-x: auto;
   }
   .fab button {
@@ -564,6 +576,9 @@ svg.i {
 }
 
 .view-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   font-size: 0.55em;
   font-weight: 600;
   color: var(--ink);
@@ -571,27 +586,24 @@ svg.i {
   background: transparent;
   border-radius: 99px;
   padding: 0.35em 1.1em;
-  transition: all 0.2s ease;
   white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.card:hover .view-cta {
+.view-cta-icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.view-cta:hover {
   background: var(--ink);
   color: var(--sheet-bg);
 }
 
-.card:hover h3 {
-  text-decoration: underline;
-  text-underline-offset: 0.12em;
-}
-
-/* Minimal hover on card without layout shifts */
-.card {
-  transition: opacity 0.2s ease;
-}
-
-.card:hover {
-  opacity: 0.96;
+.view-cta:hover .view-cta-icon {
+  transform: translate(1.5px, -1.5px);
 }
 
 /* ===== Product detail page: full screen, A4 sheets ===== */
@@ -736,6 +748,18 @@ svg.i {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.detail-img {
+  opacity: 0;
+  transform: scale(1.015);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.detail-img.is-loaded {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .gl {
@@ -1088,5 +1112,10 @@ svg.i {
     box-shadow: none !important;
     break-after: page !important;
     page-break-after: always !important;
+  }
+  .detail-img {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
