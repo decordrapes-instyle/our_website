@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { Catalogue, Product } from '../types/catalogue';
 import { getOptimizedImageUrl } from './image';
+import { formatB2BPrice } from './price';
 
 const A4_W = 794;
 const A4_H = 1123;
@@ -17,6 +18,8 @@ export interface DetailGalleryItem {
   code: string;
   name: string;
   image: string;
+  price?: number;
+  currency?: string;
   specs: Record<string, string>;
   features: string[];
 }
@@ -30,8 +33,55 @@ interface PdfImageLink {
 }
 
 interface RenderedPdfSheet {
-  dataUrl: string;
+  imageData: Uint8Array | string;
   links: PdfImageLink[];
+}
+
+type DrawableImage = ImageBitmap | HTMLImageElement;
+
+function getDrawableSize(img: DrawableImage): { w: number; h: number } {
+  if ('naturalWidth' in img) {
+    return { w: img.naturalWidth, h: img.naturalHeight };
+  }
+  return { w: img.width, h: img.height };
+}
+
+/**
+ * Resolves right-sized CDN images specifically for PDF canvas draw dimensions so
+ * multi-page PDF exports don't download 1400px+ / multi-MB raw assets for small grid slots.
+ */
+function getPdfImageUrl(rawSrc: string, tier: 'hero' | 'grid'): string {
+  const src = (rawSrc || '').trim();
+  if (!src) return getOptimizedImageUrl(src, tier === 'hero' ? 'print' : 'thumb');
+  if (src.startsWith('/') || src.startsWith('data:') || src.startsWith('blob:')) {
+    return src;
+  }
+
+  const match = src.match(/^https?:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(.+)$/i);
+  if (match) {
+    const cloud = match[1];
+    const segs = match[2].split('/');
+    while (
+      segs.length > 1 &&
+      !/^v\d+$/i.test(segs[0]) &&
+      (segs[0].includes(',') || /^(c|w|h|q|f|dpr|g|ar)_/i.test(segs[0]))
+    ) {
+      segs.shift();
+    }
+    const transform =
+      tier === 'hero' ? 'c_scale,w_750,q_80,f_auto' : 'c_scale,w_420,q_auto:eco,f_auto';
+    return `https://res.cloudinary.com/${cloud}/image/upload/${transform}/${segs.join('/')}`;
+  }
+
+  return getOptimizedImageUrl(src, tier === 'hero' ? 'print' : 'thumb');
+}
+
+async function waitForFontsReady(timeoutMs = 400): Promise<void> {
+  if (!document.fonts?.ready) return;
+  await Promise.race([
+    document.fonts.ready.catch(() => {}),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
 }
 
 /**
@@ -85,6 +135,70 @@ function applySheetLinks(pdf: jsPDF, links: PdfImageLink[]): void {
   }
 }
 
+function buildSeriesDetailUrl(catalogueSlug: string, productCode: string): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.decordrapesinstyle.com';
+  return `${origin}/catalogue#/c/${encodeURIComponent(catalogueSlug)}/p/${encodeURIComponent(productCode)}`;
+}
+
+function measureSeriesDetailLinkWidth(ctx: CanvasRenderingContext2D, diameter = 32): number {
+  ctx.save();
+  ctx.font = `500 9.5px ${FONT_BODY}`;
+  const labelW = ctx.measureText('View live').width;
+  ctx.restore();
+  return Math.ceil(labelW + 8 + diameter);
+}
+
+/**
+ * Draws muted "View live" text before a hollow circular tilt-up arrow icon (↗),
+ * keeping text, border, and icon in the same subtle neutral tone with zero fill.
+ */
+function drawSeriesDetailLinkIcon(
+  ctx: CanvasRenderingContext2D,
+  rightEdgeX: number,
+  y: number,
+  diameter = 32
+): { x: number; y: number; w: number; h: number } {
+  const tone = 'rgba(17, 24, 39, 0.38)';
+  const r = diameter / 2;
+  const circleX = rightEdgeX - diameter;
+  const cx = circleX + r;
+  const cy = y + r;
+
+  ctx.save();
+  ctx.font = `500 9.5px ${FONT_BODY}`;
+  const labelW = ctx.measureText('View live').width;
+  ctx.fillStyle = tone;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('View live', circleX - 8, cy + 0.5);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = tone;
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  const arm = r * 0.36;
+  ctx.strokeStyle = tone;
+  ctx.lineWidth = 1.65;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - arm, cy + arm);
+  ctx.lineTo(cx + arm, cy - arm);
+  ctx.moveTo(cx - arm * 0.15, cy - arm);
+  ctx.lineTo(cx + arm, cy - arm);
+  ctx.lineTo(cx + arm, cy + arm * 0.15);
+  ctx.stroke();
+
+  ctx.restore();
+  const totalW = Math.ceil(labelW + 8 + diameter);
+  return { x: rightEdgeX - totalW, y, w: totalW, h: diameter };
+}
+
 /**
  * Formats conventional filenames like:
  * SeriesParentName_CatalogueType_OurBrandName_Catalogue.pdf
@@ -115,15 +229,17 @@ export function formatCataloguePdfFilename(
 }
 
 /**
- * Fetches and decodes an image via CORS-safe Blob URL fallback so non-CORS cached
- * screen DOM elements never taint or blank exported PDFs.
+ * Fetches and decodes images using browser HTTP cache first (`force-cache`), off-thread
+ * `createImageBitmap` decoding, and CORS-safe fallback so PDFs never blank or stall.
  */
 function createImageLoader(): {
-  load: (src: string) => Promise<HTMLImageElement | null>;
+  load: (src: string) => Promise<DrawableImage | null>;
+  prefetch: (urls: string[], concurrency?: number) => void;
   dispose: () => void;
 } {
-  const cache = new Map<string, Promise<HTMLImageElement | null>>();
+  const cache = new Map<string, Promise<DrawableImage | null>>();
   const objectUrls: string[] = [];
+  const bitmaps: ImageBitmap[] = [];
 
   const loadFromElement = (url: string, withCors: boolean): Promise<HTMLImageElement | null> =>
     new Promise((resolve) => {
@@ -141,31 +257,56 @@ function createImageLoader(): {
       img.src = url;
     });
 
-  const load = (rawSrc: string): Promise<HTMLImageElement | null> => {
+  const decodeBlob = async (blob: Blob): Promise<DrawableImage | null> => {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(blob);
+        bitmaps.push(bitmap);
+        return bitmap;
+      } catch { /* fall back to object URL element decode */ }
+    }
+    const objUrl = URL.createObjectURL(blob);
+    objectUrls.push(objUrl);
+    return loadFromElement(objUrl, false);
+  };
+
+  const tryFetchDecode = async (
+    url: string,
+    cacheMode: RequestCache
+  ): Promise<DrawableImage | null> => {
+    try {
+      const res = await fetch(url, { mode: 'cors', cache: cacheMode });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.size > 0) {
+          return await decodeBlob(blob);
+        }
+      }
+    } catch { /* fall through */ }
+    return null;
+  };
+
+  const load = (rawSrc: string): Promise<DrawableImage | null> => {
     if (!rawSrc) return Promise.resolve(null);
     const key = rawSrc.trim();
     const existing = cache.get(key);
     if (existing) return existing;
 
-    const promise = (async (): Promise<HTMLImageElement | null> => {
+    const promise = (async (): Promise<DrawableImage | null> => {
       // Data URIs, blobs, and same-origin static logos load directly without CORS issues
       if (key.startsWith('data:') || key.startsWith('blob:') || key.startsWith('/')) {
         return loadFromElement(key, false);
       }
 
-      // Fetch fresh CORS blob bypassing any non-CORS browser cache entries
-      try {
-        const res = await fetch(key, { mode: 'cors', cache: 'no-store' });
-        if (res.ok) {
-          const blob = await res.blob();
-          const objUrl = URL.createObjectURL(blob);
-          objectUrls.push(objUrl);
-          const decoded = await loadFromElement(objUrl, false);
-          if (decoded) return decoded;
-        }
-      } catch { /* fall back to direct Image load */ }
+      // 1. Hit browser HTTP cache first for near-instant repeat/viewed image loads
+      const cachedHit = await tryFetchDecode(key, 'force-cache');
+      if (cachedHit) return cachedHit;
 
-      // Fallback with cache-bust query so CDN returns clean ACAO headers
+      // 2. Bypass potentially poisoned non-CORS cache entry if force-cache failed CORS
+      const freshHit = await tryFetchDecode(key, 'no-store');
+      if (freshHit) return freshHit;
+
+      // 3. Last-resort HTMLImageElement fallback with clean CORS bust param
       const bustUrl = `${key}${key.includes('?') ? '&' : '?'}pdf_cors=1`;
       return (await loadFromElement(bustUrl, true)) || (await loadFromElement(key, true));
     })();
@@ -174,7 +315,36 @@ function createImageLoader(): {
     return promise;
   };
 
+  const prefetch = (urls: string[], concurrency = 12): void => {
+    const queue: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of urls) {
+      const key = (raw || '').trim();
+      if (!key || seen.has(key) || cache.has(key)) continue;
+      seen.add(key);
+      queue.push(key);
+    }
+    if (queue.length === 0) return;
+
+    let idx = 0;
+    const workerCount = Math.min(concurrency, queue.length);
+    for (let w = 0; w < workerCount; w++) {
+      void (async () => {
+        while (idx < queue.length) {
+          const url = queue[idx++];
+          await load(url).catch(() => null);
+        }
+      })();
+    }
+  };
+
   const dispose = () => {
+    bitmaps.forEach((bmp) => {
+      try {
+        bmp.close();
+      } catch { /* ignore */ }
+    });
+    bitmaps.length = 0;
     objectUrls.forEach((u) => {
       try {
         URL.revokeObjectURL(u);
@@ -184,18 +354,58 @@ function createImageLoader(): {
     cache.clear();
   };
 
-  return { load, dispose };
+  return { load, prefetch, dispose };
 }
 
-function createSheetCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+interface SheetSurface {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  reset: () => void;
+  toPdfImage: () => Promise<Uint8Array | string>;
+  dispose: () => void;
+}
+
+function createSheetSurface(): SheetSurface {
   const canvas = document.createElement('canvas');
   canvas.width = A4_W * RETINA_SCALE;
   canvas.height = A4_H * RETINA_SCALE;
-  const ctx = canvas.getContext('2d')!;
-  ctx.setTransform(RETINA_SCALE, 0, 0, RETINA_SCALE, 0, 0);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, A4_W, A4_H);
-  return { canvas, ctx };
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+
+  const reset = () => {
+    ctx.setTransform(RETINA_SCALE, 0, 0, RETINA_SCALE, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, A4_W, A4_H);
+  };
+  reset();
+
+  const toPdfImage = (): Promise<Uint8Array | string> =>
+    new Promise((resolve) => {
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              blob
+                .arrayBuffer()
+                .then((buf) => resolve(new Uint8Array(buf)))
+                .catch(() => resolve(canvas.toDataURL('image/jpeg', 0.86)));
+            } else {
+              resolve(canvas.toDataURL('image/jpeg', 0.86));
+            }
+          },
+          'image/jpeg',
+          0.86
+        );
+      } else {
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      }
+    });
+
+  const dispose = () => {
+    canvas.width = 0;
+    canvas.height = 0;
+  };
+
+  return { canvas, ctx, reset, toPdfImage, dispose };
 }
 
 function drawRoundedRectPath(
@@ -218,7 +428,7 @@ function drawRoundedRectPath(
 
 function drawFittedImage(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement | null,
+  img: DrawableImage | null,
   x: number,
   y: number,
   w: number,
@@ -234,20 +444,21 @@ function drawFittedImage(
   ctx.fill();
   ctx.clip();
 
-  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    const innerW = Math.max(1, w - pad * 2);
-    const innerH = Math.max(1, h - pad * 2);
-    const nw = img.naturalWidth;
-    const nh = img.naturalHeight;
-    const scale =
-      mode === 'cover'
-        ? Math.max(innerW / nw, innerH / nh)
-        : Math.min(innerW / nw, innerH / nh);
-    const dw = nw * scale;
-    const dh = nh * scale;
-    const dx = x + pad + (innerW - dw) / 2;
-    const dy = y + pad + (innerH - dh) / 2;
-    ctx.drawImage(img, dx, dy, dw, dh);
+  if (img) {
+    const { w: nw, h: nh } = getDrawableSize(img);
+    if (nw > 0 && nh > 0) {
+      const innerW = Math.max(1, w - pad * 2);
+      const innerH = Math.max(1, h - pad * 2);
+      const scale =
+        mode === 'cover'
+          ? Math.max(innerW / nw, innerH / nh)
+          : Math.min(innerW / nw, innerH / nh);
+      const dw = nw * scale;
+      const dh = nh * scale;
+      const dx = x + pad + (innerW - dw) / 2;
+      const dy = y + pad + (innerH - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
   }
   ctx.restore();
 }
@@ -432,13 +643,19 @@ interface SeriesGalleryItem {
   code: string;
   label: string;
   image: string;
+  price?: number;
+  currency?: string;
 }
 
 /**
  * Collects series variant/gallery images EXCLUDING the hero image so the bottom grid
  * shows only the series images without duplicating the hero shot.
  */
-function collectNonHeroSeriesItems(product: Product, heroSrc: string): SeriesGalleryItem[] {
+function collectNonHeroSeriesItems(
+  product: Product,
+  heroSrc: string,
+  currency: string
+): SeriesGalleryItem[] {
   const seen = new Set<string>();
   if (heroSrc) seen.add(heroSrc);
   const items: SeriesGalleryItem[] = [];
@@ -452,6 +669,8 @@ function collectNonHeroSeriesItems(product: Product, heroSrc: string): SeriesGal
           code: v.code,
           label: v.name || v.code,
           image: vImg,
+          price: typeof v.price === 'number' && v.price > 0 ? v.price : undefined,
+          currency,
         });
       }
     }
@@ -465,6 +684,7 @@ function collectNonHeroSeriesItems(product: Product, heroSrc: string): SeriesGal
           code: `${product.primaryCode}-${idx + 1}`,
           label: `${product.name} (${idx + 1})`,
           image: img,
+          currency,
         });
       }
     });
@@ -479,13 +699,15 @@ function collectNonHeroSeriesItems(product: Product, heroSrc: string): SeriesGal
  * - Bottom ~60%: Non-hero series images in a tight fixed-height multi-column 3:4 grid with viewer links
  */
 async function renderCategorySeriesSplitSheet(
+  surface: SheetSurface,
   loader: ReturnType<typeof createImageLoader>,
   catalogue: Catalogue,
   product: Product,
   pageNumber: number,
   totalPages: number
 ): Promise<RenderedPdfSheet> {
-  const { canvas, ctx } = createSheetCanvas();
+  surface.reset();
+  const { ctx } = surface;
   const links: PdfImageLink[] = [];
 
   await drawHeaderAndFooter(
@@ -496,28 +718,151 @@ async function renderCategorySeriesSplitSheet(
     `${pageNumber} / ${totalPages}`
   );
 
+  const defaultCurrency = product.currency || catalogue.currency || '₹';
   const heroSrc = product.heroImage || product.images?.[0] || catalogue.coverImage || '';
-  const seriesItems = collectNonHeroSeriesItems(product, heroSrc);
+  const seriesItems = collectNonHeroSeriesItems(product, heroSrc, defaultCurrency);
+  const heroB2BPrice = formatB2BPrice(product.price, defaultCurrency);
+  const anyVariantHasPrice = seriesItems.some((it) => Boolean(formatB2BPrice(it.price, it.currency)));
 
   // Up to 32 items fit smoothly in fixed-height multi-column 3:4 rows inside bottom 60%
   const displayItems = seriesItems.slice(0, 32);
   const [heroImg, ...itemImgs] = await Promise.all([
-    heroSrc ? loader.load(getOptimizedImageUrl(heroSrc, 'detail')) : Promise.resolve(null),
-    ...displayItems.map((it) => loader.load(getOptimizedImageUrl(it.image, 'print'))),
+    heroSrc ? loader.load(getPdfImageUrl(heroSrc, 'hero')) : Promise.resolve(null),
+    ...displayItems.map((it) => loader.load(getPdfImageUrl(it.image, 'grid'))),
   ]);
 
-  // ===== TOP ~40%: 3:4 Hero Image + Left-Aligned, Vertically Centered Info & Specs =====
+  // ===== ADAPTIVE TOP/BOTTOM RATIO: expands Hero cleanly to eliminate slack above/below 1–2 rows =====
   const topY = 78;
-  const heroMatW = 280;
-  const heroMatH = 374;
+  const gridBottom = A4_H - PAD_Y - 36; // 1047
+  const sepOverhead = 46; // 14 sepGap + 12 header + 20 title->grid
+  const gapX = 8;
+  const gapY = 8;
+
+  interface SolvedGrid {
+    heroMatH: number;
+    heroMatW: number;
+    heroW: number;
+    heroH: number;
+    cols: number;
+    rows: number;
+    imgW: number;
+    imgH: number;
+    captionH: number;
+  }
+
+  const buildHeroDimensions = (heroMatH: number) => {
+    const heroH = Math.min(heroMatH - 28, 440);
+    const heroW = Math.round(heroH * 0.75);
+    const exactHeroH = Math.round(heroW * (4 / 3));
+    const heroMatW = Math.min(354, heroW + 22);
+    return { heroMatH, heroMatW, heroW, heroH: exactHeroH };
+  };
+
+  const solveForHeroHeight = (candidateMatH: number): SolvedGrid | null => {
+    const heroDims = buildHeroDimensions(candidateMatH);
+    const availH = gridBottom - (topY + candidateMatH + sepOverhead);
+
+    if (displayItems.length === 0) {
+      return {
+        ...heroDims,
+        cols: 4,
+        rows: 0,
+        imgW: 0,
+        imgH: 0,
+        captionH: 0,
+      };
+    }
+
+    // Low variant count (1-3): 1 centered row sized proportionally to remaining space
+    if (displayItems.length <= 3) {
+      const capH = anyVariantHasPrice ? 30 : 19;
+      const c = displayItems.length;
+      const maxColW = c === 1 ? 290 : (CONTENT_W - gapX * (c - 1)) / c;
+      const maxImgHFromAvail = availH - capH;
+      if (maxImgHFromAvail < 120) return null;
+      const iW = Math.min(maxColW, maxImgHFromAvail * 0.75);
+      const iH = iW * (4 / 3);
+      return {
+        ...heroDims,
+        cols: c,
+        rows: 1,
+        imgW: iW,
+        imgH: iH,
+        captionH: capH,
+      };
+    }
+
+    // 4+ variants: tight fixed-height multi-column rows (starting at 4 cols, expanding up to 8 cols)
+    for (let c = 4; c <= 8; c++) {
+      const r = Math.max(1, Math.ceil(displayItems.length / c));
+      if (r > 4) continue;
+      const capH = r <= 3 ? (anyVariantHasPrice ? 30 : 19) : 0;
+      const w = (CONTENT_W - gapX * (c - 1)) / c;
+      const h = w * (4 / 3);
+      const totalH = r * (h + capH) + (r - 1) * gapY;
+      if (totalH <= availH) {
+        return {
+          ...heroDims,
+          cols: c,
+          rows: r,
+          imgW: w,
+          imgH: h,
+          captionH: capH,
+        };
+      }
+    }
+    return null;
+  };
+
+  let layout: SolvedGrid | null = null;
+  const candidateHeights =
+    displayItems.length <= 4 ? [472, 418, 374] : [418, 396, 374, 344];
+  for (const hCandidate of candidateHeights) {
+    layout = solveForHeroHeight(hCandidate);
+    if (layout) break;
+  }
+
+  // Fallback for ultra-dense series (>24 items): 38/62 with 4 rows x 8 cols fixed height
+  if (!layout) {
+    const fallbackMatH = 374;
+    const availH = gridBottom - (topY + fallbackMatH + sepOverhead);
+    const maxH = (availH - gapY * 3) / 4;
+    layout = {
+      ...buildHeroDimensions(fallbackMatH),
+      cols: 8,
+      rows: 4,
+      imgW: maxH * 0.75,
+      imgH: maxH,
+      captionH: 0,
+    };
+  }
+
+  // Auto-absorb unused vertical gap below 1–2 rows (e.g. 5–16 items) by growing the Hero showcase cleanly
+  if (layout.rows >= 1 && layout.rows <= 2) {
+    const rowHCheck = layout.imgH + layout.captionH;
+    const totalGridHCheck = layout.rows * rowHCheck + gapY * Math.max(0, layout.rows - 1);
+    const maxExpandedHeroH = Math.min(
+      540,
+      Math.floor(gridBottom - topY - sepOverhead - totalGridHCheck - 8)
+    );
+    if (maxExpandedHeroH > layout.heroMatH + 10) {
+      layout = {
+        ...layout,
+        ...buildHeroDimensions(maxExpandedHeroH),
+      };
+    }
+  }
+
+  const heroMatW = layout.heroMatW;
+  const heroMatH = layout.heroMatH;
   ctx.save();
   drawRoundedRectPath(ctx, PAD_X, topY, heroMatW, heroMatH, 12);
   ctx.fillStyle = '#f6f7f9';
   ctx.fill();
   ctx.restore();
 
-  const heroW = 258;
-  const heroH = 344; // strict 3:4
+  const heroW = layout.heroW;
+  const heroH = layout.heroH; // strict 3:4
   const heroX = PAD_X + (heroMatW - heroW) / 2;
   const heroY = topY + (heroMatH - heroH) / 2;
 
@@ -552,12 +897,15 @@ async function renderCategorySeriesSplitSheet(
     });
   }
 
-  // Right Info & Specifications Column — measure first so entire block is vertically center-justified
-  const infoX = PAD_X + heroMatW + 26;
-  const infoW = CONTENT_W - heroMatW - 26; // 396px
+  // Reserve space to the right of the series title for "View live" + clickable round link icon
+  const iconSize = 32;
+  const infoGap = 24;
+  const infoX = PAD_X + heroMatW + infoGap;
+  const infoW = CONTENT_W - heroMatW - infoGap;
+  const linkClusterW = measureSeriesDetailLinkWidth(ctx, iconSize);
 
   ctx.font = `700 22px ${FONT_DISPLAY}`;
-  const titleLines = wrapTextLines(ctx, product.name, infoW, 2);
+  const titleLines = wrapTextLines(ctx, product.name, infoW - linkClusterW - 12, 2);
 
   ctx.font = `400 11.5px ${FONT_BODY}`;
   const summaryLines = product.summary ? wrapTextLines(ctx, product.summary, infoW, 3) : [];
@@ -589,7 +937,7 @@ async function renderCategorySeriesSplitSheet(
       !lower.includes('gst')
     );
   });
-  const displaySpecs = (
+  const baseSpecs =
     specRows.length > 0
       ? specRows
       : ([
@@ -597,7 +945,12 @@ async function renderCategorySeriesSplitSheet(
           product.dimensions?.D ? ['Outside Dia', `${product.dimensions.D} mm`] : null,
           product.dimensions?.B ? ['Width', `${product.dimensions.B} mm`] : null,
           ['Category', product.type || 'Custom Window Treatment'],
-        ].filter(Boolean) as [string, string][])
+        ].filter(Boolean) as [string, string][]);
+
+  const displaySpecs = (
+    heroB2BPrice
+      ? ([['B2B Price', heroB2BPrice], ...baseSpecs] as [string, string][])
+      : baseSpecs
   ).slice(0, 6);
 
   const specRowH = 22;
@@ -622,7 +975,17 @@ async function renderCategorySeriesSplitSheet(
   );
   curY += 2;
 
+  const titleStartY = curY;
   curY = drawTextBlock(ctx, titleLines, infoX, curY, 27, `700 22px ${FONT_DISPLAY}`, '#111111');
+
+  // "View live" + hollow round link icon on the right of the series name
+  const iconY = titleStartY + Math.max(0, (titleLines.length * 27 - iconSize) / 2) - 2;
+  const linkRect = drawSeriesDetailLinkIcon(ctx, infoX + infoW, iconY, iconSize);
+  links.push({
+    ...linkRect,
+    url: buildSeriesDetailUrl(catalogue.slug, product.primaryCode),
+  });
+
   curY += 2;
 
   const codeLine = `CODE ${product.primaryCode}${
@@ -709,7 +1072,7 @@ async function renderCategorySeriesSplitSheet(
   }
 
   // ===== Hairline Section Separator =====
-  const sepY = topY + heroMatH + 16; // 468
+  const sepY = topY + heroMatH + 14;
   ctx.save();
   ctx.strokeStyle = '#e5e7eb';
   ctx.lineWidth = 1;
@@ -742,9 +1105,8 @@ async function renderCategorySeriesSplitSheet(
   );
   ctx.restore();
 
-  const gridTop = galleryHeaderY + 22;
-  const gridBottom = A4_H - PAD_Y - 36;
-  const availH = gridBottom - gridTop; // 545px
+  const gridTop = galleryHeaderY + 20;
+  const availH = gridBottom - gridTop;
 
   if (displayItems.length === 0) {
     ctx.save();
@@ -761,55 +1123,32 @@ async function renderCategorySeriesSplitSheet(
       gridTop + 72
     );
     ctx.restore();
-    return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
+    return { imageData: await surface.toPdfImage(), links };
   }
 
-  // Pack columns tightly (starting at 4 cols, increasing columns so fixed 3:4 height fits without gaps)
-  const gapX = 11;
-  const gapY = 11;
-  let chosenCols = 4;
-  let chosenRows = 1;
-  let chosenImgW = (CONTENT_W - gapX * 3) / 4;
-  let chosenImgH = chosenImgW * (4 / 3);
-  let captionH = 20;
-  let foundGrid = false;
-
-  for (let c = 4; c <= 8; c++) {
-    const r = Math.max(1, Math.ceil(displayItems.length / c));
-    if (r > 4) continue;
-    const capH = r <= 3 ? 20 : 0;
-    const w = (CONTENT_W - gapX * (c - 1)) / c;
-    const h = w * (4 / 3);
-    const totalH = r * (h + capH) + (r - 1) * gapY;
-    if (totalH <= availH) {
-      chosenCols = c;
-      chosenRows = r;
-      chosenImgW = w;
-      chosenImgH = h;
-      captionH = capH;
-      foundGrid = true;
-      break;
-    }
-  }
-
-  // Fallback cap if extremely high count: 4 rows x 8 cols fixed height
-  if (!foundGrid) {
-    chosenRows = 4;
-    chosenCols = 8;
-    captionH = 0;
-    const maxH = (availH - gapY * 3) / 4;
-    chosenImgH = maxH;
-    chosenImgW = maxH * 0.75;
-  }
+  const chosenCols = layout.cols;
+  const chosenRows = layout.rows;
+  const chosenImgW = layout.imgW;
+  const chosenImgH = layout.imgH;
+  const captionH = layout.captionH;
 
   const rowH = chosenImgH + captionH;
-  const totalGridH = chosenRows * rowH + gapY * (chosenRows - 1);
-  const startY = gridTop + Math.max(0, (availH - totalGridH) / 2);
+  const totalGridH = chosenRows * rowH + gapY * Math.max(0, chosenRows - 1);
+  // Keep top padding tight below the section header so 1–2 rows never float with an awkward void above them
+  const startY = gridTop + Math.min(12, Math.max(0, (availH - totalGridH) * 0.25));
+
+  // Center single-row low-count grids cleanly beneath the separator
+  const activeColsInRow = Math.min(chosenCols, displayItems.length);
+  const gridRowW = activeColsInRow * chosenImgW + gapX * Math.max(0, activeColsInRow - 1);
+  const startX =
+    displayItems.length <= 3
+      ? PAD_X + Math.max(0, (CONTENT_W - gridRowW) / 2)
+      : PAD_X;
 
   for (let idx = 0; idx < displayItems.length && idx < chosenCols * chosenRows; idx++) {
     const r = Math.floor(idx / chosenCols);
     const c = idx % chosenCols;
-    const imgX = PAD_X + c * (chosenImgW + gapX);
+    const imgX = startX + c * (chosenImgW + gapX);
     const cellY = startY + r * (rowH + gapY);
     const item = displayItems[idx];
 
@@ -868,15 +1207,28 @@ async function renderCategorySeriesSplitSheet(
       ctx.save();
       ctx.font = `600 ${chosenCols >= 6 ? '9.5px' : '10.5px'} ${FONT_DISPLAY}`;
       const cap = wrapTextLines(ctx, item.label, chosenImgW - 2, 1);
-      drawTextBlock(ctx, cap, imgX + 1, cellY + chosenImgH + 4, 14, ctx.font, '#111111');
+      const nextY = drawTextBlock(ctx, cap, imgX + 1, cellY + chosenImgH + 4, 14, ctx.font, '#111111');
+      const vPrice = formatB2BPrice(item.price, item.currency);
+      if (vPrice) {
+        drawTextBlock(
+          ctx,
+          [`B2B Price: ${vPrice}`],
+          imgX + 1,
+          nextY - 1,
+          12,
+          `600 9.5px ${FONT_BODY}`,
+          '#52525b'
+        );
+      }
       ctx.restore();
     }
   }
 
-  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
+  return { imageData: await surface.toPdfImage(), links };
 }
 
 async function renderDetailOverviewSheet(
+  surface: SheetSurface,
   loader: ReturnType<typeof createImageLoader>,
   catalogue: Catalogue,
   product: Product,
@@ -884,7 +1236,8 @@ async function renderDetailOverviewSheet(
   specRows: [string, string][],
   totalSheets: number
 ): Promise<RenderedPdfSheet> {
-  const { canvas, ctx } = createSheetCanvas();
+  surface.reset();
+  const { ctx } = surface;
   const links: PdfImageLink[] = [];
 
   await drawHeaderAndFooter(
@@ -896,6 +1249,11 @@ async function renderDetailOverviewSheet(
   );
 
   // Title Block (y = 76)
+  const heroB2BPrice = formatB2BPrice(
+    firstItem.price,
+    firstItem.currency || product.currency || catalogue.currency || '₹'
+  );
+
   let curY = 76;
   curY = drawTextBlock(
     ctx,
@@ -908,9 +1266,21 @@ async function renderDetailOverviewSheet(
   );
   curY += 3;
 
+  const detailIconSize = 36;
+  const detailClusterW = measureSeriesDetailLinkWidth(ctx, detailIconSize);
   ctx.font = `700 31px ${FONT_DISPLAY}`;
-  const titleLines = wrapTextLines(ctx, product.name, CONTENT_W, 2);
+  const titleLines = wrapTextLines(ctx, product.name, CONTENT_W - detailClusterW - 16, 2);
+  const titleStartY = curY;
   curY = drawTextBlock(ctx, titleLines, PAD_X, curY, 37, `700 31px ${FONT_DISPLAY}`, '#111111');
+
+  // "View live" + hollow round link icon on the right of the series name opening live detail view
+  const detailIconY = titleStartY + Math.max(0, (titleLines.length * 37 - detailIconSize) / 2) - 2;
+  const detailLinkRect = drawSeriesDetailLinkIcon(ctx, A4_W - PAD_X, detailIconY, detailIconSize);
+  links.push({
+    ...detailLinkRect,
+    url: buildSeriesDetailUrl(catalogue.slug, product.primaryCode),
+  });
+
   curY += 3;
 
   const codeLine = `CODE ${product.primaryCode}${
@@ -945,6 +1315,7 @@ async function renderDetailOverviewSheet(
   const leftBlockH =
     19 +
     (descLines.length > 0 ? descLines.length * 18 + 8 : 0) +
+    (heroB2BPrice ? 24 : 0) +
     (chipRows > 0 ? chipRows * 29 - 5 : 0);
 
   const displaySpecs = (
@@ -983,7 +1354,7 @@ async function renderDetailOverviewSheet(
   ctx.restore();
 
   const heroImg = firstItem.image
-    ? await loader.load(getOptimizedImageUrl(firstItem.image, 'detail'))
+    ? await loader.load(getPdfImageUrl(firstItem.image, 'hero'))
     : null;
   drawFittedImage(ctx, heroImg, frameX, frameY, frameW, frameH, 10, 'cover', '#ffffff');
 
@@ -1006,7 +1377,7 @@ async function renderDetailOverviewSheet(
     });
   }
 
-  // Render Left Column (Overview + Summary + Chips)
+  // Render Left Column (Overview + Summary + B2B Price + Chips)
   let leftY = twoTop;
   leftY = drawTextBlock(
     ctx,
@@ -1020,7 +1391,24 @@ async function renderDetailOverviewSheet(
   leftY += 4;
 
   leftY = drawTextBlock(ctx, descLines, PAD_X, leftY, 18, `400 12.5px ${FONT_BODY}`, '#27272a');
-  leftY += 8;
+
+  if (heroB2BPrice) {
+    leftY += 5;
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = `600 10.5px ${FONT_BODY}`;
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText('B2B PRICE', PAD_X, leftY + 9);
+    const labelW = ctx.measureText('B2B PRICE').width;
+    ctx.font = `700 15px ${FONT_DISPLAY}`;
+    ctx.fillStyle = '#111111';
+    ctx.fillText(heroB2BPrice, PAD_X + labelW + 10, leftY + 8.5);
+    ctx.restore();
+    leftY += 24;
+  } else {
+    leftY += 8;
+  }
 
   let chipX = PAD_X;
   let chipY = leftY;
@@ -1083,7 +1471,7 @@ async function renderDetailOverviewSheet(
     rightY += 26;
   }
 
-  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
+  return { imageData: await surface.toPdfImage(), links };
 }
 
 /**
@@ -1091,6 +1479,7 @@ async function renderDetailOverviewSheet(
  * with clickable image links opening the standalone on-site Cloudinary image viewer.
  */
 async function renderDetailGallerySheet(
+  surface: SheetSurface,
   loader: ReturnType<typeof createImageLoader>,
   catalogue: Catalogue,
   product: Product,
@@ -1098,7 +1487,8 @@ async function renderDetailGallerySheet(
   sheetNum: number,
   totalSheets: number
 ): Promise<RenderedPdfSheet> {
-  const { canvas, ctx } = createSheetCanvas();
+  surface.reset();
+  const { ctx } = surface;
   const links: PdfImageLink[] = [];
 
   await drawHeaderAndFooter(
@@ -1112,16 +1502,16 @@ async function renderDetailGallerySheet(
   const gridTop = 78;
   const cols = 3;
   const rows = 3;
-  const gapX = 18;
-  const gapY = 14;
-  const colW = (CONTENT_W - gapX * (cols - 1)) / cols; // 222px
-  const cellH = (A4_H - PAD_Y - 36 - gridTop - gapY * (rows - 1)) / rows; // ~312px
+  const gapX = 14;
+  const gapY = 10;
+  const colW = (CONTENT_W - gapX * (cols - 1)) / cols; // ~224.6px
+  const cellH = (A4_H - PAD_Y - 36 - gridTop - gapY * (rows - 1)) / rows; // ~315px
   // Fixed 3:4 portrait frame inside each 3x3 cell leaving crisp space below for name + specs
-  const imgH = 262;
-  const imgW = Math.round(imgH * 0.75); // 196.5 -> 196px (strict 3:4!)
+  const imgH = 268;
+  const imgW = Math.round(imgH * 0.75); // 201px (strict 3:4!)
 
   const loadedImgs = await Promise.all(
-    group.map((item) => loader.load(getOptimizedImageUrl(item.image, 'detail')))
+    group.map((item) => loader.load(getPdfImageUrl(item.image, 'grid')))
   );
 
   for (let idx = 0; idx < group.length && idx < 9; idx++) {
@@ -1171,9 +1561,15 @@ async function renderDetailGallerySheet(
       })
       .slice(0, 2);
 
-    if (specsEntries.length > 0 && infoY + 20 <= cy + cellH + 4) {
+    const variantB2B = formatB2BPrice(
+      item.price,
+      item.currency || product.currency || catalogue.currency || '₹'
+    );
+
+    if ((specsEntries.length > 0 || variantB2B) && infoY + 20 <= cy + cellH + 4) {
       let sx = cx;
-      const specColW = Math.floor((imgW - 10) / specsEntries.length);
+      const specsAvailW = variantB2B ? imgW - 64 : imgW;
+      const specColW = specsEntries.length > 0 ? Math.floor((specsAvailW - 10) / specsEntries.length) : 0;
       for (const [sk, sv] of specsEntries) {
         ctx.save();
         ctx.textAlign = 'left';
@@ -1188,10 +1584,23 @@ async function renderDetailGallerySheet(
         ctx.restore();
         sx += specColW + 10;
       }
+
+      if (variantB2B) {
+        ctx.save();
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.font = `500 8px ${FONT_BODY}`;
+        ctx.fillStyle = '#6b7280';
+        ctx.fillText('B2B PRICE', cx + imgW, infoY);
+        ctx.font = `700 10px ${FONT_BODY}`;
+        ctx.fillStyle = '#111111';
+        ctx.fillText(variantB2B, cx + imgW, infoY + 9);
+        ctx.restore();
+      }
     }
   }
 
-  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
+  return { imageData: await surface.toPdfImage(), links };
 }
 
 /**
@@ -1209,12 +1618,24 @@ export async function exportCategoryCataloguePdf(
   }
 
   onProgress?.('Preparing layout...');
-  if (document.fonts?.ready) {
-    await document.fonts.ready.catch(() => {});
-  }
+  await waitForFontsReady(400);
 
   const totalPages = products.length;
   const loader = createImageLoader();
+  const surface = createSheetSurface();
+
+  // Warm brand logos + all series hero and grid images concurrently across a 12-slot pool
+  const warmupUrls: string[] = ['/logos/instyle-emblem.png', '/logos/bangalore-curtains.png'];
+  for (const prod of products) {
+    const heroSrc = prod.heroImage || prod.images?.[0] || catalogue.coverImage || '';
+    if (heroSrc) warmupUrls.push(getPdfImageUrl(heroSrc, 'hero'));
+    const currency = prod.currency || catalogue.currency || '₹';
+    const items = collectNonHeroSeriesItems(prod, heroSrc, currency).slice(0, 32);
+    for (const it of items) {
+      warmupUrls.push(getPdfImageUrl(it.image, 'grid'));
+    }
+  }
+  loader.prefetch(warmupUrls, 12);
 
   try {
     const pdf = new jsPDF({
@@ -1227,6 +1648,7 @@ export async function exportCategoryCataloguePdf(
     for (let s = 0; s < products.length; s++) {
       onProgress?.(`Page ${s + 1}/${totalPages}`);
       const rendered = await renderCategorySeriesSplitSheet(
+        surface,
         loader,
         catalogue,
         products[s],
@@ -1234,7 +1656,7 @@ export async function exportCategoryCataloguePdf(
         totalPages
       );
       if (s > 0) pdf.addPage('a4', 'portrait');
-      pdf.addImage(rendered.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      pdf.addImage(rendered.imageData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
       applySheetLinks(pdf, rendered.links);
     }
 
@@ -1248,6 +1670,7 @@ export async function exportCategoryCataloguePdf(
     pdf.save(filename);
   } finally {
     loader.dispose();
+    surface.dispose();
   }
 }
 
@@ -1264,9 +1687,7 @@ export async function exportDetailCataloguePdf(
   onProgress?: (progressText: string) => void
 ): Promise<void> {
   onProgress?.('Preparing layout...');
-  if (document.fonts?.ready) {
-    await document.fonts.ready.catch(() => {});
-  }
+  await waitForFontsReady(400);
 
   // Re-chunk all secondary series items into 3x3 (9 per page) for Detail PDF sheets
   const allSecondary = galleryGroups.flat();
@@ -1277,6 +1698,15 @@ export async function exportDetailCataloguePdf(
 
   const totalSheets = 1 + pdfGridGroups.length;
   const loader = createImageLoader();
+  const surface = createSheetSurface();
+
+  // Warm brand logos + hero + all 3x3 grid images in parallel immediately
+  const warmupUrls: string[] = ['/logos/instyle-emblem.png', '/logos/bangalore-curtains.png'];
+  if (firstItem.image) warmupUrls.push(getPdfImageUrl(firstItem.image, 'hero'));
+  for (const item of allSecondary) {
+    warmupUrls.push(getPdfImageUrl(item.image, 'grid'));
+  }
+  loader.prefetch(warmupUrls, 12);
 
   try {
     const pdf = new jsPDF({
@@ -1288,6 +1718,7 @@ export async function exportDetailCataloguePdf(
 
     onProgress?.(`Page 1/${totalSheets}`);
     const sheet1 = await renderDetailOverviewSheet(
+      surface,
       loader,
       catalogue,
       product,
@@ -1295,13 +1726,14 @@ export async function exportDetailCataloguePdf(
       specRows,
       totalSheets
     );
-    pdf.addImage(sheet1.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    pdf.addImage(sheet1.imageData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
     applySheetLinks(pdf, sheet1.links);
 
     for (let n = 0; n < pdfGridGroups.length; n++) {
       const sheetNum = n + 2;
       onProgress?.(`Page ${sheetNum}/${totalSheets}`);
       const sheetN = await renderDetailGallerySheet(
+        surface,
         loader,
         catalogue,
         product,
@@ -1310,7 +1742,7 @@ export async function exportDetailCataloguePdf(
         totalSheets
       );
       pdf.addPage('a4', 'portrait');
-      pdf.addImage(sheetN.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      pdf.addImage(sheetN.imageData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
       applySheetLinks(pdf, sheetN.links);
     }
 
@@ -1322,5 +1754,6 @@ export async function exportDetailCataloguePdf(
     pdf.save(filename);
   } finally {
     loader.dispose();
+    surface.dispose();
   }
 }

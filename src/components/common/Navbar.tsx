@@ -354,122 +354,30 @@ const Navbar: React.FC = () => {
                           />
                         </Link>
 
-                        {/* Mega Menu Dropdown */}
+                        {/* Minimal About Dropdown */}
                         {aboutMenuOpen && (
                           <div
-                            className="absolute top-full left-1/2 -translate-x-1/2 pt-2 z-50"
+                            className="absolute top-full left-0 pt-2 z-50"
                             onMouseEnter={handleAboutMouseEnter}
                             onMouseLeave={handleAboutMouseLeave}
                           >
-                            <div className="w-[620px] rounded-3xl bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xl p-4 overflow-hidden animate-mega-menu">
-                              <div className="grid grid-cols-[1.05fr_1.35fr] gap-4">
-                                {/* Featured Showcase Image Card */}
+                            <div className="w-52 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg p-1.5 space-y-0.5 animate-fadeIn">
+                              {[
+                                { label: "Our Work", to: "/our-work", icon: <Star size={14} className="text-amber-500" /> },
+                                { label: "Catalogue", to: "/catalogue", icon: <BookOpen size={14} className="text-[#058dd0]" /> },
+                                { label: "Warranty", to: "/warranty", icon: <ShieldCheck size={14} className="text-emerald-500" /> },
+                                { label: "About Us", to: "/about", icon: <Info size={14} className="text-neutral-500 dark:text-neutral-400" /> },
+                              ].map((entry) => (
                                 <Link
-                                  to="/about"
+                                  key={entry.to}
+                                  to={entry.to}
                                   onClick={closeAboutMenu}
-                                  className="group relative rounded-2xl overflow-hidden bg-neutral-950 flex flex-col justify-end p-5 min-h-[260px] border border-neutral-200/50 dark:border-neutral-800 animate-mega-showcase"
+                                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white transition-colors"
                                 >
-                                  <img
-                                    src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=700&q=80"
-                                    alt="Decor Drapes luxury curtains & blinds"
-                                    className="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-500"
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
-                                  <div className="relative z-10 space-y-1 text-white">
-                                    <span className="inline-block text-[10px] font-mono uppercase tracking-widest text-sky-400 font-semibold">
-                                      Decor Drapes Instyle
-                                    </span>
-                                    <h4 className="text-base font-semibold leading-tight">
-                                      Bespoke Curtains &amp; Automation
-                                    </h4>
-                                    <p className="text-xs text-neutral-300 line-clamp-2">
-                                      Crafting luxury window dressings and motorization across 500+ homes &amp; offices.
-                                    </p>
-                                    <span className="inline-flex items-center gap-1 text-xs text-sky-400 font-medium pt-1 group-hover:translate-x-1 transition-transform">
-                                      Read our story →
-                                    </span>
-                                  </div>
+                                  {entry.icon}
+                                  <span>{entry.label}</span>
                                 </Link>
-
-                                {/* Mega Menu Links: Our Work, Catalogue, Warranty, About Us */}
-                                <div className="flex flex-col justify-between space-y-1 py-0.5">
-                                  <Link
-                                    to="/our-work"
-                                    onClick={closeAboutMenu}
-                                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item"
-                                  >
-                                    <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                      <Star size={16} />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center justify-between">
-                                        <span>Our Work</span>
-                                        <ChevronRight size={13} className="text-neutral-400 group-hover:translate-x-0.5 transition-transform" />
-                                      </div>
-                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                                        Explore residential &amp; corporate installations
-                                      </p>
-                                    </div>
-                                  </Link>
-
-                                  <Link
-                                    to="/catalogue"
-                                    onClick={closeAboutMenu}
-                                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:40ms]"
-                                  >
-                                    <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-400/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                      <BookOpen size={16} />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center justify-between">
-                                        <span>Catalogue</span>
-                                        <ChevronRight size={13} className="text-neutral-400 group-hover:translate-x-0.5 transition-transform" />
-                                      </div>
-                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                                        Browse fabrics, motorized tracks &amp; blinds
-                                      </p>
-                                    </div>
-                                  </Link>
-
-                                  <Link
-                                    to="/warranty"
-                                    onClick={closeAboutMenu}
-                                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:80ms]"
-                                  >
-                                    <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-400/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                      <ShieldCheck size={16} />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center justify-between">
-                                        <span>Warranty</span>
-                                        <ChevronRight size={13} className="text-neutral-400 group-hover:translate-x-0.5 transition-transform" />
-                                      </div>
-                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                                        Verify certificate &amp; product warranty coverage
-                                      </p>
-                                    </div>
-                                  </Link>
-
-                                  <Link
-                                    to="/about"
-                                    onClick={closeAboutMenu}
-                                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-all duration-150 group animate-mega-item [animation-delay:120ms]"
-                                  >
-                                    <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-400/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                      <Info size={16} />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center justify-between">
-                                        <span>About Us</span>
-                                        <ChevronRight size={13} className="text-neutral-400 group-hover:translate-x-0.5 transition-transform" />
-                                      </div>
-                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                                        Our history, craftsmanship, team &amp; values
-                                      </p>
-                                    </div>
-                                  </Link>
-                                </div>
-                              </div>
+                              ))}
                             </div>
                           </div>
                         )}

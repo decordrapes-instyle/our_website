@@ -595,10 +595,57 @@ svg.i {
 .pr {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 0.5em;
   margin-top: 0.5em;
   font-size: 1.45em;
   font-weight: 700;
+}
+
+.b2b-price-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.b2b-price-tag {
+  font-size: 0.4em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.b2b-price-val {
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-b2b-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
+  padding-top: 0.15em;
+}
+
+.overview-b2b-k {
+  font-size: 0.78em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.overview-b2b-val {
+  font-size: 1.18em;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .pr .main-price {
@@ -695,17 +742,49 @@ svg.i {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.6em;
+  gap: 0.2em;
   flex-shrink: 0;
   text-align: right;
 }
 
+.dh-b2b-k {
+  font-size: 0.65em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
 .dh .pr {
   margin: 0;
-  font-size: 1.8em;
+  font-size: 1.55em;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-card-b2b {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.2cqw;
+  line-height: 1.25;
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.gallery-card-b2b .k {
+  color: var(--muted);
+  font-size: 0.95cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.gallery-card-b2b b {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .dh .gst-line {
@@ -1133,7 +1212,6 @@ svg.i {
   .fab,
   .back,
   .no-print,
-  .pr,
   .view-cta {
     display: none !important;
   }

@@ -17,6 +17,7 @@ export const A4Sheet: React.FC<A4SheetProps> = ({
   brandTitle,
   catalogueTitle,
   products,
+  currency = '₹',
   onOpenDetail,
 }) => {
   return (
@@ -34,6 +35,7 @@ export const A4Sheet: React.FC<A4SheetProps> = ({
             <ProductCard
               key={p.id}
               product={p}
+              currency={currency}
               onOpenDetail={onOpenDetail}
             />
           ))}

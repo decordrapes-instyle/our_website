@@ -1,6 +1,7 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
+import { formatB2BPrice } from '../utils/price';
 import { updateOgMetadata } from '../utils/seo';
 import { FileDown, Loader2, ArrowLeft, Printer } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
@@ -60,6 +61,8 @@ interface GalleryItem {
   code: string;
   name: string;
   image: string;
+  price?: number;
+  currency?: string;
   specs: Record<string, string>;
   features: string[];
 }
@@ -81,15 +84,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     '';
   const heroImage = explicitHero || product.variants?.[0]?.images?.[0] || '';
 
+  const defaultCurrency = product.currency || catalogue.currency || '₹';
+
   const firstItem: GalleryItem = useMemo(
     () => ({
       code: product.primaryCode,
       name: product.name,
       image: heroImage,
+      price: product.price,
+      currency: defaultCurrency,
       specs: product.specs || {},
       features: product.features || [],
     }),
-    [product, heroImage]
+    [product, heroImage, defaultCurrency]
   );
 
   const secondaryItems: GalleryItem[] = useMemo(() => {
@@ -101,6 +108,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           code: v.code,
           name: v.name || `${product.name} (${v.code})`,
           image: v.images?.[0] || product.images?.[idx + startIdx] || '',
+          price: typeof v.price === 'number' && v.price > 0 ? v.price : undefined,
+          currency: defaultCurrency,
           specs: v.specs || product.specs || {},
           features: product.features || [],
         }))
@@ -118,10 +127,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       code: `${product.primaryCode}-${idx + 2}`,
       name: `${product.name} (View ${idx + 2})`,
       image: img,
+      currency: defaultCurrency,
       specs: product.specs || {},
       features: product.features || [],
     }));
-  }, [product, explicitHero, heroImage]);
+  }, [product, explicitHero, heroImage, defaultCurrency]);
 
   // Split secondary items into groups of 4 (2x2 quad grid) per subsequent A4 showcase sheet
   const galleryGroups: GalleryItem[][] = useMemo(() => {
@@ -238,7 +248,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <span>{catalogue.title}</span>
             </div>
 
-            {/* Title, Category & Code (no price) */}
+            {/* Title, Category & Code */}
             <div className="dh">
               <div>
                 <p className="k">{product.type}</p>
@@ -269,11 +279,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             </div>
 
-            {/* Summary, Chips & Specification List */}
+            {/* Summary, B2B Price, Chips & Specification List */}
             <div className="two">
               <div className="two-desc">
                 <span className="overview-label">Product Overview</span>
                 <p className="desc-body">{product.summary}</p>
+                {(() => {
+                  const b2bHero = formatB2BPrice(firstItem.price, firstItem.currency);
+                  return b2bHero ? (
+                    <div className="overview-b2b-row">
+                      <span className="overview-b2b-k">B2B Price</span>
+                      <strong className="overview-b2b-val">{b2bHero}</strong>
+                    </div>
+                  ) : null;
+                })()}
                 {product.features && product.features.length > 0 && (
                   <ul className="chips">
                     {product.features.map((f, i) => (
@@ -358,7 +377,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       <div className="gallery-card-info">
                         <h2>{item.name}</h2>
 
-                        {displaySpecs.length > 0 && (
+                        {(displaySpecs.length > 0 || formatB2BPrice(item.price, item.currency)) && (
                           <div className="gallery-card-specs">
                             {displaySpecs.slice(0, 2).map(([k, v]) => (
                               <div key={k} className="gallery-spec-row">
@@ -366,6 +385,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                                 <b>{v}</b>
                               </div>
                             ))}
+                            {(() => {
+                              const variantPrice = formatB2BPrice(item.price, item.currency);
+                              return variantPrice ? (
+                                <div className="gallery-card-b2b">
+                                  <span className="k">B2B Price</span>
+                                  <b>{variantPrice}</b>
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
                         )}
                       </div>

@@ -2,14 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Product } from '../../types/catalogue';
 import { getOptimizedImageUrl } from '../../utils/image';
+import { formatB2BPrice } from '../../utils/price';
 
 interface ProductCardProps {
   product: Product;
+  currency?: string;
   onOpenDetail: (code: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
+  currency = '₹',
   onOpenDetail,
 }) => {
   // Aggregate all unique images: heroImage + product.images + all variant images
@@ -159,6 +162,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="pr">
+          {(() => {
+            const b2bPrice = formatB2BPrice(product.price, product.currency || currency);
+            return b2bPrice ? (
+              <div className="b2b-price-inline">
+                <span className="b2b-price-tag">B2B Price</span>
+                <b className="b2b-price-val">{b2bPrice}</b>
+              </div>
+            ) : (
+              <span />
+            );
+          })()}
           <span className="view-cta">
             <span>View Specifications</span>
             <ArrowUpRight className="view-cta-icon" aria-hidden="true" />

@@ -3,10 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, BookOpen, ImageOff, RefreshCw } from "lucide-react";
 import Spinner from "../components/common/Spinner";
 
-const LOGO_CYCLE_MS = 1800; // One full .dd-logo-draw stroke in Spinner.tsx. Set to 0 to reveal the moment the image is ready.
-const GRACE_MS = 180; // Image not ready by now? Only then show the logo loader.
-const GRACE_SEEN_MS = 700; // Opened before on this device (likely cached): wait longer before showing the logo loader.
-const REVEAL_MS = 1250; // Reveal animation + slack, then the temporary preview layer is removed.
+const LOGO_CYCLE_MS = 650; // Fast single brand-logo draw stroke in Spinner.tsx before revealing image
+const GRACE_MS = 120; // Image not ready by now? Only then show the logo loader.
+const GRACE_SEEN_MS = 550; // Opened before on this device (likely cached): wait longer before showing the logo loader.
+const REVEAL_MS = 260; // Fast snap-to-focus duration + tiny buffer before removing preview layer
 const SEEN_KEY = "dd-iv-seen";
 
 /* ------------------------------------------------------------------ */
@@ -186,16 +186,16 @@ function frameStyle({ width, height }: ImageSize): CSSProperties {
 // It ends exactly on GHOST_END, which is where the reveal picks it up.
 function ghostStyle(p: number): CSSProperties {
   return {
-    opacity: 0.1 + 0.35 * p,
-    filter: `blur(${(26 - 14 * p).toFixed(1)}px) saturate(${(0.55 + 0.45 * p).toFixed(2)})`,
-    transform: "scale(1.08)", // hides the soft edge a blur creates
-    transition: "opacity 320ms linear, filter 320ms linear",
+    opacity: 0.12 + 0.36 * p,
+    filter: `blur(${(18 - 10 * p).toFixed(1)}px) saturate(${(0.6 + 0.4 * p).toFixed(2)})`,
+    transform: "scale(1.04)", // hides the soft edge a blur creates
+    transition: "opacity 150ms ease-out, filter 150ms ease-out",
   };
 }
 const GHOST_END: CSSProperties = {
-  opacity: 0.45,
-  filter: "blur(12px) saturate(1)",
-  transform: "scale(1.08)",
+  opacity: 0.48,
+  filter: "blur(8px) saturate(1)",
+  transform: "scale(1.04)",
 };
 
 /**
@@ -367,11 +367,15 @@ export default function ImageViewer() {
   return (
     <div className="iv-root fixed inset-0 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white flex items-center justify-center overflow-hidden select-none p-4 sm:p-6">
       <style>{`
-        /* The brand logo draws ONE stroke, then holds (instead of looping) */
+        /* Fast single brand logo stroke, holding cleanly at 100% without erasing out */
+        @keyframes iv-logo-draw {
+          0% { clip-path: inset(0 100% 0 0); opacity: 0.65; }
+          85% { clip-path: inset(0 0% 0 0); opacity: 1; }
+          100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+        }
         .iv-root .dd-logo-draw,
         .iv-root .dd-logo-draw * {
-          animation-iteration-count: 1 !important;
-          animation-fill-mode: forwards !important;
+          animation: iv-logo-draw 650ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards !important;
         }
 
         /* The blurred preview fades in as soon as it arrives */
@@ -379,32 +383,37 @@ export default function ImageViewer() {
           from { opacity: 0; }
         }
         .iv-ghost-in {
-          animation: iv-ghost-in 450ms ease-out both;
+          animation: iv-ghost-in 180ms ease-out both;
         }
 
-        /* The one reveal, on every load (first visit, reload, cached): the image comes into focus */
+        /* Fast snap into focus once the logo cycle completes (or immediately when cached) */
         @keyframes iv-resolve-in {
-          0% { opacity: 0; filter: blur(18px); transform: scale(1.03); }
-          40% { opacity: 1; filter: blur(8px); }
+          0% { opacity: 0; filter: blur(6px); transform: scale(1.015); }
           100% { opacity: 1; filter: blur(0px); transform: scale(1); }
         }
         .iv-resolve {
           will-change: opacity, filter, transform;
-          animation: iv-resolve-in 1100ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+          animation: iv-resolve-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
         }
         @keyframes iv-ghost-settle {
-          from { transform: scale(1.08); }
+          from { transform: scale(1.04); }
           to { transform: scale(1); }
         }
         .iv-ghost-settle {
-          animation: iv-ghost-settle 1100ms cubic-bezier(0.4, 0, 0.2, 1) both;
+          animation: iv-ghost-settle 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
         }
 
         @media (prefers-reduced-motion: reduce) {
+          .iv-root .dd-logo-draw,
+          .iv-root .dd-logo-draw *,
           .iv-ghost-in,
           .iv-resolve,
           .iv-ghost-settle {
             animation: none !important;
+          }
+          .iv-root .dd-logo-draw {
+            clip-path: inset(0 0% 0 0) !important;
+            opacity: 1 !important;
           }
         }
       `}</style>

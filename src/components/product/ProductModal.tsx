@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   X,
-  Star,
   ChevronLeft,
   ChevronRight,
   Zap,
@@ -10,15 +9,11 @@ import {
   ArrowRight,
   Play,
 } from "lucide-react";
-import {
-  getProductUserId,
-  ProductWithRating,
-} from "../../utils/productUser";
+import { ProductWithRating } from "../../utils/productUser";
 
 interface ProductDetailsModalProps {
   product: ProductWithRating;
   onClose: () => void;
-  onSubmitRating?: (rating: number, message: string) => Promise<void>;
 }
 
 function isDirectVideoFile(url: string): boolean {
@@ -28,12 +23,7 @@ function isDirectVideoFile(url: string): boolean {
 const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   product,
   onClose,
-  onSubmitRating,
 }) => {
-  const [ratingValue, setRatingValue] = useState(0);
-  const [ratingMessage, setRatingMessage] = useState("");
-  const [ratingError, setRatingError] = useState<string | null>(null);
-  const [ratingSubmitting, setRatingSubmitting] = useState(false);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const [failedMedia, setFailedMedia] = useState<Set<string>>(() => new Set());
 
@@ -60,9 +50,6 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
 
   useEffect(() => {
     setSelectedMediaIndex(0);
-    setRatingValue(0);
-    setRatingMessage("");
-    setRatingError(null);
   }, [product.id]);
 
   // Escape key & body scroll lock
@@ -79,25 +66,6 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
     };
   }, [onClose]);
 
-  const handleSubmit = async () => {
-    if (!onSubmitRating) return;
-    if (ratingValue < 1 || ratingValue > 5) {
-      setRatingError("Please select 1 to 5 stars.");
-      return;
-    }
-    setRatingSubmitting(true);
-    setRatingError(null);
-    try {
-      await onSubmitRating(ratingValue, ratingMessage.trim());
-      setRatingValue(0);
-      setRatingMessage("");
-    } catch {
-      setRatingError("Error submitting review. Please try again.");
-    } finally {
-      setRatingSubmitting(false);
-    }
-  };
-
   const nextMedia = () => {
     if (mediaItems.length === 0) return;
     setSelectedMediaIndex((prev) => (prev + 1) % mediaItems.length);
@@ -109,28 +77,17 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   };
 
   const currentMedia = mediaItems[selectedMediaIndex];
-  const avgRating =
-    typeof product.averageRating === "number" ? product.averageRating : 0;
-  const ratingCount =
-    typeof product.ratingCount === "number" ? product.ratingCount : 0;
-  const userId = getProductUserId();
-  const hasReviewed = Boolean(product.ratings && product.ratings[userId]);
-
-  const sortedRatings = useMemo(() => {
-    if (!product.ratings) return [];
-    return Object.values(product.ratings).sort((a, b) => b.timestamp - a.timestamp);
-  }, [product.ratings]);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-modal-title"
-      className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-hidden flex flex-col shadow-2xl"
+        className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Modal Header */}
@@ -160,7 +117,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-start">
             {/* Gallery Column */}
             <div className="space-y-3">
               <div className="relative bg-neutral-100 dark:bg-neutral-800 rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
@@ -238,7 +195,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                       type="button"
                       onClick={() => setSelectedMediaIndex(index)}
                       aria-label={`Select media ${index + 1}`}
-                      className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                      className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
                         index === selectedMediaIndex
                           ? "border-[#058dd0] dark:border-[#4db8ee]"
                           : "border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600"
@@ -259,164 +216,50 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                   ))}
                 </div>
               )}
-
-              {/* Direct Consultation / Motorised Callout */}
-              <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 bg-neutral-50/70 dark:bg-neutral-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <Zap className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                    <strong className="text-neutral-900 dark:text-white">
-                      Custom fit &amp; motorisation:
-                    </strong>{" "}
-                    Available with manual operation or Somfy, Dooya, Wistar, and Novo smart drives.
-                  </p>
-                </div>
-                <Link
-                  to="/contact"
-                  onClick={onClose}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#062a3d] hover:bg-[#093b56] dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-900 px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>Ask for Estimate</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
             </div>
 
-            {/* Details & Reviews Column */}
+            {/* Product Details Column (no ratings or reviews) */}
             <div className="space-y-6">
-              {/* Rating Summary */}
-              <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-800/60 rounded-xl border border-neutral-100 dark:border-neutral-800">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-2xl font-bold text-amber-500">
-                    {avgRating.toFixed(1)}
-                  </span>
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        size={16}
-                        className={
-                          star <= Math.round(avgRating)
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-neutral-300 dark:text-neutral-600"
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-                <span className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
-                  {ratingCount} review{ratingCount !== 1 ? "s" : ""}
-                </span>
-              </div>
-
-              {/* Description */}
               <div>
                 <h3 className="text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
                   Product Overview
                 </h3>
                 <p className="text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
                   {product.description ||
-                    "Custom sized to your exact window dimensions with doorstep measurement and installation across Bengaluru."}
+                    "Custom manufactured to your exact window dimensions with doorstep measurement and installation across Bengaluru."}
                 </p>
               </div>
 
-              {/* Review Submission */}
-              {onSubmitRating && (
-                <div className="border-t border-neutral-200 dark:border-neutral-800 pt-5">
-                  <h3 className="text-sm font-semibold text-neutral-900 dark:text-white mb-3">
-                    {hasReviewed ? "Update Your Review" : "Leave a Review"}
-                  </h3>
-                  <div className="space-y-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-xl p-4 border border-neutral-200/70 dark:border-neutral-800">
-                    <div className="flex gap-1.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setRatingValue(star)}
-                          aria-label={`Rate ${star} out of 5 stars`}
-                          className="p-0.5 hover:scale-110 transition-transform"
-                        >
-                          <Star
-                            size={24}
-                            className={
-                              star <= ratingValue
-                                ? "fill-amber-400 text-amber-400"
-                                : "text-neutral-300 dark:text-neutral-600 hover:text-amber-300"
-                            }
-                          />
-                        </button>
-                      ))}
-                    </div>
-
-                    <textarea
-                      placeholder="Share your feedback (optional)..."
-                      rows={2}
-                      value={ratingMessage}
-                      onChange={(e) => setRatingMessage(e.target.value)}
-                      className="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg p-2.5 resize-none bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#058dd0]"
-                    />
-
-                    {ratingError && (
-                      <p className="text-xs text-red-600 dark:text-red-400">
-                        {ratingError}
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleSubmit}
-                      disabled={ratingSubmitting || ratingValue === 0}
-                      className="w-full bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-900 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-45"
-                    >
-                      {ratingSubmitting ? "Submitting..." : hasReviewed ? "Update Review" : "Submit Review"}
-                    </button>
-                  </div>
+              {/* Direct Consultation / Motorised Callout */}
+              <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 bg-neutral-50/70 dark:bg-neutral-800/40 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Zap className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                  <p className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                    <strong className="text-neutral-900 dark:text-white">
+                      Custom fit &amp; motorisation:
+                    </strong>{" "}
+                    Available with manual operation or Somfy, Dooya, Wistar, and Novo smart drives.
+                  </p>
                 </div>
-              )}
 
-              {/* Existing Reviews */}
-              {sortedRatings.length > 0 && (
-                <div className="border-t border-neutral-200 dark:border-neutral-800 pt-5">
-                  <h3 className="text-sm font-semibold text-neutral-900 dark:text-white mb-3">
-                    Customer Reviews ({sortedRatings.length})
-                  </h3>
-                  <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
-                    {sortedRatings.map((rating, index) => (
-                      <div
-                        key={`${rating.userId}-${index}`}
-                        className="bg-neutral-50 dark:bg-neutral-800/60 rounded-xl p-3.5 border border-neutral-100 dark:border-neutral-800"
-                      >
-                        <div className="flex items-center gap-2.5 mb-1.5">
-                          <div className="w-7 h-7 rounded-full bg-[#062a3d] dark:bg-sky-500/20 text-white dark:text-sky-300 flex items-center justify-center text-xs font-semibold uppercase shrink-0">
-                            {(rating.userId ?? "").startsWith("anon-") ? "A" : "U"}
-                          </div>
-                          <div className="flex gap-0.5">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star
-                                key={star}
-                                size={13}
-                                className={
-                                  star <= rating.rating
-                                    ? "fill-amber-400 text-amber-400"
-                                    : "text-neutral-300 dark:text-neutral-600"
-                                }
-                              />
-                            ))}
-                          </div>
-                          <span className="text-xs text-neutral-400 dark:text-neutral-500 ml-auto">
-                            {new Date(rating.timestamp).toLocaleDateString()}
-                          </span>
-                        </div>
-                        {rating.message && (
-                          <p className="text-neutral-700 dark:text-neutral-300 text-xs sm:text-sm leading-relaxed">
-                            {rating.message}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap gap-2.5 pt-1">
+                  <Link
+                    to="/contact"
+                    onClick={onClose}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#062a3d] hover:bg-[#093b56] dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-900 px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap"
+                  >
+                    <span>Ask for Estimate</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    to="/catalogue"
+                    onClick={onClose}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap"
+                  >
+                    <span>Open Virtual Catalogue</span>
+                  </Link>
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>
