@@ -78,36 +78,37 @@ svg.i {
   stroke-linejoin: round;
 }
 
-/* FAB and Back Button from inspire.html */
+/* FAB and Back Button */
 .fab {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 20;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 6px;
+  gap: 4px;
+  padding: 4px;
   background: #111;
-  border-radius: 99px;
+  border-radius: 9999px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
 }
 
 .fab button,
 .back {
   position: relative;
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
   color: #fff;
   background: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: 9999px;
   cursor: pointer;
-  opacity: 0.8;
-  transition: all 0.15s ease;
+  opacity: 0.85;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -130,8 +131,8 @@ svg.i {
 .fab-sep {
   width: 1px;
   height: 18px;
-  background: rgba(255, 255, 255, 0.25);
-  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 2px;
   flex-shrink: 0;
 }
 
@@ -140,25 +141,53 @@ svg.i {
   font-size: 11px;
   font-weight: 600;
   color: #fff;
-  padding: 0 7px !important;
+  padding: 0 8px !important;
   width: auto !important;
   min-width: 44px;
-  height: 30px !important;
-  border-radius: 99px !important;
+  height: 36px !important;
+  border-radius: 9999px !important;
   cursor: pointer;
   user-select: none;
-  opacity: 0.85;
+  opacity: 0.9 !important;
 }
 
 .fab-zoom-badge:hover {
-  opacity: 1;
+  opacity: 1 !important;
   background: rgba(255, 255, 255, 0.15) !important;
+}
+
+.fab-download-btn {
+  width: auto !important;
+  height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  color: #111111 !important;
+  opacity: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.fab-download-btn:hover:not(:disabled) {
+  background: #f4f4f5 !important;
+}
+
+.fab-download-btn:disabled {
+  opacity: 0.72 !important;
 }
 
 .back {
   position: fixed;
   left: 16px;
   top: 16px;
+  width: 40px;
+  height: 40px;
   z-index: 20;
   background: #111;
   opacity: 1;
@@ -203,6 +232,8 @@ svg.i {
     top: auto;
     bottom: 12px;
     left: 12px;
+    width: 38px;
+    height: 38px;
   }
   .back[data-tip]::after {
     top: auto;
@@ -214,19 +245,26 @@ svg.i {
   .fab {
     bottom: 12px;
     right: 12px;
-    gap: 2px;
-    padding: 3px 4px;
-    max-width: calc(100vw - 68px);
+    gap: 3px;
+    padding: 4px;
+    max-width: calc(100vw - 66px);
     overflow-x: auto;
   }
   .fab button {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
   .fab-zoom-badge {
     font-size: 10px;
-    min-width: 38px;
-    height: 26px !important;
+    min-width: 36px;
+    height: 32px !important;
+    padding: 0 6px !important;
+  }
+  .fab-download-btn {
+    height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 11px !important;
+    gap: 5px !important;
   }
 }
 
@@ -1117,5 +1155,11 @@ svg.i {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+  .series-code-badge {
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    background: #111827 !important;
+    color: #ffffff !important;
   }
 }

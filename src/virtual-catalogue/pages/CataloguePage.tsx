@@ -11,6 +11,7 @@ import {
   ZoomOut,
   FileDown,
   Loader2,
+  Printer,
 } from 'lucide-react';
 
 interface CataloguePageProps {
@@ -96,7 +97,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
     };
   }, []);
 
-  // Save PDF logic with client-side compression
+  // Save PDF logic with client-side compression & enlarged 1-series-per-A4 pages
   const handleSavePdf = async () => {
     if (isSavingPdf) return;
 
@@ -104,10 +105,10 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
     setPdfProgress('Preparing...');
 
     try {
-      const { exportCatalogueToPdf } = await import('../utils/pdfExport');
-      await exportCatalogueToPdf(
-        catalogue.slug,
-        catalogue.title,
+      const { exportCategoryCataloguePdf } = await import('../utils/pdfExport');
+      await exportCategoryCataloguePdf(
+        catalogue,
+        products,
         (progress) => setPdfProgress(progress)
       );
       toast.success('Catalogue PDF downloaded successfully!');
@@ -136,7 +137,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         data-tip="Back to index"
         aria-label="Back to index"
       >
-        <ArrowLeft className="w-5 h-5 text-white" />
+        <ArrowLeft className="w-4 h-4 text-white" />
       </button>
 
       {/* Floating Action Bar */}
@@ -200,20 +201,33 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
 
         <span className="fab-sep" aria-hidden="true" />
 
+        {/* Native Print */}
+        <button
+          type="button"
+          data-tip="Print / Save via Browser"
+          aria-label="Print catalogue"
+          onClick={() => window.print()}
+        >
+          <Printer className="w-4 h-4" />
+        </button>
+
         {/* Save PDF */}
         <button
           type="button"
-          data-tip={isSavingPdf ? `Generating PDF (${pdfProgress})...` : 'Save compressed PDF'}
-          aria-label="Save compressed PDF"
+          className="fab-download-btn"
+          data-tip={isSavingPdf ? `Generating PDF (${pdfProgress})...` : 'Download Light Mode PDF'}
+          aria-label="Download Light Mode PDF"
           onClick={handleSavePdf}
           disabled={isSavingPdf}
-          style={{ opacity: isSavingPdf ? 1 : undefined }}
         >
           {isSavingPdf ? (
-            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
           ) : (
-            <FileDown className="w-4 h-4" />
+            <FileDown className="w-4 h-4 shrink-0" />
           )}
+          <span className="fab-download-label">
+            {isSavingPdf ? (pdfProgress || 'Saving...') : 'PDF'}
+          </span>
         </button>
       </div>
 

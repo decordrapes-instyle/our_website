@@ -2,7 +2,7 @@ import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
 import { updateOgMetadata } from '../utils/seo';
-import { FileDown, Loader2 } from 'lucide-react';
+import { FileDown, Loader2, ArrowLeft, Printer } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
 
@@ -164,12 +164,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setIsSavingPdf(true);
     setPdfProgress('Preparing...');
     try {
-      const { exportCatalogueToPdf } = await import('../utils/pdfExport');
-      await exportCatalogueToPdf(
-        product.primaryCode,
-        product.name,
-        (progress) => setPdfProgress(progress),
-        '#detail'
+      const { exportDetailCataloguePdf } = await import('../utils/pdfExport');
+      await exportDetailCataloguePdf(
+        product,
+        catalogue,
+        firstItem,
+        galleryGroups,
+        rows,
+        (progress) => setPdfProgress(progress)
       );
       toast.success('Product sheet PDF downloaded successfully!');
     } catch (err) {
@@ -191,26 +193,38 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         data-tip="Back to catalogue"
         aria-label="Back to catalogue"
       >
-        <svg className="i" viewBox="0 0 24 24">
-          <path d="M19 12H5M11 6l-6 6 6 6" />
-        </svg>
+        <ArrowLeft className="w-4 h-4 text-white" />
       </button>
 
-      {/* Floating Save PDF Control */}
+      {/* Floating Action Bar (Print + Download PDF) */}
       <div className="fab" role="group" aria-label="Detail sheet actions">
         <button
           type="button"
+          data-tip="Print / Save via Browser"
+          aria-label="Print specification sheets"
+          onClick={() => window.print()}
+        >
+          <Printer className="w-4 h-4" />
+        </button>
+
+        <span className="fab-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="fab-download-btn"
           data-tip={isSavingPdf ? `Generating PDF (${pdfProgress})...` : 'Download Light Mode PDF'}
           aria-label="Download Light Mode PDF"
           onClick={handleSavePdf}
           disabled={isSavingPdf}
-          style={{ opacity: isSavingPdf ? 1 : undefined }}
         >
           {isSavingPdf ? (
-            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
           ) : (
-            <FileDown className="w-4 h-4" />
+            <FileDown className="w-4 h-4 shrink-0" />
           )}
+          <span className="fab-download-label">
+            {isSavingPdf ? (pdfProgress || 'Saving...') : 'Download PDF'}
+          </span>
         </button>
       </div>
 

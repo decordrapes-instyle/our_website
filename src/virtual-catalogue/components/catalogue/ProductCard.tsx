@@ -45,8 +45,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     return allImages.map((_, i) => i).filter((i) => i !== activeImgIdx);
   }, [allImages, activeImgIdx]);
 
-  // Web & PDF view: show 5 swatch sub-images + a 5th mockup tile showing count of remaining images
-  const MAX_VISIBLE_THUMBS = 5;
+  // Web & PDF view: show 4 swatch sub-images + a 5th mockup tile showing count of remaining images
+  const MAX_VISIBLE_THUMBS = 4;
   const visibleThumbs = useMemo(() => otherImages.slice(0, MAX_VISIBLE_THUMBS), [otherImages]);
   const overflowThumbs = useMemo(() => otherImages.slice(MAX_VISIBLE_THUMBS), [otherImages]);
   const overflowCount = overflowThumbs.length;
