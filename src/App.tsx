@@ -2,6 +2,7 @@ import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Suspense, lazy, useState, useEffect } from "react";
 import Home from "./pages/Home";
 import Navbar from "./components/common/Navbar";
+import ImageViewer from "./pages/ImageViewer";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PageRouteGuard from "./components/common/PageRouteGuard";
 import Spinner from "./components/common/Spinner";
@@ -92,6 +93,7 @@ function App() {
   const isCatalogueGroup = location.pathname.startsWith("/catalogue") && catalogueGroupOpen;
 
   const hideHeaderFooter =
+    location.pathname.startsWith("/view") ||
     location.pathname.startsWith("/profile") ||
     isCatalogueGroup ||
     location.pathname.startsWith("/warranty") ||
@@ -179,14 +181,14 @@ function App() {
               }
             />
             <Route path="/terms" element={<TermsPage />} />
-            <Route
-              path="/warranty"
-              element={
+            <Route path="/warranty" element={
                 <PageRouteGuard page="warranty" pageName="Warranty Verification">
                   <Warranty />
                 </PageRouteGuard>
               }
             />
+            <Route path="/view" element={<ImageViewer />} />
+            <Route path="/view/*" element={<ImageViewer />} />
             <Route path="/check-warranty" element={<Navigate to="/warranty" replace />} />
             <Route path="/login" element={<Login />} />
 

@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Catalogue, Product } from '../types/catalogue';
 import { updateOgMetadata } from '../utils/seo';
 import { getOptimizedImageUrl } from '../utils/image';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
 const CATALOGUE_USE_CASES = [
   'View Catalogue.',
@@ -109,6 +110,50 @@ export const IndexPage: React.FC<IndexPageProps> = ({
               onSelectCatalogue={onSelectCatalogue}
             />
           ))}
+
+          {/* More Adding Soon / Fast-Track Request Card */}
+          <Link
+            to="/contact"
+            className="relative flex flex-col justify-between p-4 sm:p-5 rounded-2xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-900/50 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            aria-label="Send a request for upcoming catalogues"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                  <span className="font-bold text-neutral-800 dark:text-neutral-300">
+                    {String(catalogueGroups.length + 1).padStart(2, '0')}
+                  </span>
+                  <span>/</span>
+                  <span>Upcoming</span>
+                </span>
+
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/70 dark:border-amber-500/30 whitespace-nowrap">
+                  Adding Soon
+                </span>
+              </div>
+
+              <h2 className="text-base sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white leading-snug">
+                More Adding Soon
+              </h2>
+
+              <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">
+                Want something faster? Send a request and we&apos;ll prepare a custom A4 series PDF or swatch sheet for you.
+              </p>
+            </div>
+
+            <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-neutral-200/70 dark:border-neutral-800">
+              <div className="flex items-center justify-between gap-2.5">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 truncate">
+                  Priority catalogue request
+                </span>
+
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shrink-0">
+                  <span>Send Request</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </Link>
         </div>
       </main>
     </div>

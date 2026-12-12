@@ -21,6 +21,70 @@ export interface DetailGalleryItem {
   features: string[];
 }
 
+interface PdfImageLink {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  url: string;
+}
+
+interface RenderedPdfSheet {
+  dataUrl: string;
+  links: PdfImageLink[];
+}
+
+/**
+ * Extracts Cloudinary ID + optional cloud override into a clean on-site viewer link:
+ * `<origin>/view?id=<cloudinaryIdOrSrc>&name=<label>`
+ */
+function buildImageViewerUrl(rawSrc: string, name: string): string | null {
+  const src = (rawSrc || '').trim();
+  if (!src || src.startsWith('data:')) return null;
+
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.decordrapesinstyle.com';
+
+  const params = new URLSearchParams();
+  const match = src.match(/^https?:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(.+)$/i);
+  if (match) {
+    const cloud = match[1];
+    const segs = match[2].split('/');
+    while (
+      segs.length > 1 &&
+      !/^v\d+$/i.test(segs[0]) &&
+      (segs[0].includes(',') || /^(c|w|h|q|f|dpr|g|ar)_/i.test(segs[0]))
+    ) {
+      segs.shift();
+    }
+    params.set('id', segs.join('/'));
+    const envCloud = (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '').trim();
+    if (cloud && cloud !== envCloud) {
+      params.set('cloud', cloud);
+    }
+  } else {
+    params.set('id', src);
+  }
+
+  if (name) {
+    params.set('name', name);
+  }
+  return `${origin}/view?${params.toString()}`;
+}
+
+function applySheetLinks(pdf: jsPDF, links: PdfImageLink[]): void {
+  const scaleX = 210 / A4_W;
+  const scaleY = 297 / A4_H;
+  for (const link of links) {
+    if (!link.url) continue;
+    pdf.link(link.x * scaleX, link.y * scaleY, link.w * scaleX, link.h * scaleY, {
+      url: link.url,
+    });
+  }
+}
+
 /**
  * Formats conventional filenames like:
  * SeriesParentName_CatalogueType_OurBrandName_Catalogue.pdf
@@ -364,268 +428,26 @@ async function drawHeaderAndFooter(
   ctx.restore();
 }
 
-function collectProductAllImages(product: Product): string[] {
-  const list: string[] = [];
-  if (product.heroImage) list.push(product.heroImage);
-  if (product.images) {
-    for (const img of product.images) {
-      if (img && !list.includes(img)) list.push(img);
-    }
-  }
-  if (product.variants) {
-    for (const v of product.variants) {
-      if (v.images) {
-        for (const img of v.images) {
-          if (img && !list.includes(img)) list.push(img);
-        }
-      }
-    }
-  }
-  return list;
-}
-
-async function renderCategoryOverviewSheet(
-  loader: ReturnType<typeof createImageLoader>,
-  catalogue: Catalogue,
-  pageProducts: Product[],
-  pageNumber: number,
-  totalPages: number
-): Promise<string> {
-  const { canvas, ctx } = createSheetCanvas();
-  await drawHeaderAndFooter(
-    ctx,
-    loader,
-    catalogue.title,
-    catalogue.brand || 'Decor Drapes Instyle',
-    `${pageNumber} / ${totalPages}`
-  );
-
-  const cardPositions = [
-    { y: 80, h: 468, swapped: false },
-    { y: 575, h: 468, swapped: true },
-  ];
-
-  for (let i = 0; i < pageProducts.length && i < 2; i++) {
-    const product = pageProducts[i];
-    const { y: cardY, h: cardH, swapped } = cardPositions[i];
-
-    const mediaX = swapped ? PAD_X + 314 + 28 : PAD_X; // 388 : 46
-    const mediaW = 360;
-    const txX = swapped ? PAD_X : PAD_X + 360 + 28; // 46 : 434
-    const txW = 314;
-
-    const allImages = collectProductAllImages(product);
-    const largeSrc = allImages[0] ? getOptimizedImageUrl(allImages[0], 'print') : '';
-    const otherImages = allImages.slice(1);
-    const visibleThumbs = otherImages.slice(0, 4);
-    const overflowCount = Math.max(0, otherImages.length - 4);
-    const overflowPreviewSrc =
-      overflowCount > 0 ? getOptimizedImageUrl(otherImages[4], 'print') : '';
-
-    const heroH = otherImages.length > 0 ? 400 : cardH;
-
-    // Preload media assets for this card in parallel
-    const [largeImg, ...thumbImgs] = await Promise.all([
-      largeSrc ? loader.load(largeSrc) : Promise.resolve(null),
-      ...visibleThumbs.map((src) => loader.load(getOptimizedImageUrl(src, 'print'))),
-    ]);
-    const overflowImg = overflowPreviewSrc ? await loader.load(overflowPreviewSrc) : null;
-
-    // Hero frame (.ph)
-    drawFittedImage(ctx, largeImg, mediaX, cardY, mediaW, heroH, 12, 'contain', '#f4f4f6', 6);
-
-    // Single horizontal swatch row (4 sub-images + 5th +N mockup tile)
-    if (otherImages.length > 0) {
-      const thumbY = cardY + heroH + 8;
-      const thumbW = 46;
-      const thumbH = 60;
-      const gap = 6;
-      for (let t = 0; t < visibleThumbs.length; t++) {
-        const tx = mediaX + t * (thumbW + gap);
-        drawFittedImage(ctx, thumbImgs[t], tx, thumbY, thumbW, thumbH, 6, 'contain', '#f4f4f6', 2);
-      }
-
-      if (overflowCount > 0) {
-        const bx = mediaX + visibleThumbs.length * (thumbW + gap);
-        ctx.save();
-        drawRoundedRectPath(ctx, bx, thumbY, thumbW, thumbH, 6);
-        ctx.fillStyle = '#18181b';
-        ctx.fill();
-        ctx.clip();
-
-        if (overflowImg && overflowImg.naturalWidth > 0) {
-          ctx.globalAlpha = 0.42;
-          const sc = Math.min(thumbW / overflowImg.naturalWidth, thumbH / overflowImg.naturalHeight);
-          const dw = overflowImg.naturalWidth * sc;
-          const dh = overflowImg.naturalHeight * sc;
-          ctx.drawImage(
-            overflowImg,
-            bx + (thumbW - dw) / 2,
-            thumbY + (thumbH - dh) / 2,
-            dw,
-            dh
-          );
-          ctx.globalAlpha = 1;
-        }
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `700 12px ${FONT_MONO}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`+${overflowCount}`, bx + thumbW / 2, thumbY + thumbH / 2 + 0.5);
-        ctx.restore();
-      }
-    }
-
-    // Text Column (measure total height first so it centers vertically inside cardH)
-    const specsEntries = Object.entries(product.specs || {}).filter(([k]) => {
-      const lower = k.toLowerCase();
-      return !lower.includes('price') && !lower.includes('gst');
-    });
-    const bore = product.dimensions?.d ? `${product.dimensions.d} mm` : specsEntries[0]?.[1] || '-';
-    const od = product.dimensions?.D ? `${product.dimensions.D} mm` : specsEntries[1]?.[1] || '-';
-    const width = product.dimensions?.B ? `${product.dimensions.B} mm` : specsEntries[2]?.[1] || '-';
-    const boreLabel = product.dimensions?.d ? 'Bore' : specsEntries[0]?.[0]?.slice(0, 12) || 'Spec 1';
-    const odLabel = product.dimensions?.D ? 'OD' : specsEntries[1]?.[0]?.slice(0, 12) || 'Spec 2';
-    const widthLabel = product.dimensions?.B ? 'Width' : specsEntries[2]?.[0]?.slice(0, 12) || 'Spec 3';
-
-    ctx.font = `700 23px ${FONT_DISPLAY}`;
-    const titleLines = wrapTextLines(ctx, product.name, txW, 2);
-
-    ctx.font = `400 12.5px ${FONT_BODY}`;
-    const summaryLines = wrapTextLines(ctx, product.summary || '', txW, 4);
-
-    const featList = (product.features || []).slice(0, 3);
-    const totalTextH =
-      18 + // type
-      titleLines.length * 28 +
-      20 + // code
-      (summaryLines.length > 0 ? summaryLines.length * 18 + 8 : 0) +
-      featList.length * 25 +
-      (featList.length > 0 ? 8 : 0) +
-      38; // specs row
-
-    let curY = cardY + Math.max(0, (cardH - totalTextH) / 2);
-
-    // Type kicker
-    curY = drawTextBlock(
-      ctx,
-      [(product.type || '').toUpperCase()],
-      txX,
-      curY,
-      16,
-      `600 10.5px ${FONT_BODY}`,
-      '#6b7280'
-    );
-    curY += 2;
-
-    // Product Title
-    curY = drawTextBlock(ctx, titleLines, txX, curY, 28, `700 23px ${FONT_DISPLAY}`, '#111111');
-    curY += 2;
-
-    // Code line
-    const codeText = `CODE ${product.primaryCode}${
-      product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''
-    }`;
-    curY = drawTextBlock(ctx, [codeText], txX, curY, 16, `500 10.5px ${FONT_MONO}`, '#6b7280');
-    curY += 6;
-
-    // Summary
-    if (summaryLines.length > 0) {
-      curY = drawTextBlock(ctx, summaryLines, txX, curY, 18, `400 12.5px ${FONT_BODY}`, '#3f3f46');
-      curY += 6;
-    }
-
-    // Features (hairline list)
-    for (const feat of featList) {
-      ctx.save();
-      ctx.font = `500 12px ${FONT_BODY}`;
-      const flines = wrapTextLines(ctx, feat, txW, 1);
-      ctx.fillStyle = '#111111';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(flines[0] || '', txX, curY + 12);
-      ctx.strokeStyle = '#e5e7eb';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(txX, curY + 24);
-      ctx.lineTo(txX + txW, curY + 24);
-      ctx.stroke();
-      ctx.restore();
-      curY += 25;
-    }
-
-    if (featList.length > 0) curY += 10;
-
-    // Specs 3-col strip
-    const cols = [
-      { label: boreLabel, val: bore },
-      { label: odLabel, val: od },
-      { label: widthLabel, val: width },
-    ];
-    const colW = Math.floor((txW - 24) / 3);
-    cols.forEach((col, cIdx) => {
-      const cx = txX + cIdx * (colW + 12);
-      ctx.save();
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.font = `500 10px ${FONT_BODY}`;
-      ctx.fillStyle = '#6b7280';
-      ctx.fillText(col.label.toUpperCase(), cx, curY);
-      ctx.font = `700 12.5px ${FONT_BODY}`;
-      ctx.fillStyle = '#111111';
-      const valLines = wrapTextLines(ctx, String(col.val), colW, 1);
-      ctx.fillText(valLines[0] || '-', cx, curY + 14);
-      ctx.restore();
-    });
-  }
-
-  return canvas.toDataURL('image/jpeg', 0.9);
+interface SeriesGalleryItem {
+  code: string;
+  label: string;
+  image: string;
 }
 
 /**
- * Dedicated 1-Series-Per-A4-Page showcase sheet displaying enlarged series images cleanly.
+ * Collects series variant/gallery images EXCLUDING the hero image so the bottom grid
+ * shows only the series images without duplicating the hero shot.
  */
-async function renderEnlargedSeriesSheet(
-  loader: ReturnType<typeof createImageLoader>,
-  catalogue: Catalogue,
-  product: Product,
-  pageNumber: number,
-  totalPages: number
-): Promise<string> {
-  const { canvas, ctx } = createSheetCanvas();
-  await drawHeaderAndFooter(
-    ctx,
-    loader,
-    catalogue.title,
-    `${product.primaryCode}${product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}`,
-    `${pageNumber} / ${totalPages}`
-  );
-
-  // Build unique series items (Hero + Variants + Extra Images)
-  interface EnlargedItem {
-    code: string;
-    label: string;
-    image: string;
-  }
-  const seenImgs = new Set<string>();
-  const items: EnlargedItem[] = [];
-
-  const heroSrc = product.heroImage || product.images?.[0] || catalogue.coverImage || '';
-  if (heroSrc) {
-    seenImgs.add(heroSrc);
-    items.push({
-      code: product.primaryCode,
-      label: `${product.name} — Hero`,
-      image: heroSrc,
-    });
-  }
+function collectNonHeroSeriesItems(product: Product, heroSrc: string): SeriesGalleryItem[] {
+  const seen = new Set<string>();
+  if (heroSrc) seen.add(heroSrc);
+  const items: SeriesGalleryItem[] = [];
 
   if (product.variants && product.variants.length > 0) {
     for (const v of product.variants) {
       const vImg = v.images?.[0];
-      if (vImg && !seenImgs.has(vImg)) {
-        seenImgs.add(vImg);
+      if (vImg && !seen.has(vImg)) {
+        seen.add(vImg);
         items.push({
           code: v.code,
           label: v.name || v.code,
@@ -637,8 +459,8 @@ async function renderEnlargedSeriesSheet(
 
   if (product.images && product.images.length > 0) {
     product.images.forEach((img, idx) => {
-      if (img && !seenImgs.has(img)) {
-        seenImgs.add(img);
+      if (img && !seen.has(img)) {
+        seen.add(img);
         items.push({
           code: `${product.primaryCode}-${idx + 1}`,
           label: `${product.name} (${idx + 1})`,
@@ -648,122 +470,410 @@ async function renderEnlargedSeriesSheet(
     });
   }
 
-  // Series Header Block (y = 76..146)
-  drawTextBlock(
+  return items;
+}
+
+/**
+ * Renders 1 A4 page per series for Category Catalogue PDF:
+ * - Top ~40%: 3:4 Hero Image (clickable) + vertically centered, left-aligned Info & Specs
+ * - Bottom ~60%: Non-hero series images in a tight fixed-height multi-column 3:4 grid with viewer links
+ */
+async function renderCategorySeriesSplitSheet(
+  loader: ReturnType<typeof createImageLoader>,
+  catalogue: Catalogue,
+  product: Product,
+  pageNumber: number,
+  totalPages: number
+): Promise<RenderedPdfSheet> {
+  const { canvas, ctx } = createSheetCanvas();
+  const links: PdfImageLink[] = [];
+
+  await drawHeaderAndFooter(
     ctx,
-    [`${(product.type || 'SERIES').toUpperCase()}  ·  SERIES GALLERY`],
-    PAD_X,
-    76,
-    14,
-    `600 10.5px ${FONT_MONO}`,
-    '#6b7280'
+    loader,
+    catalogue.title,
+    `${product.primaryCode}${product.seriesCodeRange ? ` (${product.seriesCodeRange})` : ''}`,
+    `${pageNumber} / ${totalPages}`
   );
 
-  ctx.font = `700 24px ${FONT_DISPLAY}`;
-  const titleLines = wrapTextLines(ctx, product.name, CONTENT_W - 140, 1);
-  drawTextBlock(ctx, titleLines, PAD_X, 94, 28, `700 24px ${FONT_DISPLAY}`, '#111111');
+  const heroSrc = product.heroImage || product.images?.[0] || catalogue.coverImage || '';
+  const seriesItems = collectNonHeroSeriesItems(product, heroSrc);
 
-  const countBadgeText = `${items.length} ${items.length === 1 ? 'IMAGE' : 'IMAGES'}`;
+  // Up to 32 items fit smoothly in fixed-height multi-column 3:4 rows inside bottom 60%
+  const displayItems = seriesItems.slice(0, 32);
+  const [heroImg, ...itemImgs] = await Promise.all([
+    heroSrc ? loader.load(getOptimizedImageUrl(heroSrc, 'detail')) : Promise.resolve(null),
+    ...displayItems.map((it) => loader.load(getOptimizedImageUrl(it.image, 'print'))),
+  ]);
+
+  // ===== TOP ~40%: 3:4 Hero Image + Left-Aligned, Vertically Centered Info & Specs =====
+  const topY = 78;
+  const heroMatW = 280;
+  const heroMatH = 374;
   ctx.save();
-  ctx.font = `700 10.5px ${FONT_MONO}`;
-  const cbW = Math.ceil(ctx.measureText(countBadgeText).width + 20);
+  drawRoundedRectPath(ctx, PAD_X, topY, heroMatW, heroMatH, 12);
+  ctx.fillStyle = '#f6f7f9';
+  ctx.fill();
   ctx.restore();
-  drawBadgePill(ctx, countBadgeText, A4_W - PAD_X - cbW, 96, {
-    bg: '#f4f4f5',
-    fg: '#111827',
-    border: '#e4e4e7',
-    height: 24,
-  });
 
-  // Grid dimensions tailored so all enlarged series images fit on this single A4 sheet
-  const gridTop = 142;
-  const gridBottom = 1044;
-  const gridH = gridBottom - gridTop; // 902
-  const displayItems = items.slice(0, 16);
-  const count = displayItems.length;
+  const heroW = 258;
+  const heroH = 344; // strict 3:4
+  const heroX = PAD_X + (heroMatW - heroW) / 2;
+  const heroY = topY + (heroMatH - heroH) / 2;
 
-  let cols = 2;
-  let rows = 2;
-  if (count <= 1) {
-    cols = 1;
-    rows = 1;
-  } else if (count === 2) {
-    cols = 2;
-    rows = 1;
-  } else if (count <= 4) {
-    cols = 2;
-    rows = 2;
-  } else if (count <= 6) {
-    cols = 2;
-    rows = 3;
-  } else if (count <= 9) {
-    cols = 3;
-    rows = 3;
-  } else if (count <= 12) {
-    cols = 3;
-    rows = 4;
-  } else {
-    cols = 4;
-    rows = 4;
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRectPath(ctx, heroX, heroY, heroW, heroH, 9);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  drawFittedImage(ctx, heroImg, heroX, heroY, heroW, heroH, 9, 'cover', '#ffffff');
+
+  const heroViewerUrl = buildImageViewerUrl(
+    heroSrc,
+    `${product.name}${product.primaryCode ? ` (${product.primaryCode})` : ''}`
+  );
+  if (heroViewerUrl) {
+    links.push({ x: heroX, y: heroY, w: heroW, h: heroH, url: heroViewerUrl });
   }
 
-  const gapX = 16;
-  const gapY = 16;
-  const cellW = (CONTENT_W - gapX * (cols - 1)) / cols;
-  const cellH = (gridH - gapY * (rows - 1)) / rows;
-  const labelH = cols >= 3 ? 28 : 34;
-  const mediaH = Math.max(80, cellH - labelH);
+  if (product.primaryCode) {
+    drawBadgePill(ctx, product.primaryCode, heroX + 9, heroY + 9, {
+      font: `700 10.5px ${FONT_MONO}`,
+      bg: '#111827',
+      fg: '#ffffff',
+      border: 'rgba(255,255,255,0.28)',
+      height: 21,
+      padX: 9,
+    });
+  }
 
-  const loadedImgs = await Promise.all(
-    displayItems.map((it) => loader.load(getOptimizedImageUrl(it.image, 'print')))
+  // Right Info & Specifications Column — measure first so entire block is vertically center-justified
+  const infoX = PAD_X + heroMatW + 26;
+  const infoW = CONTENT_W - heroMatW - 26; // 396px
+
+  ctx.font = `700 22px ${FONT_DISPLAY}`;
+  const titleLines = wrapTextLines(ctx, product.name, infoW, 2);
+
+  ctx.font = `400 11.5px ${FONT_BODY}`;
+  const summaryLines = product.summary ? wrapTextLines(ctx, product.summary, infoW, 3) : [];
+
+  const featureList = (product.features || []).slice(0, 4);
+  let chipRowsCount = 0;
+  if (featureList.length > 0) {
+    let simX = 0;
+    chipRowsCount = 1;
+    ctx.font = `500 10px ${FONT_BODY}`;
+    for (const feat of featureList) {
+      const cw = Math.ceil(ctx.measureText(feat).width + 16);
+      if (simX + cw > infoW && simX > 0) {
+        simX = 0;
+        chipRowsCount += 1;
+        if (chipRowsCount >= 2) break;
+      }
+      simX += cw + 5;
+    }
+  }
+
+  const specRows = Object.entries(product.specs || {}).filter(([k]) => {
+    const lower = k.toLowerCase();
+    return (
+      !lower.includes('series code') &&
+      !lower.includes('variant') &&
+      !lower.includes('serial slot') &&
+      !lower.includes('price') &&
+      !lower.includes('gst')
+    );
+  });
+  const displaySpecs = (
+    specRows.length > 0
+      ? specRows
+      : ([
+          product.dimensions?.d ? ['Bore / Dia', `${product.dimensions.d} mm`] : null,
+          product.dimensions?.D ? ['Outside Dia', `${product.dimensions.D} mm`] : null,
+          product.dimensions?.B ? ['Width', `${product.dimensions.B} mm`] : null,
+          ['Category', product.type || 'Custom Window Treatment'],
+        ].filter(Boolean) as [string, string][])
+  ).slice(0, 6);
+
+  const specRowH = 22;
+  const estRightH =
+    16 + // type
+    titleLines.length * 27 +
+    20 + // code
+    (summaryLines.length > 0 ? summaryLines.length * 16.5 + 8 : 0) +
+    (chipRowsCount > 0 ? chipRowsCount * 26 + 6 : 0) +
+    (displaySpecs.length > 0 ? 18 + displaySpecs.length * specRowH : 0);
+
+  let curY = topY + Math.max(0, (heroMatH - estRightH) / 2);
+
+  curY = drawTextBlock(
+    ctx,
+    [(product.type || 'SERIES').toUpperCase()],
+    infoX,
+    curY,
+    14,
+    `600 10.5px ${FONT_BODY}`,
+    '#6b7280'
   );
+  curY += 2;
 
-  for (let idx = 0; idx < displayItems.length; idx++) {
-    const r = Math.floor(idx / cols);
-    const c = idx % cols;
-    const cx = PAD_X + c * (cellW + gapX);
-    const cy = gridTop + r * (cellH + gapY);
+  curY = drawTextBlock(ctx, titleLines, infoX, curY, 27, `700 22px ${FONT_DISPLAY}`, '#111111');
+  curY += 2;
+
+  const codeLine = `CODE ${product.primaryCode}${
+    product.seriesCodeRange ? `  (${product.seriesCodeRange})` : ''
+  }`;
+  curY = drawTextBlock(ctx, [codeLine], infoX, curY, 15, `500 10.5px ${FONT_MONO}`, '#6b7280');
+  curY += 5;
+
+  if (summaryLines.length > 0) {
+    curY = drawTextBlock(ctx, summaryLines, infoX, curY, 16.5, `400 11.5px ${FONT_BODY}`, '#3f3f46');
+    curY += 6;
+  }
+
+  if (featureList.length > 0) {
+    let chipX = infoX;
+    let chipY = curY;
+    const chipH = 21;
+    let rowsDrawn = 1;
+    let maxRowY = chipY + chipH;
+    for (const feat of featureList) {
+      ctx.font = `500 10px ${FONT_BODY}`;
+      const cw = Math.ceil(ctx.measureText(feat).width + 16);
+      if (chipX + cw > infoX + infoW && chipX > infoX) {
+        if (rowsDrawn >= 2) break;
+        rowsDrawn += 1;
+        chipX = infoX;
+        chipY += chipH + 5;
+      }
+      drawBadgePill(ctx, feat, chipX, chipY, {
+        font: `500 10px ${FONT_BODY}`,
+        bg: '#f4f4f5',
+        fg: '#111111',
+        border: '#e5e7eb',
+        height: chipH,
+        padX: 8,
+      });
+      maxRowY = chipY + chipH;
+      chipX += cw + 5;
+    }
+    curY = maxRowY + 9;
+  }
+
+  // Left-Aligned Specifications Table (key at infoX, value left-aligned cleanly at infoX + 168)
+  const maxSpecBottom = topY + heroMatH;
+  if (displaySpecs.length > 0 && curY + 32 <= maxSpecBottom) {
+    curY = drawTextBlock(
+      ctx,
+      ['TECHNICAL SPECIFICATIONS'],
+      infoX,
+      curY,
+      14,
+      `600 9.5px ${FONT_BODY}`,
+      '#6b7280'
+    );
+    curY += 3;
+
+    const valColX = infoX + 168;
+    const valColW = infoW - 168;
+    for (const [key, val] of displaySpecs) {
+      if (curY + specRowH > maxSpecBottom) break;
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = `400 11px ${FONT_BODY}`;
+      ctx.fillStyle = '#6b7280';
+      const keyText = wrapTextLines(ctx, key, 158, 1)[0] || key;
+      ctx.fillText(keyText, infoX, curY + specRowH / 2);
+
+      ctx.font = `600 11px ${FONT_BODY}`;
+      ctx.fillStyle = '#111111';
+      const valText = wrapTextLines(ctx, String(val), valColW, 1)[0] || String(val);
+      ctx.fillText(valText, valColX, curY + specRowH / 2);
+
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(infoX, curY + specRowH);
+      ctx.lineTo(infoX + infoW, curY + specRowH);
+      ctx.stroke();
+      ctx.restore();
+      curY += specRowH;
+    }
+  }
+
+  // ===== Hairline Section Separator =====
+  const sepY = topY + heroMatH + 16; // 468
+  ctx.save();
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_X, sepY);
+  ctx.lineTo(A4_W - PAD_X, sepY);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== BOTTOM ~60%: Fixed-Height Tight Multi-Column 3:4 Series Gallery =====
+  const galleryHeaderY = sepY + 12;
+  drawTextBlock(
+    ctx,
+    ['SERIES VARIANTS & FINISHES'],
+    PAD_X,
+    galleryHeaderY,
+    14,
+    `600 10px ${FONT_BODY}`,
+    '#6b7280'
+  );
+  ctx.save();
+  ctx.font = `600 10px ${FONT_MONO}`;
+  ctx.fillStyle = '#6b7280';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  ctx.fillText(
+    `${seriesItems.length} ${seriesItems.length === 1 ? 'VARIANT' : 'VARIANTS'}`,
+    A4_W - PAD_X,
+    galleryHeaderY
+  );
+  ctx.restore();
+
+  const gridTop = galleryHeaderY + 22;
+  const gridBottom = A4_H - PAD_Y - 36;
+  const availH = gridBottom - gridTop; // 545px
+
+  if (displayItems.length === 0) {
+    ctx.save();
+    drawRoundedRectPath(ctx, PAD_X, gridTop + 12, CONTENT_W, 120, 12);
+    ctx.fillStyle = '#f8f8fa';
+    ctx.fill();
+    ctx.font = `500 12px ${FONT_BODY}`;
+    ctx.fillStyle = '#6b7280';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      'Single-profile series — full specification shown above.',
+      PAD_X + CONTENT_W / 2,
+      gridTop + 72
+    );
+    ctx.restore();
+    return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
+  }
+
+  // Pack columns tightly (starting at 4 cols, increasing columns so fixed 3:4 height fits without gaps)
+  const gapX = 11;
+  const gapY = 11;
+  let chosenCols = 4;
+  let chosenRows = 1;
+  let chosenImgW = (CONTENT_W - gapX * 3) / 4;
+  let chosenImgH = chosenImgW * (4 / 3);
+  let captionH = 20;
+  let foundGrid = false;
+
+  for (let c = 4; c <= 8; c++) {
+    const r = Math.max(1, Math.ceil(displayItems.length / c));
+    if (r > 4) continue;
+    const capH = r <= 3 ? 20 : 0;
+    const w = (CONTENT_W - gapX * (c - 1)) / c;
+    const h = w * (4 / 3);
+    const totalH = r * (h + capH) + (r - 1) * gapY;
+    if (totalH <= availH) {
+      chosenCols = c;
+      chosenRows = r;
+      chosenImgW = w;
+      chosenImgH = h;
+      captionH = capH;
+      foundGrid = true;
+      break;
+    }
+  }
+
+  // Fallback cap if extremely high count: 4 rows x 8 cols fixed height
+  if (!foundGrid) {
+    chosenRows = 4;
+    chosenCols = 8;
+    captionH = 0;
+    const maxH = (availH - gapY * 3) / 4;
+    chosenImgH = maxH;
+    chosenImgW = maxH * 0.75;
+  }
+
+  const rowH = chosenImgH + captionH;
+  const totalGridH = chosenRows * rowH + gapY * (chosenRows - 1);
+  const startY = gridTop + Math.max(0, (availH - totalGridH) / 2);
+
+  for (let idx = 0; idx < displayItems.length && idx < chosenCols * chosenRows; idx++) {
+    const r = Math.floor(idx / chosenCols);
+    const c = idx % chosenCols;
+    const imgX = PAD_X + c * (chosenImgW + gapX);
+    const cellY = startY + r * (rowH + gapY);
     const item = displayItems[idx];
 
-    drawFittedImage(ctx, loadedImgs[idx], cx, cy, cellW, mediaH, 10, 'cover', '#f4f4f6');
+    drawFittedImage(
+      ctx,
+      itemImgs[idx],
+      imgX,
+      cellY,
+      chosenImgW,
+      chosenImgH,
+      8,
+      'cover',
+      '#f4f4f6'
+    );
+
+    const itemViewerUrl = buildImageViewerUrl(
+      item.image,
+      `${item.label}${item.code ? ` (${item.code})` : ''}`
+    );
+    if (itemViewerUrl) {
+      links.push({ x: imgX, y: cellY, w: chosenImgW, h: chosenImgH, url: itemViewerUrl });
+    }
 
     if (item.code) {
-      drawBadgePill(ctx, item.code, cx + 10, cy + 10, {
-        font: `700 ${cols >= 3 ? '9.5px' : '10.5px'} ${FONT_MONO}`,
+      const compactBadge = chosenCols >= 5;
+      drawBadgePill(ctx, item.code, imgX + 6, cellY + 6, {
+        font: `700 ${compactBadge ? '8.5px' : '9.5px'} ${FONT_MONO}`,
         bg: '#111827',
         fg: '#ffffff',
         border: 'rgba(255,255,255,0.28)',
-        height: cols >= 3 ? 20 : 22,
-        padX: cols >= 3 ? 8 : 10,
+        height: compactBadge ? 17 : 20,
+        padX: compactBadge ? 6 : 8,
       });
     }
 
-    // Overflow "+K more" indicator if >16 variants on final cell
-    if (idx === 15 && items.length > 16) {
-      const remText = `+${items.length - 16} more`;
-      drawBadgePill(ctx, remText, cx + cellW - 88, cy + mediaH - 30, {
-        bg: 'rgba(17,24,39,0.9)',
-        fg: '#ffffff',
-        height: 22,
-      });
+    if (
+      idx === chosenCols * chosenRows - 1 &&
+      seriesItems.length > chosenCols * chosenRows
+    ) {
+      drawBadgePill(
+        ctx,
+        `+${seriesItems.length - chosenCols * chosenRows}`,
+        imgX + chosenImgW - 42,
+        cellY + chosenImgH - 25,
+        {
+          font: `700 9px ${FONT_MONO}`,
+          bg: 'rgba(17,24,39,0.92)',
+          fg: '#ffffff',
+          height: 18,
+          padX: 6,
+        }
+      );
     }
 
-    ctx.save();
-    ctx.font = `600 ${cols >= 3 ? '11.5px' : '13px'} ${FONT_DISPLAY}`;
-    const captionLines = wrapTextLines(ctx, item.label, cellW - 4, 1);
-    drawTextBlock(
-      ctx,
-      captionLines,
-      cx + 2,
-      cy + mediaH + 7,
-      16,
-      ctx.font,
-      '#111111'
-    );
-    ctx.restore();
+    if (captionH > 0) {
+      ctx.save();
+      ctx.font = `600 ${chosenCols >= 6 ? '9.5px' : '10.5px'} ${FONT_DISPLAY}`;
+      const cap = wrapTextLines(ctx, item.label, chosenImgW - 2, 1);
+      drawTextBlock(ctx, cap, imgX + 1, cellY + chosenImgH + 4, 14, ctx.font, '#111111');
+      ctx.restore();
+    }
   }
 
-  return canvas.toDataURL('image/jpeg', 0.9);
+  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
 }
 
 async function renderDetailOverviewSheet(
@@ -773,8 +883,10 @@ async function renderDetailOverviewSheet(
   firstItem: DetailGalleryItem,
   specRows: [string, string][],
   totalSheets: number
-): Promise<string> {
+): Promise<RenderedPdfSheet> {
   const { canvas, ctx } = createSheetCanvas();
+  const links: PdfImageLink[] = [];
+
   await drawHeaderAndFooter(
     ctx,
     loader,
@@ -806,9 +918,46 @@ async function renderDetailOverviewSheet(
   }`;
   curY = drawTextBlock(ctx, [codeLine], PAD_X, curY, 15, `500 11px ${FONT_MONO}`, '#6b7280');
 
-  // Hero Container (.hero whitespace + centered 3:4 portrait .hero-frame with elevation shadow)
-  const heroBoxTop = Math.max(curY + 14, 178);
-  const heroBoxH = 442;
+  // Measure bottom Two-Column section first so the 3:4 Hero stretches as large as the website (flex: 1)
+  const leftW = 368;
+  const rightX = PAD_X + leftW + 32;
+  const rightW = 302;
+
+  ctx.font = `400 12.5px ${FONT_BODY}`;
+  const descLines = wrapTextLines(ctx, product.summary || '', leftW, 5);
+
+  const featuresList = product.features || [];
+  let chipRows = 0;
+  if (featuresList.length > 0) {
+    let simX = 0;
+    chipRows = 1;
+    ctx.font = `500 11px ${FONT_BODY}`;
+    for (const feat of featuresList) {
+      const chipW = Math.ceil(ctx.measureText(feat).width + 20);
+      if (simX + chipW > leftW && simX > 0) {
+        simX = 0;
+        chipRows += 1;
+        if (chipRows >= 3) break;
+      }
+      simX += chipW + 6;
+    }
+  }
+  const leftBlockH =
+    19 +
+    (descLines.length > 0 ? descLines.length * 18 + 8 : 0) +
+    (chipRows > 0 ? chipRows * 29 - 5 : 0);
+
+  const displaySpecs = (
+    specRows.length > 0 ? specRows.slice(0, 8) : ([['Category', product.type]] as [string, string][])
+  ).slice(0, 8);
+  const rightBlockH = 19 + displaySpecs.length * 26;
+
+  const bottomBlockH = Math.min(275, Math.max(leftBlockH, rightBlockH));
+  const twoTop = A4_H - PAD_Y - 36 - bottomBlockH; // Footer top is 1061 -> margin above footer
+
+  // Dynamic Hero Showcase Band: fills full remaining vertical space (like .hero { flex: 1 } on web)
+  const heroBoxTop = curY + 12;
+  const heroBoxH = Math.max(435, twoTop - 16 - heroBoxTop);
   const heroBoxX = PAD_X;
 
   ctx.save();
@@ -817,12 +966,12 @@ async function renderDetailOverviewSheet(
   ctx.fill();
   ctx.restore();
 
-  const frameW = 306;
-  const frameH = 408; // exact 3:4 portrait aspect ratio
+  // Centered 3:4 Portrait Hero Frame sized dynamically to match the website hero scale
+  const frameH = Math.max(360, heroBoxH - 28);
+  const frameW = Math.round(frameH * 0.75); // exact 3:4 portrait aspect ratio
   const frameX = heroBoxX + (CONTENT_W - frameW) / 2;
   const frameY = heroBoxTop + (heroBoxH - frameH) / 2;
 
-  // Elevation shadow behind the 3:4 hero frame
   ctx.save();
   ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
   ctx.shadowBlur = 32;
@@ -838,6 +987,14 @@ async function renderDetailOverviewSheet(
     : null;
   drawFittedImage(ctx, heroImg, frameX, frameY, frameW, frameH, 10, 'cover', '#ffffff');
 
+  const detailHeroUrl = buildImageViewerUrl(
+    firstItem.image,
+    `${product.name}${firstItem.code ? ` (${firstItem.code})` : ''}`
+  );
+  if (detailHeroUrl) {
+    links.push({ x: frameX, y: frameY, w: frameW, h: frameH, url: detailHeroUrl });
+  }
+
   if (firstItem.code) {
     drawBadgePill(ctx, firstItem.code, frameX + 10, frameY + 10, {
       font: `700 11px ${FONT_MONO}`,
@@ -849,13 +1006,7 @@ async function renderDetailOverviewSheet(
     });
   }
 
-  // Two-column Overview & Specifications section below Hero
-  const twoTop = heroBoxTop + heroBoxH + 22;
-  const leftW = 368;
-  const rightX = PAD_X + leftW + 32;
-  const rightW = 302;
-
-  // Left: Product Overview + Summary + Chips
+  // Render Left Column (Overview + Summary + Chips)
   let leftY = twoTop;
   leftY = drawTextBlock(
     ctx,
@@ -866,39 +1017,36 @@ async function renderDetailOverviewSheet(
     `600 10.5px ${FONT_BODY}`,
     '#6b7280'
   );
-  leftY += 6;
+  leftY += 4;
 
-  ctx.font = `400 12.5px ${FONT_BODY}`;
-  const descLines = wrapTextLines(ctx, product.summary || '', leftW, 6);
-  leftY = drawTextBlock(ctx, descLines, PAD_X, leftY, 18.5, `400 12.5px ${FONT_BODY}`, '#27272a');
-  leftY += 10;
+  leftY = drawTextBlock(ctx, descLines, PAD_X, leftY, 18, `400 12.5px ${FONT_BODY}`, '#27272a');
+  leftY += 8;
 
-  // Feature chips with automatic line wrapping + centered text
   let chipX = PAD_X;
   let chipY = leftY;
   const chipGap = 6;
-  const chipH = 24;
-  for (const feat of product.features || []) {
-    if (chipY + chipH > A4_H - PAD_Y - 36) break;
-    ctx.font = `500 11px ${FONT_BODY}`;
-    const chipW = Math.ceil(ctx.measureText(feat).width + 20);
+  const chipH = 23;
+  for (const feat of featuresList) {
+    if (chipY + chipH > A4_H - PAD_Y - 34) break;
+    ctx.font = `500 10.5px ${FONT_BODY}`;
+    const chipW = Math.ceil(ctx.measureText(feat).width + 18);
     if (chipX + chipW > PAD_X + leftW && chipX > PAD_X) {
       chipX = PAD_X;
       chipY += chipH + 6;
     }
-    if (chipY + chipH > A4_H - PAD_Y - 36) break;
+    if (chipY + chipH > A4_H - PAD_Y - 34) break;
     drawBadgePill(ctx, feat, chipX, chipY, {
-      font: `500 11px ${FONT_BODY}`,
+      font: `500 10.5px ${FONT_BODY}`,
       bg: '#f4f4f5',
       fg: '#111111',
       border: '#e5e7eb',
       height: chipH,
-      padX: 10,
+      padX: 9,
     });
     chipX += chipW + chipGap;
   }
 
-  // Right: Technical Specifications Table
+  // Render Right Column (Technical Specifications Table)
   let rightY = twoTop;
   rightY = drawTextBlock(
     ctx,
@@ -911,36 +1059,37 @@ async function renderDetailOverviewSheet(
   );
   rightY += 4;
 
-  const displaySpecs =
-    specRows.length > 0 ? specRows.slice(0, 10) : ([['Category', product.type]] as [string, string][]);
-
   for (const [key, val] of displaySpecs) {
-    if (rightY + 26 > A4_H - PAD_Y - 34) break;
+    if (rightY + 25 > A4_H - PAD_Y - 34) break;
     ctx.save();
-    ctx.font = `400 12px ${FONT_BODY}`;
+    ctx.font = `400 11.5px ${FONT_BODY}`;
     ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(key, rightX, rightY + 13);
+    ctx.fillText(key, rightX, rightY + 12.5);
 
-    ctx.font = `600 12px ${FONT_BODY}`;
+    ctx.font = `600 11.5px ${FONT_BODY}`;
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'right';
-    ctx.fillText(String(val), rightX + rightW, rightY + 13);
+    ctx.fillText(String(val), rightX + rightW, rightY + 12.5);
 
     ctx.strokeStyle = '#e5e7eb';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(rightX, rightY + 26);
-    ctx.lineTo(rightX + rightW, rightY + 26);
+    ctx.moveTo(rightX, rightY + 25);
+    ctx.lineTo(rightX + rightW, rightY + 25);
     ctx.stroke();
     ctx.restore();
-    rightY += 27;
+    rightY += 26;
   }
 
-  return canvas.toDataURL('image/jpeg', 0.9);
+  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
 }
 
+/**
+ * Renders Sheet 2+ of Detail Series PDF in a clean 3-row x 3-column grid (9 strict 3:4 items/page)
+ * with clickable image links opening the standalone on-site Cloudinary image viewer.
+ */
 async function renderDetailGallerySheet(
   loader: ReturnType<typeof createImageLoader>,
   catalogue: Catalogue,
@@ -948,8 +1097,10 @@ async function renderDetailGallerySheet(
   group: DetailGalleryItem[],
   sheetNum: number,
   totalSheets: number
-): Promise<string> {
+): Promise<RenderedPdfSheet> {
   const { canvas, ctx } = createSheetCanvas();
+  const links: PdfImageLink[] = [];
+
   await drawHeaderAndFooter(
     ctx,
     loader,
@@ -958,42 +1109,55 @@ async function renderDetailGallerySheet(
     `${sheetNum} / ${totalSheets}`
   );
 
-  const gridTop = 80;
-  const colW = 341;
-  const gap = 20;
-  const cellH = 468;
-  const imgH = 382;
+  const gridTop = 78;
+  const cols = 3;
+  const rows = 3;
+  const gapX = 18;
+  const gapY = 14;
+  const colW = (CONTENT_W - gapX * (cols - 1)) / cols; // 222px
+  const cellH = (A4_H - PAD_Y - 36 - gridTop - gapY * (rows - 1)) / rows; // ~312px
+  // Fixed 3:4 portrait frame inside each 3x3 cell leaving crisp space below for name + specs
+  const imgH = 262;
+  const imgW = Math.round(imgH * 0.75); // 196.5 -> 196px (strict 3:4!)
 
   const loadedImgs = await Promise.all(
     group.map((item) => loader.load(getOptimizedImageUrl(item.image, 'detail')))
   );
 
-  for (let idx = 0; idx < group.length && idx < 4; idx++) {
+  for (let idx = 0; idx < group.length && idx < 9; idx++) {
     const item = group[idx];
-    const row = Math.floor(idx / 2);
-    const col = idx % 2;
-    const cx = PAD_X + col * (colW + gap);
-    const cy = gridTop + row * (cellH + gap);
+    const row = Math.floor(idx / cols);
+    const col = idx % cols;
+    const slotX = PAD_X + col * (colW + gapX);
+    const cx = slotX + (colW - imgW) / 2;
+    const cy = gridTop + row * (cellH + gapY);
 
-    drawFittedImage(ctx, loadedImgs[idx], cx, cy, colW, imgH, 11, 'cover', '#f4f4f6');
+    drawFittedImage(ctx, loadedImgs[idx], cx, cy, imgW, imgH, 9, 'cover', '#f4f4f6');
+
+    const itemViewerUrl = buildImageViewerUrl(
+      item.image,
+      `${item.name}${item.code ? ` (${item.code})` : ''}`
+    );
+    if (itemViewerUrl) {
+      links.push({ x: cx, y: cy, w: imgW, h: imgH, url: itemViewerUrl });
+    }
 
     if (item.code) {
-      drawBadgePill(ctx, item.code, cx + 10, cy + 10, {
-        font: `700 11px ${FONT_MONO}`,
+      drawBadgePill(ctx, item.code, cx + 8, cy + 8, {
+        font: `700 9.5px ${FONT_MONO}`,
         bg: '#111827',
         fg: '#ffffff',
         border: 'rgba(255,255,255,0.28)',
-        height: 22,
-        padX: 10,
+        height: 19,
+        padX: 8,
       });
     }
 
-    // Card Title & Specs cleanly positioned below image (zero clipping or overlap)
-    let infoY = cy + imgH + 9;
-    ctx.font = `700 13px ${FONT_DISPLAY}`;
-    const nameLines = wrapTextLines(ctx, item.name, colW, 2);
-    infoY = drawTextBlock(ctx, nameLines, cx, infoY, 17, `700 13px ${FONT_DISPLAY}`, '#111111');
-    infoY += 3;
+    let infoY = cy + imgH + 6;
+    ctx.font = `700 11.5px ${FONT_DISPLAY}`;
+    const nameLines = wrapTextLines(ctx, item.name, imgW, 1);
+    infoY = drawTextBlock(ctx, nameLines, cx, infoY, 15, `700 11.5px ${FONT_DISPLAY}`, '#111111');
+    infoY += 2;
 
     const specsEntries = Object.entries(item.specs || {})
       .filter(([k]) => {
@@ -1007,33 +1171,33 @@ async function renderDetailGallerySheet(
       })
       .slice(0, 2);
 
-    if (specsEntries.length > 0 && infoY + 22 <= cy + cellH) {
+    if (specsEntries.length > 0 && infoY + 20 <= cy + cellH + 4) {
       let sx = cx;
-      const specColW = Math.floor((colW - 14) / specsEntries.length);
+      const specColW = Math.floor((imgW - 10) / specsEntries.length);
       for (const [sk, sv] of specsEntries) {
         ctx.save();
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.font = `500 8.5px ${FONT_BODY}`;
+        ctx.font = `500 8px ${FONT_BODY}`;
         ctx.fillStyle = '#6b7280';
         ctx.fillText(sk.toUpperCase(), sx, infoY);
-        ctx.font = `600 10.5px ${FONT_BODY}`;
+        ctx.font = `600 9.5px ${FONT_BODY}`;
         ctx.fillStyle = '#111111';
         const vLines = wrapTextLines(ctx, String(sv), specColW, 1);
-        ctx.fillText(vLines[0] || '', sx, infoY + 11);
+        ctx.fillText(vLines[0] || '', sx, infoY + 9);
         ctx.restore();
-        sx += specColW + 14;
+        sx += specColW + 10;
       }
     }
   }
 
-  return canvas.toDataURL('image/jpeg', 0.9);
+  return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), links };
 }
 
 /**
- * Generates and saves Category Catalogue PDF containing:
- * 1) Overview A4 sheets (2 series per A4 sheet, no prices or CTA)
- * 2) Enlarged Series A4 sheets (1 dedicated A4 sheet per series showing enlarged series images)
+ * Generates and saves Category Catalogue PDF:
+ * 1 dedicated A4 sheet per series — Top ~40% (3:4 Hero + Specifications) &
+ * Bottom ~60% (Non-hero series images in tight fixed-height multi-column 3:4 grid).
  */
 export async function exportCategoryCataloguePdf(
   catalogue: Catalogue,
@@ -1049,12 +1213,7 @@ export async function exportCategoryCataloguePdf(
     await document.fonts.ready.catch(() => {});
   }
 
-  const overviewSheets: Product[][] = [];
-  for (let i = 0; i < products.length; i += 2) {
-    overviewSheets.push(products.slice(i, i + 2));
-  }
-
-  const totalPages = overviewSheets.length + products.length;
+  const totalPages = products.length;
   const loader = createImageLoader();
 
   try {
@@ -1065,34 +1224,18 @@ export async function exportCategoryCataloguePdf(
       compress: true,
     });
 
-    let currentPage = 0;
-
-    for (let i = 0; i < overviewSheets.length; i++) {
-      currentPage += 1;
-      onProgress?.(`Page ${currentPage}/${totalPages}`);
-      const imgData = await renderCategoryOverviewSheet(
-        loader,
-        catalogue,
-        overviewSheets[i],
-        currentPage,
-        totalPages
-      );
-      if (currentPage > 1) pdf.addPage('a4', 'portrait');
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-    }
-
     for (let s = 0; s < products.length; s++) {
-      currentPage += 1;
-      onProgress?.(`Series ${s + 1}/${products.length}`);
-      const imgData = await renderEnlargedSeriesSheet(
+      onProgress?.(`Page ${s + 1}/${totalPages}`);
+      const rendered = await renderCategorySeriesSplitSheet(
         loader,
         catalogue,
         products[s],
-        currentPage,
+        s + 1,
         totalPages
       );
-      pdf.addPage('a4', 'portrait');
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      if (s > 0) pdf.addPage('a4', 'portrait');
+      pdf.addImage(rendered.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      applySheetLinks(pdf, rendered.links);
     }
 
     const filename = formatCataloguePdfFilename(
@@ -1109,7 +1252,8 @@ export async function exportCategoryCataloguePdf(
 }
 
 /**
- * Generates and saves Detail Series PDF (Sheet 1: 3:4 Portrait Hero + Specs, Sheet 2+: 2x2 quad gallery).
+ * Generates and saves Detail Series PDF (Sheet 1: 3:4 Portrait Hero + Specs, Sheet 2+: 3x3 9-up grid)
+ * with embedded image links pointing to the standalone on-site image viewer.
  */
 export async function exportDetailCataloguePdf(
   product: Product,
@@ -1124,7 +1268,14 @@ export async function exportDetailCataloguePdf(
     await document.fonts.ready.catch(() => {});
   }
 
-  const totalSheets = 1 + galleryGroups.length;
+  // Re-chunk all secondary series items into 3x3 (9 per page) for Detail PDF sheets
+  const allSecondary = galleryGroups.flat();
+  const pdfGridGroups: DetailGalleryItem[][] = [];
+  for (let i = 0; i < allSecondary.length; i += 9) {
+    pdfGridGroups.push(allSecondary.slice(i, i + 9));
+  }
+
+  const totalSheets = 1 + pdfGridGroups.length;
   const loader = createImageLoader();
 
   try {
@@ -1136,7 +1287,7 @@ export async function exportDetailCataloguePdf(
     });
 
     onProgress?.(`Page 1/${totalSheets}`);
-    const sheet1Data = await renderDetailOverviewSheet(
+    const sheet1 = await renderDetailOverviewSheet(
       loader,
       catalogue,
       product,
@@ -1144,21 +1295,23 @@ export async function exportDetailCataloguePdf(
       specRows,
       totalSheets
     );
-    pdf.addImage(sheet1Data, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    pdf.addImage(sheet1.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    applySheetLinks(pdf, sheet1.links);
 
-    for (let n = 0; n < galleryGroups.length; n++) {
+    for (let n = 0; n < pdfGridGroups.length; n++) {
       const sheetNum = n + 2;
       onProgress?.(`Page ${sheetNum}/${totalSheets}`);
-      const sheetNData = await renderDetailGallerySheet(
+      const sheetN = await renderDetailGallerySheet(
         loader,
         catalogue,
         product,
-        galleryGroups[n],
+        pdfGridGroups[n],
         sheetNum,
         totalSheets
       );
       pdf.addPage('a4', 'portrait');
-      pdf.addImage(sheetNData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      pdf.addImage(sheetN.dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      applySheetLinks(pdf, sheetN.links);
     }
 
     const filename = formatCataloguePdfFilename(
