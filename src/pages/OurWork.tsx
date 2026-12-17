@@ -272,9 +272,13 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
       )}
 
       {loading ? (
-        <div className="py-16 flex items-center justify-center w-full">
-          <Spinner fullScreen={false} text="Loading installation photos..." />
-        </div>
+        isEmbedded || horizontalPreview ? (
+          <div className="w-full min-h-[240px] flex items-center justify-center py-12">
+            <Spinner fullScreen={false} text="Loading installation photos..." />
+          </div>
+        ) : (
+          <Spinner fullScreen text="Loading installation photos..." />
+        )
       ) : displayItems.length === 0 ? (
         <div className="text-center py-14 px-4 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800 bg-white/50 dark:bg-neutral-900/40">
           <ImageIcon className="w-9 h-9 mx-auto text-neutral-400 dark:text-neutral-500 mb-3" />
@@ -337,6 +341,7 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
           open={index !== null}
           index={index}
           close={() => setIndex(null)}
+          controller={{ closeOnBackdropClick: true }}
           plugins={[Zoom, Thumbnails]}
           styles={{
             container: { backgroundColor: 'rgba(0, 0, 0, 0.92)' },

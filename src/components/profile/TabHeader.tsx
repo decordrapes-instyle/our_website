@@ -83,14 +83,14 @@ export const TabHeader: React.FC<TabHeaderProps> = ({
           {hasSearch && (
             <>
               {/* tablet / desktop: search is always visible */}
-              <div className="desk-search hidden h-10 w-64 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-slate-400 focus-within:bg-white lg:w-80 md:flex dark:border-neutral-700 dark:focus-within:border-neutral-500">
-                <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <div className="desk-search group hidden h-10 w-64 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-slate-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/5 lg:w-80 md:flex dark:border-neutral-700 dark:focus-within:border-neutral-500 dark:focus-within:ring-white/10">
+                <Search className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-slate-600 dark:group-focus-within:text-neutral-300" />
                 <input
                   value={search}
                   onChange={(event) => setSearch!(event.target.value)}
                   placeholder={placeholder}
                   aria-label={placeholder || "Search"}
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400 text-slate-900 dark:text-white"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus-visible:outline-none dark:text-white"
                 />
                 {!!search && (
                   <button type="button" onClick={() => setSearch!("")} aria-label="Clear search" className="rounded-full p-1 text-slate-400 hover:text-slate-700">
@@ -124,14 +124,15 @@ export const TabHeader: React.FC<TabHeaderProps> = ({
       )}
 
       {hasSearch && searchOpen && (
-        <div className="mt-3 flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 md:hidden dark:border-neutral-800 dark:bg-neutral-800">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" />
+        <div className="group mt-3 flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-slate-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/5 md:hidden dark:border-neutral-800 dark:bg-neutral-800 dark:focus-within:border-neutral-600 dark:focus-within:bg-neutral-900 dark:focus-within:ring-white/10">
+          <Search className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-slate-600 dark:group-focus-within:text-neutral-300" />
           <input
             autoFocus
             value={search}
             onChange={(event) => setSearch!(event.target.value)}
             placeholder={placeholder}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400 text-slate-900 dark:text-white"
+            aria-label={placeholder || "Search"}
+            className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus-visible:outline-none dark:text-white"
           />
           {!!search && (
             <button type="button" onClick={() => setSearch!("")} className="rounded-full p-1 text-slate-400">

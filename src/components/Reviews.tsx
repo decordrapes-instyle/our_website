@@ -121,10 +121,12 @@ const Reviews: React.FC<ReviewsProps> = ({ localReviews, isEmbedded = false }) =
   const shouldTruncate = (text: string) => text.length > 120;
 
   if (loading) {
-    return (
-      <div className={isEmbedded ? "w-full py-12" : "max-w-7xl mx-auto py-16 px-4"}>
+    return isEmbedded ? (
+      <div className="w-full min-h-[220px] flex items-center justify-center py-12">
         <Spinner fullScreen={false} text="Loading reviews..." />
       </div>
+    ) : (
+      <Spinner fullScreen text="Loading reviews..." />
     );
   }
 

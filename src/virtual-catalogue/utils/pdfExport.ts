@@ -143,12 +143,49 @@ function buildSeriesDetailUrl(catalogueSlug: string, productCode: string): strin
   return `${origin}/catalogue#/c/${encodeURIComponent(catalogueSlug)}/p/${encodeURIComponent(productCode)}`;
 }
 
-function measureSeriesDetailLinkWidth(ctx: CanvasRenderingContext2D, diameter = 32): number {
+function measureHeadingPriceWidth(
+  ctx: CanvasRenderingContext2D,
+  b2bPrice: string,
+  large = false
+): number {
   ctx.save();
-  ctx.font = `500 9.5px ${FONT_BODY}`;
-  const labelW = ctx.measureText('View live').width;
+  ctx.font = `600 8.5px ${FONT_BODY}`;
+  const labelW = ctx.measureText('B2B PRICE').width;
+  ctx.font = `700 ${large ? 20 : 16}px ${FONT_DISPLAY}`;
+  const valW = ctx.measureText(`${b2bPrice} / sq.ft`).width;
+  ctx.font = `500 8.5px ${FONT_BODY}`;
+  const gstW = ctx.measureText('GST charges extra').width;
   ctx.restore();
-  return Math.ceil(labelW + 8 + diameter);
+  return Math.ceil(Math.max(labelW, valW, gstW));
+}
+
+/**
+ * Draws B2B rate per sq.ft + GST note aligned cleanly to the right of the series heading.
+ */
+function drawHeadingB2BPrice(
+  ctx: CanvasRenderingContext2D,
+  rightEdgeX: number,
+  topY: number,
+  b2bPrice: string,
+  large = false
+): void {
+  ctx.save();
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+
+  ctx.font = `600 8.5px ${FONT_BODY}`;
+  ctx.fillStyle = '#6b7280';
+  ctx.fillText('B2B PRICE', rightEdgeX, topY);
+
+  ctx.font = `700 ${large ? 20 : 16}px ${FONT_DISPLAY}`;
+  ctx.fillStyle = '#111111';
+  ctx.fillText(`${b2bPrice} / sq.ft`, rightEdgeX, topY + 11);
+
+  ctx.font = `500 8.5px ${FONT_BODY}`;
+  ctx.fillStyle = '#6b7280';
+  ctx.fillText('GST charges extra', rightEdgeX, topY + (large ? 34 : 30));
+
+  ctx.restore();
 }
 
 /**
@@ -157,33 +194,42 @@ function measureSeriesDetailLinkWidth(ctx: CanvasRenderingContext2D, diameter = 
  */
 function drawSeriesDetailLinkIcon(
   ctx: CanvasRenderingContext2D,
-  rightEdgeX: number,
+  anchorX: number,
   y: number,
-  diameter = 32
+  diameter = 22,
+  align: 'left' | 'right' = 'left'
 ): { x: number; y: number; w: number; h: number } {
-  const tone = 'rgba(17, 24, 39, 0.38)';
+  const tone = 'rgba(17, 24, 39, 0.48)';
   const r = diameter / 2;
-  const circleX = rightEdgeX - diameter;
-  const cx = circleX + r;
-  const cy = y + r;
+  const gap = 6;
 
   ctx.save();
   ctx.font = `500 9.5px ${FONT_BODY}`;
-  const labelW = ctx.measureText('View live').width;
+  const labelText = '(View live';
+  const closeText = ')';
+  const labelW = ctx.measureText(labelText).width;
+  const closeW = ctx.measureText(closeText).width;
+  const totalW = Math.ceil(labelW + gap + diameter + 3 + closeW);
+
+  const leftX = align === 'left' ? anchorX : anchorX - totalW;
+  const circleX = leftX + labelW + gap;
+  const cx = circleX + r;
+  const cy = y + r;
+
   ctx.fillStyle = tone;
-  ctx.textAlign = 'right';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('View live', circleX - 8, cy + 0.5);
+  ctx.fillText(labelText, leftX, cy + 0.5);
 
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.strokeStyle = tone;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
   const arm = r * 0.36;
   ctx.strokeStyle = tone;
-  ctx.lineWidth = 1.65;
+  ctx.lineWidth = 1.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -194,9 +240,47 @@ function drawSeriesDetailLinkIcon(
   ctx.lineTo(cx + arm, cy + arm * 0.15);
   ctx.stroke();
 
+  ctx.fillStyle = tone;
+  ctx.fillText(closeText, circleX + diameter + 3, cy + 0.5);
+
   ctx.restore();
-  const totalW = Math.ceil(labelW + 8 + diameter);
-  return { x: rightEdgeX - totalW, y, w: totalW, h: diameter };
+  return { x: leftX, y, w: totalW, h: diameter };
+}
+
+function measureSeriesHeadingWithViewLive(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  maxW: number,
+  titleFont: string,
+  lineH: number,
+  diameter = 22
+): {
+  titleLines: string[];
+  inlineSameLine: boolean;
+  inlineOffsetX: number;
+  blockH: number;
+} {
+  ctx.save();
+  ctx.font = titleFont;
+  const titleLines = wrapTextLines(ctx, name, maxW, 2);
+  const lastLine = titleLines[titleLines.length - 1] || '';
+  const lastLineW = ctx.measureText(lastLine).width;
+  ctx.font = `500 9.5px ${FONT_BODY}`;
+  const linkW = Math.ceil(ctx.measureText('(View live').width + 6 + diameter + 3 + ctx.measureText(')').width);
+  ctx.restore();
+
+  const inlineGap = 10;
+  const inlineSameLine = titleLines.length > 0 && lastLineW + inlineGap + linkW <= maxW;
+  const blockH = inlineSameLine
+    ? titleLines.length * lineH
+    : titleLines.length * lineH + diameter + 6;
+
+  return {
+    titleLines,
+    inlineSameLine,
+    inlineOffsetX: lastLineW + inlineGap,
+    blockH,
+  };
 }
 
 /**
@@ -897,35 +981,27 @@ async function renderCategorySeriesSplitSheet(
     });
   }
 
-  // Reserve space to the right of the series title for "View live" + clickable round link icon
-  const iconSize = 32;
+  // Reserve space to the right of the series title for B2B Price (/ sq.ft + GST note)
   const infoGap = 24;
   const infoX = PAD_X + heroMatW + infoGap;
   const infoW = CONTENT_W - heroMatW - infoGap;
-  const linkClusterW = measureSeriesDetailLinkWidth(ctx, iconSize);
+  const priceClusterW = heroB2BPrice ? measureHeadingPriceWidth(ctx, heroB2BPrice, false) + 14 : 0;
 
-  ctx.font = `700 22px ${FONT_DISPLAY}`;
-  const titleLines = wrapTextLines(ctx, product.name, infoW - linkClusterW - 12, 2);
+  const catTitleFont = `700 22px ${FONT_DISPLAY}`;
+  const catTitleLineH = 27;
+  const viewLiveSize = 22;
+  const headingLayout = measureSeriesHeadingWithViewLive(
+    ctx,
+    product.name,
+    infoW - priceClusterW,
+    catTitleFont,
+    catTitleLineH,
+    viewLiveSize
+  );
+  const { titleLines } = headingLayout;
 
   ctx.font = `400 11.5px ${FONT_BODY}`;
   const summaryLines = product.summary ? wrapTextLines(ctx, product.summary, infoW, 3) : [];
-
-  const featureList = (product.features || []).slice(0, 4);
-  let chipRowsCount = 0;
-  if (featureList.length > 0) {
-    let simX = 0;
-    chipRowsCount = 1;
-    ctx.font = `500 10px ${FONT_BODY}`;
-    for (const feat of featureList) {
-      const cw = Math.ceil(ctx.measureText(feat).width + 16);
-      if (simX + cw > infoW && simX > 0) {
-        simX = 0;
-        chipRowsCount += 1;
-        if (chipRowsCount >= 2) break;
-      }
-      simX += cw + 5;
-    }
-  }
 
   const specRows = Object.entries(product.specs || {}).filter(([k]) => {
     const lower = k.toLowerCase();
@@ -947,19 +1023,14 @@ async function renderCategorySeriesSplitSheet(
           ['Category', product.type || 'Custom Window Treatment'],
         ].filter(Boolean) as [string, string][]);
 
-  const displaySpecs = (
-    heroB2BPrice
-      ? ([['B2B Price', heroB2BPrice], ...baseSpecs] as [string, string][])
-      : baseSpecs
-  ).slice(0, 6);
+  const displaySpecs = baseSpecs.slice(0, 6);
 
   const specRowH = 22;
   const estRightH =
     16 + // type
-    titleLines.length * 27 +
+    headingLayout.blockH +
     20 + // code
     (summaryLines.length > 0 ? summaryLines.length * 16.5 + 8 : 0) +
-    (chipRowsCount > 0 ? chipRowsCount * 26 + 6 : 0) +
     (displaySpecs.length > 0 ? 18 + displaySpecs.length * specRowH : 0);
 
   let curY = topY + Math.max(0, (heroMatH - estRightH) / 2);
@@ -976,15 +1047,25 @@ async function renderCategorySeriesSplitSheet(
   curY += 2;
 
   const titleStartY = curY;
-  curY = drawTextBlock(ctx, titleLines, infoX, curY, 27, `700 22px ${FONT_DISPLAY}`, '#111111');
+  curY = drawTextBlock(ctx, titleLines, infoX, curY, catTitleLineH, catTitleFont, '#111111');
 
-  // "View live" + hollow round link icon on the right of the series name
-  const iconY = titleStartY + Math.max(0, (titleLines.length * 27 - iconSize) / 2) - 2;
-  const linkRect = drawSeriesDetailLinkIcon(ctx, infoX + infoW, iconY, iconSize);
+  // Inline "(View live ↗)" directly beside the series heading; price stays right-aligned
+  const catViewX = headingLayout.inlineSameLine ? infoX + headingLayout.inlineOffsetX : infoX;
+  const catViewY = headingLayout.inlineSameLine
+    ? titleStartY + (titleLines.length - 1) * catTitleLineH + Math.max(0, (catTitleLineH - viewLiveSize) / 2) - 2
+    : curY + 2;
+  const catViewRect = drawSeriesDetailLinkIcon(ctx, catViewX, catViewY, viewLiveSize, 'left');
   links.push({
-    ...linkRect,
+    ...catViewRect,
     url: buildSeriesDetailUrl(catalogue.slug, product.primaryCode),
   });
+  if (!headingLayout.inlineSameLine) {
+    curY += viewLiveSize + 6;
+  }
+
+  if (heroB2BPrice) {
+    drawHeadingB2BPrice(ctx, infoX + infoW, titleStartY - 2, heroB2BPrice, false);
+  }
 
   curY += 2;
 
@@ -996,36 +1077,7 @@ async function renderCategorySeriesSplitSheet(
 
   if (summaryLines.length > 0) {
     curY = drawTextBlock(ctx, summaryLines, infoX, curY, 16.5, `400 11.5px ${FONT_BODY}`, '#3f3f46');
-    curY += 6;
-  }
-
-  if (featureList.length > 0) {
-    let chipX = infoX;
-    let chipY = curY;
-    const chipH = 21;
-    let rowsDrawn = 1;
-    let maxRowY = chipY + chipH;
-    for (const feat of featureList) {
-      ctx.font = `500 10px ${FONT_BODY}`;
-      const cw = Math.ceil(ctx.measureText(feat).width + 16);
-      if (chipX + cw > infoX + infoW && chipX > infoX) {
-        if (rowsDrawn >= 2) break;
-        rowsDrawn += 1;
-        chipX = infoX;
-        chipY += chipH + 5;
-      }
-      drawBadgePill(ctx, feat, chipX, chipY, {
-        font: `500 10px ${FONT_BODY}`,
-        bg: '#f4f4f5',
-        fg: '#111111',
-        border: '#e5e7eb',
-        height: chipH,
-        padX: 8,
-      });
-      maxRowY = chipY + chipH;
-      chipX += cw + 5;
-    }
-    curY = maxRowY + 9;
+    curY += 8;
   }
 
   // Left-Aligned Specifications Table (key at infoX, value left-aligned cleanly at infoX + 168)
@@ -1212,11 +1264,11 @@ async function renderCategorySeriesSplitSheet(
       if (vPrice) {
         drawTextBlock(
           ctx,
-          [`B2B Price: ${vPrice}`],
+          [`B2B ${vPrice}/sqft`],
           imgX + 1,
           nextY - 1,
           12,
-          `600 9.5px ${FONT_BODY}`,
+          `600 9px ${FONT_BODY}`,
           '#52525b'
         );
       }
@@ -1266,20 +1318,48 @@ async function renderDetailOverviewSheet(
   );
   curY += 3;
 
-  const detailIconSize = 36;
-  const detailClusterW = measureSeriesDetailLinkWidth(ctx, detailIconSize);
-  ctx.font = `700 31px ${FONT_DISPLAY}`;
-  const titleLines = wrapTextLines(ctx, product.name, CONTENT_W - detailClusterW - 16, 2);
+  const detailPriceW = heroB2BPrice ? measureHeadingPriceWidth(ctx, heroB2BPrice, true) + 16 : 0;
+  const detailTitleFont = `700 31px ${FONT_DISPLAY}`;
+  const detailTitleLineH = 37;
+  const detailViewSize = 24;
+  const detailHeading = measureSeriesHeadingWithViewLive(
+    ctx,
+    product.name,
+    CONTENT_W - detailPriceW,
+    detailTitleFont,
+    detailTitleLineH,
+    detailViewSize
+  );
+  const { titleLines } = detailHeading;
   const titleStartY = curY;
-  curY = drawTextBlock(ctx, titleLines, PAD_X, curY, 37, `700 31px ${FONT_DISPLAY}`, '#111111');
+  curY = drawTextBlock(ctx, titleLines, PAD_X, curY, detailTitleLineH, detailTitleFont, '#111111');
 
-  // "View live" + hollow round link icon on the right of the series name opening live detail view
-  const detailIconY = titleStartY + Math.max(0, (titleLines.length * 37 - detailIconSize) / 2) - 2;
-  const detailLinkRect = drawSeriesDetailLinkIcon(ctx, A4_W - PAD_X, detailIconY, detailIconSize);
+  // Inline "(View live ↗)" directly beside the series name; price stays right-aligned
+  const detailViewX = detailHeading.inlineSameLine
+    ? PAD_X + detailHeading.inlineOffsetX
+    : PAD_X;
+  const detailViewY = detailHeading.inlineSameLine
+    ? titleStartY + (titleLines.length - 1) * detailTitleLineH + Math.max(0, (detailTitleLineH - detailViewSize) / 2) - 2
+    : curY + 2;
+  const detailHeadingViewRect = drawSeriesDetailLinkIcon(
+    ctx,
+    detailViewX,
+    detailViewY,
+    detailViewSize,
+    'left'
+  );
   links.push({
-    ...detailLinkRect,
+    ...detailHeadingViewRect,
     url: buildSeriesDetailUrl(catalogue.slug, product.primaryCode),
   });
+  if (!detailHeading.inlineSameLine) {
+    curY += detailViewSize + 6;
+  }
+
+  // Show B2B Price (/ sq.ft + GST charges extra) immediately beside the detail heading
+  if (heroB2BPrice) {
+    drawHeadingB2BPrice(ctx, A4_W - PAD_X, titleStartY - 2, heroB2BPrice, true);
+  }
 
   curY += 3;
 
@@ -1314,14 +1394,14 @@ async function renderDetailOverviewSheet(
   }
   const leftBlockH =
     19 +
-    (descLines.length > 0 ? descLines.length * 18 + 8 : 0) +
-    (heroB2BPrice ? 24 : 0) +
+    (descLines.length > 0 ? descLines.length * 18 + 10 : 8) +
     (chipRows > 0 ? chipRows * 29 - 5 : 0);
 
   const displaySpecs = (
     specRows.length > 0 ? specRows.slice(0, 8) : ([['Category', product.type]] as [string, string][])
   ).slice(0, 8);
-  const rightBlockH = 19 + displaySpecs.length * 26;
+  const detailSpecRowH = 24;
+  const rightBlockH = 19 + displaySpecs.length * detailSpecRowH;
 
   const bottomBlockH = Math.min(275, Math.max(leftBlockH, rightBlockH));
   const twoTop = A4_H - PAD_Y - 36 - bottomBlockH; // Footer top is 1061 -> margin above footer
@@ -1391,24 +1471,7 @@ async function renderDetailOverviewSheet(
   leftY += 4;
 
   leftY = drawTextBlock(ctx, descLines, PAD_X, leftY, 18, `400 12.5px ${FONT_BODY}`, '#27272a');
-
-  if (heroB2BPrice) {
-    leftY += 5;
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.font = `600 10.5px ${FONT_BODY}`;
-    ctx.fillStyle = '#6b7280';
-    ctx.fillText('B2B PRICE', PAD_X, leftY + 9);
-    const labelW = ctx.measureText('B2B PRICE').width;
-    ctx.font = `700 15px ${FONT_DISPLAY}`;
-    ctx.fillStyle = '#111111';
-    ctx.fillText(heroB2BPrice, PAD_X + labelW + 10, leftY + 8.5);
-    ctx.restore();
-    leftY += 24;
-  } else {
-    leftY += 8;
-  }
+  leftY += 10;
 
   let chipX = PAD_X;
   let chipY = leftY;
@@ -1448,27 +1511,27 @@ async function renderDetailOverviewSheet(
   rightY += 4;
 
   for (const [key, val] of displaySpecs) {
-    if (rightY + 25 > A4_H - PAD_Y - 34) break;
+    if (rightY + detailSpecRowH > A4_H - PAD_Y - 34) break;
     ctx.save();
     ctx.font = `400 11.5px ${FONT_BODY}`;
     ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(key, rightX, rightY + 12.5);
+    ctx.fillText(key, rightX, rightY + detailSpecRowH / 2);
 
     ctx.font = `600 11.5px ${FONT_BODY}`;
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'right';
-    ctx.fillText(String(val), rightX + rightW, rightY + 12.5);
+    ctx.fillText(String(val), rightX + rightW, rightY + detailSpecRowH / 2);
 
     ctx.strokeStyle = '#e5e7eb';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(rightX, rightY + 25);
-    ctx.lineTo(rightX + rightW, rightY + 25);
+    ctx.moveTo(rightX, rightY + detailSpecRowH);
+    ctx.lineTo(rightX + rightW, rightY + detailSpecRowH);
     ctx.stroke();
     ctx.restore();
-    rightY += 26;
+    rightY += detailSpecRowH;
   }
 
   return { imageData: await surface.toPdfImage(), links };
@@ -1506,9 +1569,9 @@ async function renderDetailGallerySheet(
   const gapY = 10;
   const colW = (CONTENT_W - gapX * (cols - 1)) / cols; // ~224.6px
   const cellH = (A4_H - PAD_Y - 36 - gridTop - gapY * (rows - 1)) / rows; // ~315px
-  // Fixed 3:4 portrait frame inside each 3x3 cell leaving crisp space below for name + specs
-  const imgH = 268;
-  const imgW = Math.round(imgH * 0.75); // 201px (strict 3:4!)
+  // Fixed 3:4 portrait frame leaving crisp space below for name + code (no repeated specs)
+  const imgH = 276;
+  const imgW = Math.round(imgH * 0.75); // 207px (strict 3:4!)
 
   const loadedImgs = await Promise.all(
     group.map((item) => loader.load(getPdfImageUrl(item.image, 'grid')))
@@ -1547,56 +1610,17 @@ async function renderDetailGallerySheet(
     ctx.font = `700 11.5px ${FONT_DISPLAY}`;
     const nameLines = wrapTextLines(ctx, item.name, imgW, 1);
     infoY = drawTextBlock(ctx, nameLines, cx, infoY, 15, `700 11.5px ${FONT_DISPLAY}`, '#111111');
-    infoY += 2;
 
-    const specsEntries = Object.entries(item.specs || {})
-      .filter(([k]) => {
-        const lower = k.toLowerCase();
-        return (
-          !lower.includes('series code') &&
-          !lower.includes('serial slot') &&
-          !lower.includes('price') &&
-          !lower.includes('gst')
-        );
-      })
-      .slice(0, 2);
-
-    const variantB2B = formatB2BPrice(
-      item.price,
-      item.currency || product.currency || catalogue.currency || '₹'
-    );
-
-    if ((specsEntries.length > 0 || variantB2B) && infoY + 20 <= cy + cellH + 4) {
-      let sx = cx;
-      const specsAvailW = variantB2B ? imgW - 64 : imgW;
-      const specColW = specsEntries.length > 0 ? Math.floor((specsAvailW - 10) / specsEntries.length) : 0;
-      for (const [sk, sv] of specsEntries) {
-        ctx.save();
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.font = `500 8px ${FONT_BODY}`;
-        ctx.fillStyle = '#6b7280';
-        ctx.fillText(sk.toUpperCase(), sx, infoY);
-        ctx.font = `600 9.5px ${FONT_BODY}`;
-        ctx.fillStyle = '#111111';
-        const vLines = wrapTextLines(ctx, String(sv), specColW, 1);
-        ctx.fillText(vLines[0] || '', sx, infoY + 9);
-        ctx.restore();
-        sx += specColW + 10;
-      }
-
-      if (variantB2B) {
-        ctx.save();
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'top';
-        ctx.font = `500 8px ${FONT_BODY}`;
-        ctx.fillStyle = '#6b7280';
-        ctx.fillText('B2B PRICE', cx + imgW, infoY);
-        ctx.font = `700 10px ${FONT_BODY}`;
-        ctx.fillStyle = '#111111';
-        ctx.fillText(variantB2B, cx + imgW, infoY + 9);
-        ctx.restore();
-      }
+    if (item.code && infoY + 12 <= cy + cellH + 4) {
+      drawTextBlock(
+        ctx,
+        [item.code],
+        cx,
+        infoY + 1,
+        13,
+        `500 9.5px ${FONT_MONO}`,
+        '#6b7280'
+      );
     }
   }
 

@@ -11,7 +11,6 @@ import {
   ZoomOut,
   FileDown,
   Loader2,
-  Printer,
 } from 'lucide-react';
 
 interface CataloguePageProps {
@@ -43,9 +42,20 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
     });
   }, [catalogue, products]);
 
-  // Clean up body[data-fit] on unmount
+  // Clean up body[data-fit] on unmount and reset fit/zoom on mobile viewports
   useEffect(() => {
+    const mql = window.matchMedia('(max-width: 820px)');
+    const syncViewport = () => {
+      if (mql.matches) {
+        setFitMode('');
+        setZoomScale(1);
+        document.body.removeAttribute('data-fit');
+      }
+    };
+    syncViewport();
+    mql.addEventListener('change', syncViewport);
     return () => {
+      mql.removeEventListener('change', syncViewport);
       document.body.removeAttribute('data-fit');
     };
   }, []);
@@ -137,14 +147,15 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         data-tip="Back to index"
         aria-label="Back to index"
       >
-        <ArrowLeft className="w-4 h-4 text-white" />
+        <ArrowLeft className="w-[18px] h-[18px] text-white" />
       </button>
 
-      {/* Floating Action Bar */}
+      {/* Floating Action Bar (Fit/Zoom hidden cleanly on mobile viewports) */}
       <div className="fab" role="group" aria-label="Catalogue controls">
         {/* Fit to Height (Vertical Fit) */}
         <button
           type="button"
+          className="fab-view-control"
           data-tip="Vertical fit (Height)"
           aria-label="Vertical fit to height"
           aria-pressed={fitMode === 'height'}
@@ -156,6 +167,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         {/* Fit to Width (Horizontal Fit) */}
         <button
           type="button"
+          className="fab-view-control"
           data-tip="Horizontal fit (Width)"
           aria-label="Horizontal fit to width"
           aria-pressed={fitMode === 'width'}
@@ -164,11 +176,12 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
           <ArrowLeftRight className="w-4 h-4" />
         </button>
 
-        <span className="fab-sep" aria-hidden="true" />
+        <span className="fab-sep fab-view-control" aria-hidden="true" />
 
         {/* Zoom Out */}
         <button
           type="button"
+          className="fab-view-control"
           data-tip="Zoom out (-)"
           aria-label="Zoom out page"
           onClick={handleZoomOut}
@@ -180,7 +193,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         {/* Zoom Reset Badge */}
         <button
           type="button"
-          className="fab-zoom-badge"
+          className="fab-zoom-badge fab-view-control"
           data-tip="Reset zoom (100%)"
           aria-label={`Reset zoom, currently ${Math.round(zoomScale * 100)}%`}
           onClick={handleResetZoom}
@@ -191,6 +204,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         {/* Zoom In */}
         <button
           type="button"
+          className="fab-view-control"
           data-tip="Zoom in (+)"
           aria-label="Zoom in page"
           onClick={handleZoomIn}
@@ -199,17 +213,7 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
           <ZoomIn className="w-4 h-4" />
         </button>
 
-        <span className="fab-sep" aria-hidden="true" />
-
-        {/* Native Print */}
-        <button
-          type="button"
-          data-tip="Print / Save via Browser"
-          aria-label="Print catalogue"
-          onClick={() => window.print()}
-        >
-          <Printer className="w-4 h-4" />
-        </button>
+        <span className="fab-sep fab-view-control" aria-hidden="true" />
 
         {/* Save PDF */}
         <button
@@ -221,12 +225,12 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
           disabled={isSavingPdf}
         >
           {isSavingPdf ? (
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            <Loader2 className="w-[17px] h-[17px] animate-spin shrink-0" />
           ) : (
-            <FileDown className="w-4 h-4 shrink-0" />
+            <FileDown className="w-[17px] h-[17px] shrink-0" />
           )}
           <span className="fab-download-label">
-            {isSavingPdf ? (pdfProgress || 'Saving...') : 'PDF'}
+            {isSavingPdf ? (pdfProgress || 'Saving...') : 'Save PDF'}
           </span>
         </button>
       </div>

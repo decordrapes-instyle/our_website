@@ -2,8 +2,8 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Bell, BellOff, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
-  CircleUserRound, Clock, FileText, Home, IndianRupee, Layers, LogOut, Mail,
-  MapPin, Package, Palette, Pencil, Percent, Phone, Plus, Ruler, Save, Search, ShieldCheck, Tag,
+  CircleUserRound, Clock, FileDown, FileText, Home, Layers, LogOut, Mail,
+  MapPin, Package, Pencil, Phone, Plus, Ruler, Save, Search, ShieldCheck, Tag,
   Trash2, User, X,
   Moon,
   Sun,
@@ -132,36 +132,38 @@ const ORDER_STATUS_META: Record<OrderRequestStatus, { label: string; className: 
   "prepared": { label: "Prepared", className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300", dot: "bg-emerald-500", note: "Your order has been prepared." },
 };
 
-const HIDDEN_FIELDS = ["product name", "media", "serial", "gst", "id"];
+const HIDDEN_FIELDS = ["product name", "media", "serial", "gst", "id", "imageurl", "image"];
+const CURRENCY_FIELD_KEYS = new Set(["greenweb", "with pelmet", "roller", "catalogue", "demo"]);
 
-const FIELD_ICONS: Record<string, React.ElementType> = {
-  price: IndianRupee,
-  rate: IndianRupee,
-  "simple price": IndianRupee,
-  cost: IndianRupee,
-  width: Ruler,
-  height: Ruler,
-  size: Ruler,
-  length: Ruler,
-  color: Palette,
-  colour: Palette,
-  shade: Palette,
-  material: Layers,
-  fabric: Layers,
-  finish: Layers,
+const isCurrencyField = (key: string) => {
+  const lower = key.toLowerCase().trim();
+  return lower.includes("price") || lower.includes("rate") || lower === "cost" || CURRENCY_FIELD_KEYS.has(lower);
 };
 
-const getFieldIcon = (key: string): React.ElementType => FIELD_ICONS[key.toLowerCase()] || Tag;
-
-const formatFieldName = (key: string) => key.replace(/\b\w/g, (letter) => letter.toUpperCase());
+const formatFieldName = (key: string) => {
+  const lower = key.toLowerCase().trim();
+  if (lower === "product name") return "Product";
+  if (lower === "simple price") return "Price";
+  if (lower === "preimum price" || lower === "premium price") return "Premium";
+  if (lower === "with pelmet") return "With Pelmet";
+  if (lower === "regular print") return "Regular Print";
+  if (lower === "uv print") return "UV Print";
+  if (lower === "gst") return "GST";
+  return key.replace(/\b\w/g, (letter) => letter.toUpperCase());
+};
 
 const formatFieldValue = (key: string, value: unknown) => {
-  if (value === undefined || value === null || value === "") return "—";
-  const lower = key.toLowerCase();
-  if (typeof value === "number" && (lower.includes("price") || lower.includes("rate") || lower === "cost")) {
-    return `₹${value.toLocaleString("en-IN")}`;
+  if (value === undefined || value === null || value === "" || value === 0) return "—";
+  if (isCurrencyField(key)) {
+    const cleaned = String(value).replace(/[₹,\s]/g, "");
+    if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
+      const num = Number(cleaned);
+      if (num === 0) return "—";
+      return `₹${num.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
   }
-  return String(value);
+  const str = String(value).trim();
+  return str || "—";
 };
 
 // GST in the data can show up as a fraction (0.18) or a whole number (18) —
@@ -219,6 +221,7 @@ const Profile: React.FC = () => {
   // quick-view: opening a single order request from Home without navigating into the full list
   const [quickViewRequestId, setQuickViewRequestId] = useState<string | null>(null);
   const [priceList, setPriceList] = useState<Record<string, Category>>({});
+  const [pricelistTerms, setPricelistTerms] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [profileSection, setProfileSection] = useState<ProfileSection>("list");
   // set when something outside the Profile tab wants to land the user straight in an edit form
@@ -266,8 +269,24 @@ const Profile: React.FC = () => {
   }, [user?.email]);
 
   useEffect(() => {
-    if (!canView) { setPriceList({}); return; }
-    return onValue(ref(database, "pricelist"), (snapshot) => setPriceList(snapshot.val() || {}));
+    if (!canView) {
+      setPriceList({});
+      setPricelistTerms([]);
+      return;
+    }
+    const unsubList = onValue(ref(database, "pricelist"), (snapshot) => setPriceList(snapshot.val() || {}));
+    const unsubTerms = onValue(
+      ref(database, "quotations/meta/termsAndConditions"),
+      (snapshot) => {
+        const val = snapshot.val();
+        setPricelistTerms(Array.isArray(val) ? val.filter((t): t is string => typeof t === "string" && !!t.trim()) : []);
+      },
+      () => setPricelistTerms([])
+    );
+    return () => {
+      unsubList();
+      unsubTerms();
+    };
   }, [canView]);
 
   // persist which notifications have already been read so they stay hidden
@@ -541,9 +560,15 @@ html[data-theme="dark"] .portal-muted, html.dark .portal-muted { color:#a3a3a3 !
   }
 
   .desk-header .desk-search { background:#f8fafc; border-color:#e2e8f0; }
+  .desk-header .desk-search:focus-within { background:#ffffff; border-color:#94a3b8; box-shadow:0 0 0 3px rgba(15,23,42,.05); }
   html[data-theme="dark"] .portal-surface .desk-header .desk-search, html.dark .portal-surface .desk-header .desk-search {
     background:#1c1c1c !important;
     border-color:#333 !important;
+  }
+  html[data-theme="dark"] .portal-surface .desk-header .desk-search:focus-within, html.dark .portal-surface .desk-header .desk-search:focus-within {
+    background:#222 !important;
+    border-color:#525252 !important;
+    box-shadow:0 0 0 3px rgba(255,255,255,.06) !important;
   }
 }
 .nav-indicator { position:absolute; left:0; right:0; top:0; height:44px; border-radius:12px; background:#0f172a; pointer-events:none;
@@ -569,7 +594,30 @@ html[data-theme="dark"] .nav-indicator, html.dark .nav-indicator { background:#f
 .skeleton { background:linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
 html[data-theme="dark"] .skeleton, html.dark .skeleton { background:linear-gradient(90deg,#262626 25%,#333 50%,#262626 75%); background-size:200% 100%; }
 @keyframes shimmer { to { background-position:-200% 0; } }
-.portal-surface :focus-visible { outline:2px solid #6366f1; outline-offset:2px; }
+.portal-surface :is(button, a, summary, [role="button"], [tabindex]):focus-visible { outline:2px solid #0f172a; outline-offset:2px; }
+html[data-theme="dark"] .portal-surface :is(button, a, summary, [role="button"], [tabindex]):focus-visible,
+html.dark .portal-surface :is(button, a, summary, [role="button"], [tabindex]):focus-visible { outline-color:#e5e5e5; }
+.portal-surface input:focus-visible,
+.portal-surface textarea:focus-visible,
+.portal-surface select:focus-visible { outline:none; }
+@media (max-width: 639px) {
+  .portal-surface .pricelist-dir { background:#fff; border:1px solid rgba(226,232,240,.85); border-radius:16px; overflow:hidden; }
+  .portal-surface .pricelist-dir > .pricelist-dir-item + .pricelist-dir-item { border-top:1px solid #f1f5f9; }
+  .portal-surface .pricelist-dir > .pricelist-dir-item:active { transform:none; background:rgba(241,245,249,.75); }
+  html[data-theme="dark"] .portal-surface .pricelist-dir, html.dark .portal-surface .pricelist-dir { background:#171717; border-color:#262626; }
+  html[data-theme="dark"] .portal-surface .pricelist-dir > .pricelist-dir-item + .pricelist-dir-item, html.dark .portal-surface .pricelist-dir > .pricelist-dir-item + .pricelist-dir-item { border-top-color:#262626; }
+  html[data-theme="dark"] .portal-surface .pricelist-dir > .pricelist-dir-item:active, html.dark .portal-surface .pricelist-dir > .pricelist-dir-item:active { background:rgba(38,38,38,.75); }
+}
+@media (min-width: 640px) {
+  .portal-surface .pricelist-dir-item { background:#fff; border:1px solid rgba(226,232,240,.85); border-radius:14px; }
+  .portal-surface .pricelist-dir-item:hover { border-color:#cbd5e1; background:#fafbfc; }
+  html[data-theme="dark"] .portal-surface .pricelist-dir-item, html.dark .portal-surface .pricelist-dir-item { background:#171717; border-color:#262626; }
+  html[data-theme="dark"] .portal-surface .pricelist-dir-item:hover, html.dark .portal-surface .pricelist-dir-item:hover { border-color:#404040; background:#1c1c1c; }
+}
+.portal-surface .pricelist-dir-idx { background:#f1f5f9; color:#64748b; }
+.portal-surface .pricelist-dir-item:hover .pricelist-dir-idx { background:#0f172a; color:#fff; }
+html[data-theme="dark"] .portal-surface .pricelist-dir-idx, html.dark .portal-surface .pricelist-dir-idx { background:#262626; color:#a3a3a3; }
+html[data-theme="dark"] .portal-surface .pricelist-dir-item:hover .pricelist-dir-idx, html.dark .portal-surface .pricelist-dir-item:hover .pricelist-dir-idx { background:#fff; color:#0f172a; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition-duration:.01ms !important; } }`}</style>
 
     <div className="app-status-scrim" aria-hidden="true" />
@@ -585,7 +633,7 @@ html[data-theme="dark"] .skeleton, html.dark .skeleton { background:linear-gradi
       /> : <>
         {tab === "home" && !restricted && <HomeTab user={user} quotations={quotations} orderRequests={orderRequests} unreadCount={unreadNotifications.length} onNewOrder={() => setOrderSheetOpen(true)} onViewAllRequests={() => openOrderRequestsPage()} onOpenRequest={(id) => (id ? openOrderRequestQuickView(id) : openOrderRequestsPage())} onOpenQuotation={openQuotation} onOpenNotifications={() => setNotificationOpen(true)} onOpenWarranty={() => openTab("warranty")} />}
         {tab === "home" && !restricted && quickViewRequest && <OrderRequestSheetDetail request={quickViewRequest} onClose={() => window.history.back()} onOpenQuotation={openQuotation} />}
-        {tab === "pricelist" && <PriceListTab priceList={priceList} selected={selectedCategory} setSelected={setSelectedCategory} search={search} setSearch={setSearch} onGoHome={() => openTab("home")} />}
+        {tab === "pricelist" && <PriceListTab priceList={priceList} terms={pricelistTerms} selected={selectedCategory} setSelected={setSelectedCategory} search={search} setSearch={setSearch} onGoHome={() => openTab("home")} />}
         {tab === "quotations" && <QuotationsTab quotations={quotations} search={search} setSearch={setSearch} selectedQuotationNumber={selectedQuotationNumber} onOpenQuotation={openQuotation} onGoHome={() => openTab("home")} />}
         {activeTab === "warranty" && <WarrantyTab user={user} onGoHome={() => openTab("home")} />}
         {activeTab === "profile" && <ProfileTab role={role} restricted={restricted} onRequestEdit={openProfileEdit} editIntent={editIntent} onEditIntentHandled={() => setEditIntent(false)} onUpdateProfileImage={updateProfileImage} user={user} section={profileSection} setSection={setProfileSection} form={form} saving={saving} updateField={updateField} resetForm={resetForm} save={save} logout={logout} theme={resolvedTheme} setTheme={setTheme} onGoHome={() => openTab("home")} onOpenWarranty={() => openTab("warranty")} />}
@@ -1097,66 +1145,166 @@ const OrderRequestTracker = ({ status, compact = false }: { status: OrderRequest
 
 const PRICELIST_VIEW_KEY = "portal-pricelist-view";
 
-const PriceListTab = ({ priceList, selected, setSelected, search, setSearch, onGoHome }: { priceList: Record<string, Category>; selected: string | null; setSelected: (value: string | null) => void; search: string; setSearch: (value: string) => void; onGoHome?: () => void }) => {
+const FALLBACK_PRICELIST_TERMS = [
+  "Please add 6 to 10 inches extra to the height for Roller, PVC , Zebra and Monsoon blinds",
+  "Taxes, Packing & Forwarding Charges will be additional as applicable",
+  "A minimum chargeable area of 11 sq. ft. applies to each blind",
+  "Full payment (100%) in advance is required to confirm the order",
+  "A motorized item will have 5 years warranty",
+];
+
+const PriceListTab = ({
+  priceList,
+  terms,
+  selected,
+  setSelected,
+  search,
+  setSearch,
+  onGoHome,
+}: {
+  priceList: Record<string, Category>;
+  terms: string[];
+  selected: string | null;
+  setSelected: (value: string | null) => void;
+  search: string;
+  setSearch: (value: string) => void;
+  onGoHome?: () => void;
+}) => {
   const query = search.trim().toLowerCase();
   const [view, setView] = useState<"card" | "table">(() => (window.localStorage.getItem(PRICELIST_VIEW_KEY) === "table" ? "table" : "card"));
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   useEffect(() => { window.localStorage.setItem(PRICELIST_VIEW_KEY, view); }, [view]);
+
+  const activeTerms = terms.length > 0 ? terms : FALLBACK_PRICELIST_TERMS;
 
   const categories = Object.entries(priceList).map(([name, category]) => {
     const nameMatches = !!query && name.toLowerCase().includes(query);
-    const allProducts = Object.values(category.products || {});
+    const allProducts = Object.values(category.products || {}).sort(
+      (a, b) => (Number(a.serial) || 0) - (Number(b.serial) || 0)
+    );
     const products = query && !nameMatches ? allProducts.filter((product) => JSON.stringify(product).toLowerCase().includes(query)) : allProducts;
     return { name, category, products };
   }).filter((item) => !query || item.name.toLowerCase().includes(query) || item.products.length > 0);
 
   const current = categories.find((item) => item.name === selected);
 
+  const handleDownloadCategoryPdf = async () => {
+    if (!current || downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const { exportCategoryPricelistPdf } = await import("../utils/pricelistPdf");
+      await exportCategoryPricelistPdf(current.name, current.category, activeTerms);
+      toast.success(`${current.name} price list PDF downloaded`);
+    } catch (err) {
+      console.error("Category PDF export error:", err);
+      toast.error("Failed to generate price list PDF");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  const handleDownloadAllPdf = async () => {
+    if (!categories.length || downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const { exportAllPricelistPdf } = await import("../utils/pricelistPdf");
+      await exportAllPricelistPdf(priceList, activeTerms);
+      toast.success("Full price list PDF downloaded");
+    } catch (err) {
+      console.error("Full pricelist PDF export error:", err);
+      toast.error("Failed to generate full price list PDF");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   if (current) {
     const lastUpdated = formatDate(current.category.lastUpdated);
-    return <div className="space-y-6">
+    const exportButton = (
+      <button
+        type="button"
+        onClick={handleDownloadCategoryPdf}
+        disabled={downloadingPdf}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+        aria-label={`Download ${current.name} price list PDF`}
+      >
+        {downloadingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
+        <span>{downloadingPdf ? "Saving..." : "Export PDF"}</span>
+      </button>
+    );
+
+    return <div className="space-y-5">
       <TabHeader
         eyebrow=""
         title="Price list"
         deskEyebrow="Price list"
         deskTitle={current.name}
         onBack={() => window.history.back()}
+        extra={exportButton}
         search={search}
         setSearch={setSearch}
         placeholder="Search products..."
       />
 
       <div className="px-1 md:hidden">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">{current.name}</h2>
-        <p className="mt-1 text-xs font-medium text-slate-500 dark:text-neutral-400">{current.products.length} product{current.products.length === 1 ? "" : "s"}{lastUpdated ? ` · Updated ${lastUpdated}` : ""}</p>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{current.name}</h2>
+        <p className="mt-0.5 text-xs text-slate-400 dark:text-neutral-500">{current.products.length} product{current.products.length === 1 ? "" : "s"}{lastUpdated ? ` · Updated ${lastUpdated}` : ""}</p>
       </div>
 
       <div className="flex items-center justify-between gap-3 px-1">
-        <p className="hidden text-xs font-medium text-slate-500 md:block dark:text-neutral-400">{current.products.length} product{current.products.length === 1 ? "" : "s"}{lastUpdated ? ` · Updated ${lastUpdated}` : ""}</p>
+        <p className="hidden text-xs text-slate-400 md:block dark:text-neutral-500">{current.products.length} product{current.products.length === 1 ? "" : "s"}{lastUpdated ? ` · Updated ${lastUpdated}` : ""}</p>
         {!!current.products.length && <ViewSwitch value={view} onChange={setView} />}
       </div>
 
       {current.products.length ? <>
         {view === "table" && <div className="hidden md:block"><ProductTable products={current.products} /></div>}
-        <div className={`stagger space-y-2 md:space-y-2.5 ${view === "table" ? "md:hidden" : ""}`}>{current.products.map((product, index) => <ProductCard key={index} product={product} />)}</div>
+        <div className={`stagger space-y-2 ${view === "table" ? "md:hidden" : ""}`}>{current.products.map((product, index) => <ProductCard key={index} product={product} />)}</div>
       </> : <EmptyState text="No products match your search." />}
+
+      {activeTerms.length > 0 && (
+        <section className="border-t border-slate-200/75 pt-5 dark:border-neutral-800">
+          <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-neutral-500">
+            Terms &amp; Conditions
+          </p>
+          <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+            {activeTerms.map((term, idx) => (
+              <li key={idx}>{term}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>;
   }
 
   const totalProducts = categories.reduce((count, item) => count + item.products.length, 0);
+  const fullPdfButton = categories.length > 0 ? (
+    <button
+      type="button"
+      onClick={handleDownloadAllPdf}
+      disabled={downloadingPdf}
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+      aria-label="Download complete price list PDF"
+    >
+      {downloadingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
+      <span className="hidden sm:inline">{downloadingPdf ? "Saving..." : "Full PDF"}</span>
+      <span className="sm:hidden">{downloadingPdf ? "..." : "PDF"}</span>
+    </button>
+  ) : undefined;
 
-  return <div className="space-y-6">
+  return <div className="space-y-5">
     <TabHeader
       eyebrow=""
-      title="Categories"
+      title="Price list"
       deskEyebrow="Price list"
       deskTitle="Categories"
       onBack={onGoHome}
+      extra={fullPdfButton}
       search={search}
       setSearch={setSearch}
       placeholder="Search categories or products..."
     />
-    {!!categories.length && <p className="px-1 text-xs font-medium text-slate-500 dark:text-neutral-400">{categories.length} categor{categories.length === 1 ? "y" : "ies"} · {totalProducts} product{totalProducts === 1 ? "" : "s"}</p>}
-    {categories.length ? <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-4">{categories.map((item) => <CategoryCard key={item.name} name={item.name} category={item.category} productCount={item.products.length} onClick={() => setSelected(item.name)} />)}</div> : <EmptyState text="No categories found." />}
+    {!!categories.length && <p className="px-1 text-xs text-slate-400 dark:text-neutral-500">{categories.length} categor{categories.length === 1 ? "y" : "ies"} · {totalProducts} item{totalProducts === 1 ? "" : "s"}</p>}
+    {categories.length ? <div className="stagger pricelist-dir sm:grid sm:grid-cols-2 sm:gap-2.5 xl:grid-cols-3 xl:gap-3">{categories.map((item, idx) => <CategoryCard key={item.name} index={idx} name={item.name} category={item.category} products={item.products} onClick={() => setSelected(item.name)} />)}</div> : <EmptyState text="No categories found." />}
   </div>;
 };
 
@@ -1168,21 +1316,53 @@ const ViewSwitch = ({ value, onChange }: { value: "card" | "table"; onChange: (v
   </div>
 );
 
-const CategoryCard = ({ name, category, productCount, onClick }: { name: string; category: Category; productCount: number; onClick: () => void }) => <button onClick={onClick} className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
-  <div className="relative aspect-square w-full overflow-hidden bg-slate-100 md:aspect-[4/3] dark:bg-neutral-800">
-    {category.imageUrl ? <img src={category.imageUrl} alt="" className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 text-3xl font-bold text-slate-300 dark:from-neutral-800 dark:to-neutral-900">{name.charAt(0).toUpperCase()}</div>}
-  </div>
-  <div className="flex min-h-[88px] flex-col p-3 sm:min-h-[100px] sm:p-4">
-    <h3 className="line-clamp-2 min-h-[34px] break-words text-[12.5px] font-semibold leading-snug tracking-tight text-slate-900 sm:min-h-[38px] sm:text-sm dark:text-white">{name}</h3>
-    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-      <span className="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">{productCount} {productCount === 1 ? "item" : "items"}</span>
-      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition duration-200 group-hover:bg-slate-200 group-hover:text-slate-700 dark:bg-neutral-800"><ChevronRight className="h-3.5 w-3.5" /></span>
-    </div>
-  </div>
-</button>;
+const CategoryCard = ({
+  index,
+  name,
+  category,
+  products,
+  onClick,
+}: {
+  index: number;
+  name: string;
+  category: Category;
+  products: Product[];
+  onClick: () => void;
+}) => {
+  const updated = category.lastUpdated ? formatShortDate(category.lastUpdated) : null;
+  const count = products.length;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="pricelist-dir-item group flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors sm:py-3.5 sm:active:scale-[0.99]"
+    >
+      <span className="pricelist-dir-idx flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-semibold tabular-nums transition-colors">
+        {String(index + 1).padStart(2, "0")}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <h3 className="text-[14px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">
+          {name}
+        </h3>
+        <p className="mt-0.5 truncate text-[11px] tabular-nums text-slate-400 dark:text-neutral-500">
+          {count} {count === 1 ? "item" : "items"}{updated ? ` · Updated ${updated}` : ""}
+        </p>
+      </div>
+
+      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500 dark:text-neutral-600 dark:group-hover:text-neutral-300" />
+    </button>
+  );
+};
 
 const getVisibleProductFields = (product: Product) =>
-  Object.entries(product).filter(([key, value]) => !HIDDEN_FIELDS.includes(key) && value !== undefined && value !== null && value !== "");
+  Object.entries(product).filter(([key, value]) => {
+    if (HIDDEN_FIELDS.includes(key.toLowerCase().trim())) return false;
+    if (value === undefined || value === null || value === "") return false;
+    if (typeof value === "string" && value.trim() === "") return false;
+    return true;
+  });
 
 const getFieldGridClass = (count: number) => {
   if (count <= 1) return "grid-cols-1";
@@ -1197,53 +1377,85 @@ const ProductCard = ({ product }: { product: Product }) => {
   const name = String(product["product name"] || product.media || "Product");
   const gst = formatGst(product.gst);
   const fields = getVisibleProductFields(product);
-  const onlyPrice = fields.length === 1 && /price|rate|cost/i.test(fields[0]?.[0] || "");
+  const onlyPrice = fields.length === 1 && isCurrencyField(fields[0]?.[0] || "");
 
-  // mobile: stacked card with tinted chips. tablet/desktop: one row — name on the left, each field as a label-over-value column.
-  return <article className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-colors dark:border-neutral-800 dark:bg-neutral-900 md:flex md:items-center md:gap-6 md:px-5 md:py-3.5 md:hover:border-slate-300 dark:md:hover:border-neutral-700">
-    <div className="mb-2.5 flex min-w-0 items-center justify-between gap-3 md:mb-0 md:w-[26%] md:min-w-[150px] md:shrink-0 md:flex-col md:items-start md:justify-center md:gap-1.5">
-      <p className="truncate text-sm font-bold text-slate-900 dark:text-white md:line-clamp-2 md:whitespace-normal md:break-words md:text-[15px]">{name}</p>
-      {gst && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"><Percent className="mr-0.5 inline h-2.5 w-2.5" />GST {gst}</span>}
-    </div>
-    {onlyPrice ? <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-2.5 md:flex-1 md:justify-end md:gap-3 md:border-0 md:pt-0">
-      <span className="text-xs font-medium text-slate-400">{formatFieldName(fields[0][0])}</span>
-      <span className="text-sm font-bold text-slate-900 dark:text-white md:text-base">{formatFieldValue(fields[0][0], fields[0][1])}</span>
-    </div> : fields.length ? <div className={`grid w-full ${getFieldGridClass(fields.length)} gap-2 md:flex md:w-auto md:min-w-0 md:flex-1 md:gap-0 md:divide-x md:divide-slate-100 dark:md:divide-neutral-800`}>
-      {fields.map(([key, value]) => {
-        const Icon = getFieldIcon(key);
-        const isPrice = /price|rate|cost/i.test(key);
-        const text = formatFieldValue(key, value);
-        return <div key={key} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-center max-md:bg-slate-50 max-md:dark:bg-neutral-800 md:flex-1 md:items-start md:gap-1 md:rounded-none md:px-4 md:py-0.5 md:text-left">
-          <span className="flex min-w-0 max-w-full items-center gap-1 truncate text-[10px] font-medium text-slate-400 md:text-[11px]"><Icon className="h-3 w-3 shrink-0" />{formatFieldName(key)}</span>
-          <span title={text} className={`max-w-full truncate text-sm font-semibold text-slate-800 dark:text-neutral-100 md:text-[15px] ${isPrice ? "md:font-bold" : ""}`}>{text}</span>
-        </div>;
-      })}
-    </div> : <p className="text-sm text-slate-500 dark:text-neutral-400">No further details available.</p>}
-  </article>;
+  return (
+    <article className="rounded-xl border border-slate-200/75 bg-white px-4 py-3.5 transition-colors hover:border-slate-300 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 md:flex md:items-center md:gap-6 md:px-5">
+      <div className="flex min-w-0 items-baseline justify-between gap-3 md:w-[30%] md:min-w-[160px] md:shrink-0 md:flex-col md:justify-center md:gap-1">
+        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white md:line-clamp-2 md:whitespace-normal md:break-words">
+          {name}
+        </p>
+        {gst && (
+          <span className="shrink-0 text-[11px] font-medium text-slate-400 dark:text-neutral-500">
+            GST {gst}
+          </span>
+        )}
+      </div>
+
+      {onlyPrice ? (
+        <div className="mt-2.5 flex items-baseline justify-between gap-4 border-t border-slate-100 pt-2.5 dark:border-neutral-800 md:mt-0 md:flex-1 md:justify-end md:gap-3 md:border-0 md:pt-0">
+          <span className="text-[11px] uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+            {formatFieldName(fields[0][0])}
+          </span>
+          <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white md:text-base">
+            {formatFieldValue(fields[0][0], fields[0][1])}
+          </span>
+        </div>
+      ) : fields.length ? (
+        <div className={`mt-3 grid w-full ${getFieldGridClass(fields.length)} gap-x-4 gap-y-2.5 border-t border-slate-100 pt-3 dark:border-neutral-800 md:mt-0 md:flex md:w-auto md:min-w-0 md:flex-1 md:gap-6 md:border-0 md:pt-0`}>
+          {fields.map(([key, value]) => {
+            const isPrice = isCurrencyField(key);
+            const text = formatFieldValue(key, value);
+            return (
+              <div key={key} className="min-w-0 md:flex-1">
+                <span className="block truncate text-[10px] font-medium uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                  {formatFieldName(key)}
+                </span>
+                <span
+                  title={text}
+                  className={`mt-0.5 block truncate text-sm tabular-nums text-slate-800 dark:text-neutral-100 ${
+                    isPrice ? "font-semibold" : "font-medium"
+                  }`}
+                >
+                  {text}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-slate-400 dark:text-neutral-500 md:mt-0">No pricing details listed.</p>
+      )}
+    </article>
+  );
 };
 
 const ProductTable = ({ products }: { products: Product[] }) => {
   const columns = useMemo(() => {
     const seen = new Set<string>();
     const ordered: string[] = [];
-    products.forEach((product) => getVisibleProductFields(product).forEach(([key]) => {
-      if (!seen.has(key)) { seen.add(key); ordered.push(key); }
-    }));
-    // price-ish fields read best at the end of the row, right before the eye lands on the next product
-    const price = ordered.filter((key) => /price|rate|cost/i.test(key));
-    const rest = ordered.filter((key) => !/price|rate|cost/i.test(key));
+    products.forEach((product) =>
+      getVisibleProductFields(product).forEach(([key]) => {
+        if (!seen.has(key) && formatFieldValue(key, product[key]) !== "—") {
+          seen.add(key);
+          ordered.push(key);
+        }
+      })
+    );
+    const price = ordered.filter((key) => isCurrencyField(key));
+    const rest = ordered.filter((key) => !isCurrencyField(key));
     return [...rest, ...price];
   }, [products]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-neutral-800">
+    <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-neutral-800">
-              <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-neutral-800 dark:text-neutral-400">Product</th>
+            <tr className="border-b border-slate-200/80 dark:border-neutral-800">
+              <th scope="col" className="sticky left-0 z-10 bg-slate-50/90 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-neutral-800/80 dark:text-neutral-400">Product</th>
               {columns.map((key) => (
-                <th key={key} scope="col" className="whitespace-nowrap bg-slate-50 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-neutral-800 dark:text-neutral-400">{formatFieldName(key)}</th>
+                <th key={key} scope="col" className="whitespace-nowrap bg-slate-50/90 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-neutral-800/80 dark:text-neutral-400">{formatFieldName(key)}</th>
               ))}
             </tr>
           </thead>
@@ -1252,13 +1464,13 @@ const ProductTable = ({ products }: { products: Product[] }) => {
               const name = String(product["product name"] || product.media || "Product");
               const gst = formatGst(product.gst);
               return (
-                <tr key={index} className="group border-b border-slate-100 last:border-0 dark:border-neutral-800">
-                  <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-semibold text-slate-900 group-hover:bg-slate-50 dark:bg-neutral-900 dark:text-white dark:group-hover:bg-neutral-800/60">
-                    {name}
-                    {gst && <span className="ml-2 text-xs font-medium text-amber-600 dark:text-amber-400">GST {gst}</span>}
+                <tr key={index} className="group border-b border-slate-100 last:border-0 dark:border-neutral-800/80">
+                  <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-medium text-slate-900 group-hover:bg-slate-50/60 dark:bg-neutral-900 dark:text-white dark:group-hover:bg-neutral-800/40">
+                    <span>{name}</span>
+                    {gst && <span className="ml-2 text-[11px] font-normal text-slate-400 dark:text-neutral-500">GST {gst}</span>}
                   </th>
                   {columns.map((key) => (
-                    <td key={key} className="whitespace-nowrap px-4 py-3 text-slate-700 group-hover:bg-slate-50 dark:text-neutral-200 dark:group-hover:bg-neutral-800/60">{formatFieldValue(key, product[key])}</td>
+                    <td key={key} className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700 group-hover:bg-slate-50/60 dark:text-neutral-200 dark:group-hover:bg-neutral-800/40">{formatFieldValue(key, product[key])}</td>
                   ))}
                 </tr>
               );

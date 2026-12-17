@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Catalogue, Product } from './types/catalogue';
-import { getCatalogues, getProducts } from './services/rtdb';
+import { getCachedCatalogueSnapshot, getCatalogues, getAllProducts } from './services/rtdb';
 import { IndexPage } from './pages/IndexPage';
 import { CataloguePage } from './pages/CataloguePage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -9,41 +9,43 @@ import { ThemeProvider } from './context/ThemeContext';
 import Spinner from '../components/common/Spinner';
 
 export const App: React.FC = () => {
-  const [catalogues, setCatalogues] = useState<Catalogue[]>([]);
+  const initialSnap = useMemo(() => getCachedCatalogueSnapshot(), []);
+  const [catalogues, setCatalogues] = useState<Catalogue[]>(() => initialSnap?.catalogues || []);
   const [activeCatalogueSlug, setActiveCatalogueSlug] = useState<string>('home');
   const [activeProductCode, setActiveProductCode] = useState<string | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [allProducts, setAllProducts] = useState<Product[]>(() => initialSnap?.products || []);
+  const [loading, setLoading] = useState<boolean>(() => !initialSnap);
 
-  // Load initial data
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const cats = await getCatalogues();
-      setCatalogues(cats);
+  // Hydrate catalogues + products once (cached loads render immediately with zero network wait)
+  useEffect(() => {
+    if (initialSnap?.isFresh) {
+      return;
+    }
 
-      // Collect all products for global index search
-      const allProds: Product[] = [];
-      for (const cat of cats) {
-        const prods = await getProducts(cat.id);
-        allProds.push(...prods);
-      }
-      setAllProducts(allProds);
-
-      if (activeCatalogueSlug !== 'home') {
-        const currentCat = cats.find((c) => c.slug === activeCatalogueSlug);
-        if (currentCat) {
-          const prods = await getProducts(currentCat.id);
-          setProducts(prods);
+    let cancelled = false;
+    const syncData = async () => {
+      try {
+        const [cats, allProds] = await Promise.all([
+          getCatalogues(true),
+          getAllProducts(true),
+        ]);
+        if (cancelled) return;
+        setCatalogues(cats);
+        setAllProducts(allProds);
+      } catch (err) {
+        console.error('Error loading catalogues:', err);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
         }
       }
-    } catch (err) {
-      console.error('Error loading catalogues:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    void syncData();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSnap]);
 
   useEffect(() => {
     if (activeCatalogueSlug !== 'home') {
@@ -56,21 +58,18 @@ export const App: React.FC = () => {
     };
   }, [activeCatalogueSlug]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Derive active category's products synchronously from cached allProducts (no re-fetch on switch)
+  const currentCatalogue = useMemo(
+    () => catalogues.find((c) => c.slug === activeCatalogueSlug),
+    [catalogues, activeCatalogueSlug]
+  );
 
-  // Update category products when category changes
-  useEffect(() => {
-    if (activeCatalogueSlug === 'home') {
-      setProducts([]);
-      return;
-    }
-    const currentCat = catalogues.find((c) => c.slug === activeCatalogueSlug);
-    if (currentCat) {
-      getProducts(currentCat.id).then(setProducts);
-    }
-  }, [activeCatalogueSlug, catalogues]);
+  const products = useMemo(() => {
+    if (!currentCatalogue || activeCatalogueSlug === 'home') return [];
+    return allProducts
+      .filter((p) => p.catalogueId === currentCatalogue.id)
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  }, [allProducts, currentCatalogue, activeCatalogueSlug]);
 
   // URL hash sync (#/ or #/c/slug or #/c/slug/p/code)
   useEffect(() => {
@@ -144,7 +143,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeProductCode, activeCatalogueSlug]);
 
-  const currentCatalogue = catalogues.find((c) => c.slug === activeCatalogueSlug);
   const activeProduct = activeProductCode
     ? allProducts.find(
         (p) =>
@@ -158,9 +156,7 @@ export const App: React.FC = () => {
       <ThemeProvider>
         <ToastProvider>
         {loading ? (
-          <div className="min-h-screen flex items-center justify-center">
-            <Spinner fullScreen={false} text="Loading catalogue..." size="lg" />
-          </div>
+          <Spinner fullScreen text="Loading catalogue..." />
         ) : activeProductCode && activeProduct && currentCatalogue ? (
           /* Route 3: A4 Detail View strictly from inspire.html */
           <ProductDetailPage

@@ -3,9 +3,10 @@ import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
 import { formatB2BPrice } from '../utils/price';
 import { updateOgMetadata } from '../utils/seo';
-import { FileDown, Loader2, ArrowLeft, Printer } from 'lucide-react';
+import { FileDown, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
+import { useNavigate } from 'react-router-dom';
 
 interface FadeInDetailImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
@@ -75,6 +76,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState('');
   const toast = useToast();
+  const navigate = useNavigate();
+
+  const openImageViewer = (src: string, name: string) => {
+    const params = new URLSearchParams({ id: src, name });
+    navigate(`/view?${params.toString()}`, { state: { fromCatalogueDetail: true } });
+  };
 
   // Sheet 1 uses the product/catalogue hero image; series variants start cleanly from Sheet 2 onward
   const explicitHero =
@@ -203,22 +210,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         data-tip="Back to catalogue"
         aria-label="Back to catalogue"
       >
-        <ArrowLeft className="w-4 h-4 text-white" />
+        <ArrowLeft className="w-[18px] h-[18px] text-white" />
       </button>
 
-      {/* Floating Action Bar (Print + Download PDF) */}
+      {/* Floating Action Bar (Save PDF only) */}
       <div className="fab" role="group" aria-label="Detail sheet actions">
-        <button
-          type="button"
-          data-tip="Print / Save via Browser"
-          aria-label="Print specification sheets"
-          onClick={() => window.print()}
-        >
-          <Printer className="w-4 h-4" />
-        </button>
-
-        <span className="fab-sep" aria-hidden="true" />
-
         <button
           type="button"
           className="fab-download-btn"
@@ -228,12 +224,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           disabled={isSavingPdf}
         >
           {isSavingPdf ? (
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            <Loader2 className="w-[17px] h-[17px] animate-spin shrink-0" />
           ) : (
-            <FileDown className="w-4 h-4 shrink-0" />
+            <FileDown className="w-[17px] h-[17px] shrink-0" />
           )}
           <span className="fab-download-label">
-            {isSavingPdf ? (pdfProgress || 'Saving...') : 'Download PDF'}
+            {isSavingPdf ? (pdfProgress || 'Saving...') : 'Save PDF'}
           </span>
         </button>
       </div>
@@ -275,6 +271,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   loading="eager"
                   decoding="async"
                   alt={`${product.name} - ${firstItem.code}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View full-size image of ${product.name}`}
+                  className="cursor-zoom-in"
+                  onClick={() => openImageViewer(firstItem.image, `${product.name} - ${firstItem.code}`)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openImageViewer(firstItem.image, `${product.name} - ${firstItem.code}`);
+                    }
+                  }}
                 />
               </div>
             </div>
@@ -343,20 +350,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <span>{catalogue.title}</span>
               </div>
 
-              {/* 2x2 Grid Showcase (4 items per A4 page, no price) */}
+              {/* 2x2 Grid Showcase (4 items per A4 page, clean left-aligned title without technical specs) */}
               <div className="gallery-spread">
                 {group.map((item, cellIdx) => {
-                  const displaySpecs = Object.entries(item.specs || {}).filter(
-                    ([k]) => {
-                      const lower = k.toLowerCase();
-                      return (
-                        !lower.includes('series code') &&
-                        !lower.includes('serial slot') &&
-                        !lower.includes('price') &&
-                        !lower.includes('gst')
-                      );
-                    }
-                  );
+                  const variantPrice = formatB2BPrice(item.price, item.currency);
 
                   return (
                     <div key={cellIdx} className="gallery-card">
@@ -371,29 +368,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           loading="eager"
                           decoding="async"
                           alt={`${item.name} - ${item.code}`}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`View full-size image of ${item.name}`}
+                          className="cursor-zoom-in"
+                          onClick={() => openImageViewer(item.image, `${item.name} - ${item.code}`)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              openImageViewer(item.image, `${item.name} - ${item.code}`);
+                            }
+                          }}
                         />
                       </div>
 
                       <div className="gallery-card-info">
                         <h2>{item.name}</h2>
 
-                        {(displaySpecs.length > 0 || formatB2BPrice(item.price, item.currency)) && (
-                          <div className="gallery-card-specs">
-                            {displaySpecs.slice(0, 2).map(([k, v]) => (
-                              <div key={k} className="gallery-spec-row">
-                                <span className="k">{k}</span>
-                                <b>{v}</b>
-                              </div>
-                            ))}
-                            {(() => {
-                              const variantPrice = formatB2BPrice(item.price, item.currency);
-                              return variantPrice ? (
-                                <div className="gallery-card-b2b">
-                                  <span className="k">B2B Price</span>
-                                  <b>{variantPrice}</b>
-                                </div>
-                              ) : null;
-                            })()}
+                        {variantPrice && (
+                          <div className="gallery-card-b2b">
+                            <span className="k">B2B Price</span>
+                            <b>{variantPrice} / sq.ft</b>
                           </div>
                         )}
                       </div>

@@ -229,6 +229,15 @@ function ProductItemCard({
   // If product has valid image and didn't fail, show it. Otherwise skip cleanly.
   const hasValidImage = Boolean(item.productImage && item.productImage.trim() && !imageError);
 
+  useEffect(() => {
+    if (!showLightbox) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowLightbox(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showLightbox]);
+
   // Check if item is explicitly excluded from warranty
   const isNoWarranty = Boolean(
     item.hasWarranty === false ||
@@ -964,9 +973,7 @@ export default function Warranty() {
       {/* 0. FALSE BUFFERING / VERIFYING STATE                                      */}
       {/* ========================================================================= */}
       {isVerifying && (
-        <main className="min-h-screen flex flex-col items-center justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <Spinner fullScreen={false} text="Verifying Warranty Certificate..." size="lg" />
-        </main>
+        <Spinner fullScreen text="Verifying Warranty Certificate..." />
       )}
 
       {/* ========================================================================= */}

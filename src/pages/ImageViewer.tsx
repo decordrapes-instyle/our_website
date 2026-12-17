@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, BookOpen, ImageOff, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, BookOpen, ImageOff, Minus, Plus, RefreshCw, X } from "lucide-react";
 import Spinner from "../components/common/Spinner";
 
 const LOGO_CYCLE_MS = 650; // Fast single brand-logo draw stroke in Spinner.tsx before revealing image
@@ -208,7 +208,26 @@ const GHOST_END: CSSProperties = {
  */
 export default function ImageViewer() {
   const location = useLocation();
+  const navigate = useNavigate();
   const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const openedFromCatalogueDetail =
+    Boolean(location.state) &&
+    typeof location.state === "object" &&
+    "fromCatalogueDetail" in location.state &&
+    location.state.fromCatalogueDetail === true;
+  const hasRouterHistory =
+    typeof window !== "undefined" &&
+    ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+  const canClose = openedFromCatalogueDetail || hasRouterHistory;
+
+  const closeViewer = useCallback(() => {
+    if (!canClose) return;
+    if (hasRouterHistory) {
+      navigate(-1);
+    } else {
+      navigate("/catalogue");
+    }
+  }, [canClose, hasRouterHistory, navigate]);
 
   const pathFallbackId = useMemo(() => {
     const trimmed = location.pathname.replace(/^\/view\/?/, "").trim();
@@ -233,12 +252,47 @@ export default function ImageViewer() {
   const [quick, setQuick] = useState<boolean>(false); // true = it was fast/cached, so no loader was shown
   const [failed, setFailed] = useState<boolean>(false);
   const [revealDone, setRevealDone] = useState<boolean>(false);
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [hoveringOutsideImage, setHoveringOutsideImage] = useState(false);
+  const imageFrameRef = useRef<HTMLDivElement>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const gestureRef = useRef<{
+    zoom: number;
+    offset: { x: number; y: number };
+    point: { x: number; y: number };
+    distance: number;
+    center: { x: number; y: number };
+  } | null>(null);
+  const tapRef = useRef<{
+    pointerId: number;
+    downX: number;
+    downY: number;
+    moved: boolean;
+    multi: boolean;
+  } | null>(null);
 
   useEffect(() => {
     document.title = imageName
       ? `${imageName} | Decor Drapes Instyle`
       : "Image Viewer | Decor Drapes Instyle";
   }, [imageName]);
+
+  useEffect(() => {
+    setZoom(1);
+    setOffset({ x: 0, y: 0 });
+    pointersRef.current.clear();
+    gestureRef.current = null;
+  }, [imageId]);
+
+  useEffect(() => {
+    if (!canClose) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeViewer();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [canClose, closeViewer]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -364,8 +418,166 @@ export default function ImageViewer() {
   const isBlankViewer = !imageId;
   const progressValue = progressFraction(progress);
 
+  const clampOffset = (nextZoom: number, nextOffset: { x: number; y: number }) => {
+    const frame = imageFrameRef.current;
+    if (!frame) return nextOffset;
+    const bounds = frame.getBoundingClientRect();
+    const imageAspect = image ? image.width / image.height : 1;
+    const frameAspect = bounds.width / bounds.height;
+    const imageWidth = imageAspect > frameAspect ? bounds.width : bounds.height * imageAspect;
+    const imageHeight = imageAspect > frameAspect ? bounds.width / imageAspect : bounds.height;
+    const maxX = (imageWidth * (nextZoom - 1)) / 2;
+    const maxY = (imageHeight * (nextZoom - 1)) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nextOffset.x)),
+      y: Math.max(-maxY, Math.min(maxY, nextOffset.y)),
+    };
+  };
+
+  const zoomAt = (point: { x: number; y: number }, factor: number) => {
+    const nextZoom = Math.max(1, Math.min(5, zoom * factor));
+    const ratio = nextZoom / zoom;
+    const nextOffset = nextZoom === 1
+      ? { x: 0, y: 0 }
+      : {
+          x: point.x - (point.x - offset.x) * ratio,
+          y: point.y - (point.y - offset.y) * ratio,
+        };
+    setZoom(nextZoom);
+    setOffset(clampOffset(nextZoom, nextOffset));
+  };
+
+  const localPoint = (clientX: number, clientY: number, frame: HTMLElement) => {
+    const bounds = frame.getBoundingClientRect();
+    return {
+      x: clientX - bounds.left - bounds.width / 2,
+      y: clientY - bounds.top - bounds.height / 2,
+    };
+  };
+
+  const isPointInsideRenderedImage = (clientX: number, clientY: number): boolean => {
+    const frame = imageFrameRef.current;
+    if (!frame || !image) return true;
+    const bounds = frame.getBoundingClientRect();
+    const imageAspect = image.width / image.height;
+    const frameAspect = bounds.width / bounds.height;
+    const baseW = imageAspect > frameAspect ? bounds.width : bounds.height * imageAspect;
+    const baseH = imageAspect > frameAspect ? bounds.width / imageAspect : bounds.height;
+    const halfW = (baseW * zoom) / 2;
+    const halfH = (baseH * zoom) / 2;
+    const centerX = bounds.left + bounds.width / 2 + offset.x;
+    const centerY = bounds.top + bounds.height / 2 + offset.y;
+    return Math.abs(clientX - centerX) <= halfW && Math.abs(clientY - centerY) <= halfH;
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = localPoint(event.clientX, event.clientY, event.currentTarget);
+    pointersRef.current.set(event.pointerId, point);
+    if (pointersRef.current.size === 1) {
+      tapRef.current = {
+        pointerId: event.pointerId,
+        downX: event.clientX,
+        downY: event.clientY,
+        moved: false,
+        multi: false,
+      };
+    } else if (tapRef.current) {
+      tapRef.current.multi = true;
+    }
+
+    if (pointersRef.current.size === 2) {
+      const [first, second] = Array.from(pointersRef.current.values());
+      const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      gestureRef.current = {
+        zoom,
+        offset,
+        point,
+        distance: Math.hypot(second.x - first.x, second.y - first.y),
+        center,
+      };
+    } else {
+      gestureRef.current = { zoom, offset, point, distance: 0, center: point };
+    }
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && !pointersRef.current.has(event.pointerId)) {
+      const outside = !isPointInsideRenderedImage(event.clientX, event.clientY);
+      if (outside !== hoveringOutsideImage) {
+        setHoveringOutsideImage(outside);
+      }
+    }
+    if (!pointersRef.current.has(event.pointerId)) return;
+    if (
+      tapRef.current &&
+      tapRef.current.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - tapRef.current.downX, event.clientY - tapRef.current.downY) > 6
+    ) {
+      tapRef.current.moved = true;
+    }
+    const point = localPoint(event.clientX, event.clientY, event.currentTarget);
+    pointersRef.current.set(event.pointerId, point);
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+
+    if (pointersRef.current.size >= 2 && gesture.distance > 0) {
+      const [first, second] = Array.from(pointersRef.current.values());
+      const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      const nextZoom = Math.max(1, Math.min(5, gesture.zoom * (distance / gesture.distance)));
+      const ratio = nextZoom / gesture.zoom;
+      const nextOffset = nextZoom === 1
+        ? { x: 0, y: 0 }
+        : {
+            x: center.x - (gesture.center.x - gesture.offset.x) * ratio,
+            y: center.y - (gesture.center.y - gesture.offset.y) * ratio,
+          };
+      setZoom(nextZoom);
+      setOffset(clampOffset(nextZoom, nextOffset));
+    } else if (pointersRef.current.size === 1 && gesture.zoom > 1) {
+      setOffset(clampOffset(gesture.zoom, {
+        x: gesture.offset.x + point.x - gesture.point.x,
+        y: gesture.offset.y + point.y - gesture.point.y,
+      }));
+    }
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(event.pointerId);
+    const tap = tapRef.current;
+    if (pointersRef.current.size === 1) {
+      const [point] = Array.from(pointersRef.current.values());
+      gestureRef.current = { zoom, offset, point, distance: 0, center: point };
+    } else {
+      gestureRef.current = null;
+      tapRef.current = null;
+    }
+
+    if (
+      event.type === "pointerup" &&
+      canClose &&
+      tap &&
+      tap.pointerId === event.pointerId &&
+      !tap.moved &&
+      !tap.multi &&
+      (event.pointerType !== "mouse" || event.button === 0) &&
+      !isPointInsideRenderedImage(event.clientX, event.clientY)
+    ) {
+      closeViewer();
+    }
+  };
+
   return (
-    <div className="iv-root fixed inset-0 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white flex items-center justify-center overflow-hidden select-none p-4 sm:p-6">
+    <div
+      className="iv-root fixed inset-0 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white flex items-center justify-center overflow-hidden select-none p-0"
+      onClick={(event) => {
+        if (canClose && event.target === event.currentTarget) {
+          closeViewer();
+        }
+      }}
+    >
       <style>{`
         /* Fast single brand logo stroke, holding cleanly at 100% without erasing out */
         @keyframes iv-logo-draw {
@@ -446,9 +658,25 @@ export default function ImageViewer() {
 
       {!loading && image && !failed && (
         <div
+          ref={imageFrameRef}
           key={`${image.src}-${attempt}`}
-          className="relative overflow-hidden"
-          style={frameStyle(image)}
+          className="absolute inset-0 h-full w-full overflow-hidden"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={(event) => {
+            event.preventDefault();
+            zoomAt(
+              localPoint(event.clientX, event.clientY, event.currentTarget),
+              Math.exp(-event.deltaY * 0.001)
+            );
+          }}
+          aria-label="Image viewer. Pinch or use the mouse wheel to zoom, drag to pan, click outside or press Escape to close."
+          style={{
+            touchAction: "none",
+            cursor: hoveringOutsideImage && canClose ? "pointer" : zoom > 1 ? "grab" : "zoom-in",
+          }}
         >
           {/* The preview stays underneath until the sharp image has fully resolved over it */}
           {!quick && preview && !revealDone && (
@@ -469,8 +697,59 @@ export default function ImageViewer() {
             className={`absolute inset-0 block h-full w-full object-contain ${
               revealDone ? "" : "iv-resolve"
             }`}
+            draggable={false}
+            style={{
+              transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom})`,
+              transformOrigin: "center",
+              pointerEvents: "none",
+            }}
           />
         </div>
+      )}
+
+      {!loading && image && !failed && (
+        <div className="absolute right-4 top-4 z-20 flex items-center gap-1 rounded-full bg-black/70 p-1 text-white shadow-lg">
+          <button
+            type="button"
+            onClick={() => zoomAt({ x: 0, y: 0 }, 1 / 1.5)}
+            aria-label="Zoom out"
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/20 disabled:opacity-40"
+            disabled={zoom <= 1}
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(1);
+              setOffset({ x: 0, y: 0 });
+            }}
+            aria-label={`Reset zoom, currently ${Math.round(zoom * 100)} percent`}
+            className="flex h-9 min-w-12 items-center justify-center rounded-full px-1 text-xs tabular-nums hover:bg-white/20"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomAt({ x: 0, y: 0 }, 1.5)}
+            aria-label="Zoom in"
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/20 disabled:opacity-40"
+            disabled={zoom >= 5}
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {canClose && (
+        <button
+          type="button"
+          onClick={closeViewer}
+          aria-label="Close image and return to catalogue detail"
+          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-colors hover:bg-black/90"
+        >
+          <X className="h-5 w-5" />
+        </button>
       )}
 
       {!loading && (failed || !image) && (

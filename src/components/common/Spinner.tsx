@@ -13,28 +13,17 @@ const BRAND_LOGO_URL =
 export const BrandLoader: React.FC<SpinnerProps> = ({
   fullScreen = true,
   text = "Loading...",
-  size = "md",
   className = "",
 }) => {
-  const logoDimensions =
-    size === "sm"
-      ? "w-8 h-8"
-      : size === "lg"
-      ? "w-16 h-16"
-      : "w-12 h-12";
-
-  const textSize =
-    size === "sm"
-      ? "text-xs"
-      : size === "lg"
-      ? "text-base"
-      : "text-sm";
+  // Single consistent logo footprint and text size across every loading screen
+  const logoDimensions = "w-12 h-12";
+  const textSize = "text-sm";
 
   const content = (
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center gap-3 ${className}`}
+      className={`w-full flex flex-col items-center justify-center text-center gap-3 ${className}`}
     >
       <style>{`
         @keyframes dd-logo-draw {
@@ -99,7 +88,7 @@ export const BrandLoader: React.FC<SpinnerProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/95 dark:bg-neutral-950/95 transition-colors">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-white/95 dark:bg-neutral-950/95 px-4 transition-colors">
       {content}
     </div>
   );
