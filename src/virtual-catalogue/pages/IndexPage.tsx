@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Catalogue, Product } from '../types/catalogue';
 import { updateOgMetadata } from '../utils/seo';
+import { buildCataloguePath, buildDynamicOgImageUrl } from '../utils/routing';
 import { getOptimizedImageUrl } from '../utils/image';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
@@ -30,10 +31,12 @@ export const IndexPage: React.FC<IndexPageProps> = ({
 
   useEffect(() => {
     setMounted(true);
+    const origin = window.location.origin;
     updateOgMetadata({
-      title: `${brandName} | Product Catalogue`,
+      title: `Product Catalogue | ${brandName}`,
       description: 'Precision architectural catalogue. Browse series and collections in printable A4 format.',
-      image: catalogues[0]?.coverImage || '/logo.svg',
+      image: buildDynamicOgImageUrl(),
+      url: `${origin}${buildCataloguePath()}`,
     });
   }, [brandName, catalogues]);
 

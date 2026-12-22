@@ -3,7 +3,8 @@ import { Product, Catalogue } from '../types/catalogue';
 import { getOptimizedImageUrl } from '../utils/image';
 import { formatB2BPrice } from '../utils/price';
 import { updateOgMetadata } from '../utils/seo';
-import { FileDown, Loader2, ArrowLeft } from 'lucide-react';
+import { buildCataloguePath, buildDynamicOgImageUrl } from '../utils/routing';
+import { FileDown, Share2, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
 import { useNavigate } from 'react-router-dom';
@@ -152,12 +153,40 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const totalSheets = 1 + galleryGroups.length;
 
   useEffect(() => {
+    const shareUrl = `${window.location.origin}${buildCataloguePath(catalogue.slug, product.primaryCode)}`;
     updateOgMetadata({
-      title: `${product.name} (${product.primaryCode}) | ${catalogue.brand}`,
+      title: `${product.name} (${product.primaryCode}) — ${catalogue.title} | ${catalogue.brand || 'Decor Drapes Instyle'}`,
       description: product.summary || `${product.name} specifications & swatch gallery.`,
-      image: firstItem.image,
+      image: buildDynamicOgImageUrl(catalogue.slug, product.primaryCode),
+      url: shareUrl,
     });
-  }, [product, firstItem.image, catalogue]);
+  }, [product, catalogue]);
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}${buildCataloguePath(catalogue.slug, product.primaryCode)}`;
+    const shareTitle = `${product.name} (${product.primaryCode}) | ${catalogue.title}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: product.summary || shareTitle,
+          url: shareUrl,
+        });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Series link copied!');
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          toast.success('Series link copied!');
+        } catch {
+          toast.error('Could not copy link');
+        }
+      }
+    }
+  };
 
   // Clean technical specification rows for Sheet 1 (zero price/GST rows)
   const rows: [string, string][] = Object.entries(product.specs || {}).filter(
@@ -213,8 +242,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         <ArrowLeft className="w-[18px] h-[18px] text-white" />
       </button>
 
-      {/* Floating Action Bar (Save PDF only) */}
+      {/* Floating Action Bar (Share + Save PDF) */}
       <div className="fab" role="group" aria-label="Detail sheet actions">
+        <button
+          type="button"
+          data-tip="Share series link"
+          aria-label="Share series link"
+          onClick={handleShare}
+        >
+          <Share2 className="w-4 h-4" />
+        </button>
+
         <button
           type="button"
           className="fab-download-btn"

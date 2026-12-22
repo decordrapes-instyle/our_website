@@ -1,3 +1,28 @@
+[functions]
+  node_bundler = "esbuild"
+  included_files = [
+    "node_modules/@resvg/resvg-wasm/index_bg.wasm",
+    "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff",
+    "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff",
+    "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff",
+    "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff",
+    "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff",
+    "public/assets/image/logo-minified.png"
+  ]
+
+[[edge_functions]]
+  path = "/catalogue"
+  function = "catalogue-og"
+
+[[edge_functions]]
+  path = "/catalogue/*"
+  function = "catalogue-og"
+
+[[redirects]]
+  from = "/og/catalogue"
+  to = "/.netlify/functions/catalogue-og-image"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

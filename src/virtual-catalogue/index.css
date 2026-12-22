@@ -252,6 +252,10 @@ svg.i {
     padding: 4px;
     max-width: calc(100vw - 74px);
   }
+  .fab button {
+    width: 38px;
+    height: 38px;
+  }
   .fab-download-btn {
     height: 38px !important;
     padding: 0 16px !important;

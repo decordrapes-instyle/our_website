@@ -26,6 +26,9 @@ export default function TitleUpdater() {
   const location = useLocation();
 
   useEffect(() => {
+    if (location.pathname.startsWith("/catalogue")) {
+      return;
+    }
     const newTitle =
       routeTitles[location.pathname] || "Decor Drapes Instyle | Curtains in Bangalore";
     document.title = newTitle;

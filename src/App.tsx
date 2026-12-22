@@ -69,28 +69,11 @@ function App() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location.pathname, location.hash]);
 
-  // Track whether an active A4 catalogue group or detail sheet view is opened
-  const [catalogueGroupOpen, setCatalogueGroupOpen] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const hash = window.location.hash;
-    return hash.startsWith("#/c/");
-  });
-
-  useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash;
-      setCatalogueGroupOpen(hash.startsWith("#/c/"));
-    };
-    window.addEventListener("hashchange", handleHash);
-    window.addEventListener("popstate", handleHash);
-    return () => {
-      window.removeEventListener("hashchange", handleHash);
-      window.removeEventListener("popstate", handleHash);
-    };
-  }, []);
-
-  // When on Catalogue Homepage (/catalogue without group hash), header and footer are visible!
-  const isCatalogueGroup = location.pathname.startsWith("/catalogue") && catalogueGroupOpen;
+  // When on Catalogue Homepage (/catalogue without slug/hash), header and footer are visible!
+  const trimmedPathname = location.pathname.replace(/\/+$/, "");
+  const isCatalogueGroup =
+    trimmedPathname.startsWith("/catalogue/") ||
+    (trimmedPathname === "/catalogue" && location.hash.startsWith("#/c/"));
 
   const hideHeaderFooter =
     location.pathname.startsWith("/view") ||

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Catalogue, Product } from '../types/catalogue';
 import { A4Sheet } from '../components/catalogue/A4Sheet';
 import { updateOgMetadata } from '../utils/seo';
+import { buildCataloguePath, buildDynamicOgImageUrl } from '../utils/routing';
 import { useToast } from '../context/ToastContext';
 import {
   ArrowLeft,
@@ -10,6 +11,7 @@ import {
   ZoomIn,
   ZoomOut,
   FileDown,
+  Share2,
   Loader2,
 } from 'lucide-react';
 
@@ -34,13 +36,40 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
   const toast = useToast();
 
   useEffect(() => {
-    const firstImg = products[0]?.images[0] || catalogue.coverImage;
+    const shareUrl = `${window.location.origin}${buildCataloguePath(catalogue.slug)}`;
     updateOgMetadata({
-      title: `${catalogue.title} | ${catalogue.brand}`,
-      description: catalogue.subtitle,
-      image: firstImg,
+      title: `${catalogue.title} | ${catalogue.brand || 'Decor Drapes Instyle'}`,
+      description: catalogue.subtitle || `Explore ${products.length} architectural series in ${catalogue.title}.`,
+      image: buildDynamicOgImageUrl(catalogue.slug),
+      url: shareUrl,
     });
   }, [catalogue, products]);
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}${buildCataloguePath(catalogue.slug)}`;
+    const shareTitle = `${catalogue.title} | ${catalogue.brand || 'Decor Drapes Instyle'}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: catalogue.subtitle || shareTitle,
+          url: shareUrl,
+        });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Catalogue link copied!');
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          toast.success('Catalogue link copied!');
+        } catch {
+          toast.error('Could not copy link');
+        }
+      }
+    }
+  };
 
   // Clean up body[data-fit] on unmount and reset fit/zoom on mobile viewports
   useEffect(() => {
@@ -214,6 +243,16 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         </button>
 
         <span className="fab-sep fab-view-control" aria-hidden="true" />
+
+        {/* Share dynamic link */}
+        <button
+          type="button"
+          data-tip="Share catalogue link"
+          aria-label="Share catalogue link"
+          onClick={handleShare}
+        >
+          <Share2 className="w-4 h-4" />
+        </button>
 
         {/* Save PDF */}
         <button

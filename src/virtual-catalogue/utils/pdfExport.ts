@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { Catalogue, Product } from '../types/catalogue';
 import { getOptimizedImageUrl } from './image';
 import { formatB2BPrice } from './price';
+import { buildCataloguePath } from './routing';
 
 const A4_W = 794;
 const A4_H = 1123;
@@ -140,7 +141,7 @@ function buildSeriesDetailUrl(catalogueSlug: string, productCode: string): strin
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://www.decordrapesinstyle.com';
-  return `${origin}/catalogue#/c/${encodeURIComponent(catalogueSlug)}/p/${encodeURIComponent(productCode)}`;
+  return `${origin}${buildCataloguePath(catalogueSlug, productCode)}`;
 }
 
 function measureHeadingPriceWidth(

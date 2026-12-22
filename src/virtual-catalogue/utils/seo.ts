@@ -1,6 +1,6 @@
 /**
  * Dynamic OpenGraph (OG) and Social Meta Tags Manager
- * Updates page title, OG image, description, and Twitter card on every page change.
+ * Updates page title, OG image, description, canonical URL, and Twitter card on every route transition.
  */
 
 interface SeoMetadata {
@@ -21,6 +21,16 @@ function setOrCreateMetaTag(property: string, content: string, isName = false) {
   el.setAttribute('content', content);
 }
 
+function setCanonicalLink(url: string) {
+  let link = document.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', url);
+}
+
 export function updateOgMetadata({ title, description, image, url }: SeoMetadata): void {
   document.title = title;
 
@@ -30,22 +40,28 @@ export function updateOgMetadata({ title, description, image, url }: SeoMetadata
     setOrCreateMetaTag('twitter:description', description, true);
   }
 
+  setOrCreateMetaTag('title', title, true);
   setOrCreateMetaTag('og:title', title);
   setOrCreateMetaTag('twitter:title', title, true);
   setOrCreateMetaTag('og:type', 'website');
   setOrCreateMetaTag('twitter:card', 'summary_large_image', true);
 
   if (image) {
-    // If relative path, resolve to absolute URL for external social preview bots
-    const absoluteImageUrl = image.startsWith('http') || image.startsWith('data:')
-      ? image
-      : `${window.location.origin}${image.startsWith('/') ? '' : '/'}${image}`;
+    const absoluteImageUrl =
+      image.startsWith('http') || image.startsWith('data:')
+        ? image
+        : `${window.location.origin}${image.startsWith('/') ? '' : '/'}${image}`;
 
     setOrCreateMetaTag('og:image', absoluteImageUrl);
+    setOrCreateMetaTag('og:image:secure_url', absoluteImageUrl);
+    setOrCreateMetaTag('og:image:type', 'image/png');
+    setOrCreateMetaTag('og:image:width', '1200');
+    setOrCreateMetaTag('og:image:height', '630');
     setOrCreateMetaTag('twitter:image', absoluteImageUrl, true);
   }
 
   const currentUrl = url || window.location.href;
   setOrCreateMetaTag('og:url', currentUrl);
+  setOrCreateMetaTag('twitter:url', currentUrl, true);
+  setCanonicalLink(currentUrl);
 }
-
