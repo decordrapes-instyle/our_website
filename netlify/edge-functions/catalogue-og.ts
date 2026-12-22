@@ -29,6 +29,47 @@ interface CatalogueItem {
   active?: boolean;
 }
 
+const STATIC_ROUTE_META: Record<string, { title: string; description: string }> = {
+  '/products': {
+    title: 'Monsoon Blinds, Zebra Blinds, Curtains & Mosquito Mesh | Decor Drapes Instyle',
+    description:
+      'Explore custom monsoon blinds for balconies, zip screens, zebra blinds, roller blinds, PVC strip curtains, wooden blinds, pleated mosquito mesh, and motorised tracks in Bangalore.',
+  },
+  '/about': {
+    title: 'About Decor Drapes Instyle & Bangalore Curtains | Mission Road, Bengaluru',
+    description:
+      'Learn about Decor Drapes Instyle in Bengaluru — crafting custom curtains, monsoon blinds, zebra shades, mosquito mesh, and motorised window automation since day one.',
+  },
+  '/contact': {
+    title: 'Contact & Showroom Map | Mission Road, Bangalore | Decor Drapes Instyle',
+    description:
+      'Visit our Mission Road showroom in Bengaluru or book a free home measurement visit for curtains, monsoon blinds, zip screens, and window blinds.',
+  },
+  '/our-work': {
+    title: 'Completed Curtain & Blind Installations in Bangalore | Decor Drapes Instyle',
+    description:
+      'Browse real residential and commercial installations across Bengaluru — balcony monsoon blinds, zebra blinds, sheer curtains, and motorised tracks.',
+  },
+  '/estimate': {
+    title: 'Free Measurement & Cost Estimate Guide | Decor Drapes Instyle Bangalore',
+    description:
+      'See how transparent window measurements, fabric selection, and custom blind pricing work with Decor Drapes Instyle in Bengaluru.',
+  },
+  '/warranty': {
+    title: 'Warranty Verification | Decor Drapes Instyle',
+    description:
+      'Verify official product and motor warranty coverage for your Decor Drapes Instyle blinds, curtains, and hardware installations.',
+  },
+  '/terms': {
+    title: 'Terms & Conditions | Decor Drapes Instyle',
+    description: 'Terms and conditions for custom orders, measurement visits, and warranty coverage at Decor Drapes Instyle.',
+  },
+  '/privacy': {
+    title: 'Privacy Policy | Decor Drapes Instyle',
+    description: 'Privacy policy explaining how Decor Drapes Instyle handles customer inquiries and portal data.',
+  },
+};
+
 function escapeHtmlAttr(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -46,7 +87,6 @@ function parseCataloguePath(pathname: string, searchParams: URLSearchParams): {
   const querySlug = searchParams.get('slug') || undefined;
   const queryCode = searchParams.get('code') || undefined;
 
-  // Legacy path: /catalogue/c/<slug>/p/<code>
   const legacyDetail = cleanPath.match(/^\/catalogue\/c\/([^/]+)\/p\/(.+)$/i);
   if (legacyDetail) {
     return {
@@ -55,7 +95,6 @@ function parseCataloguePath(pathname: string, searchParams: URLSearchParams): {
     };
   }
 
-  // Legacy path: /catalogue/c/<slug>
   const legacyCat = cleanPath.match(/^\/catalogue\/c\/([^/]+)$/i);
   if (legacyCat) {
     return {
@@ -64,7 +103,6 @@ function parseCataloguePath(pathname: string, searchParams: URLSearchParams): {
     };
   }
 
-  // Modern clean path: /catalogue/<slug>/<code>
   const modernDetail = cleanPath.match(/^\/catalogue\/([^/]+)\/(.+)$/i);
   if (modernDetail) {
     return {
@@ -73,7 +111,6 @@ function parseCataloguePath(pathname: string, searchParams: URLSearchParams): {
     };
   }
 
-  // Modern clean path: /catalogue/<slug>
   const modernCat = cleanPath.match(/^\/catalogue\/([^/]+)$/i);
   if (modernCat) {
     return {
@@ -161,7 +198,17 @@ export default async function handler(
   }
 
   const url = new URL(request.url);
-  if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
+  const cleanPath = url.pathname.replace(/\/+$/, '') || '/';
+
+  // Skip static assets, Netlify internals, and OG image generator endpoints
+  if (
+    /\.[a-z0-9]{2,5}$/i.test(url.pathname) ||
+    cleanPath.startsWith('/assets/') ||
+    cleanPath.startsWith('/images/') ||
+    cleanPath.startsWith('/logos/') ||
+    cleanPath.startsWith('/og/') ||
+    cleanPath.startsWith('/.netlify/')
+  ) {
     return context.next();
   }
 
@@ -171,6 +218,44 @@ export default async function handler(
     return response;
   }
 
+  // Homepage already uses exact canonical & metadata from index.html
+  if (cleanPath === '/') {
+    return response;
+  }
+
+  const origin = url.origin.startsWith('http://localhost')
+    ? url.origin
+    : 'https://www.decordrapesinstyle.com';
+
+  // 1. Standard static SPA routes (/products, /about, /contact, /our-work, /estimate, etc.)
+  if (!cleanPath.startsWith('/catalogue')) {
+    const routeMeta = STATIC_ROUTE_META[cleanPath.toLowerCase()];
+    if (!routeMeta) {
+      return response;
+    }
+
+    const canonicalUrl = `${origin}${cleanPath.toLowerCase()}`;
+    let html = await response.text();
+    html = replaceTitleTag(html, routeMeta.title);
+    html = replaceCanonicalTag(html, canonicalUrl);
+    html = upsertMetaTag(html, 'name', 'title', routeMeta.title);
+    html = upsertMetaTag(html, 'name', 'description', routeMeta.description);
+    html = upsertMetaTag(html, 'property', 'og:url', canonicalUrl);
+    html = upsertMetaTag(html, 'property', 'og:title', routeMeta.title);
+    html = upsertMetaTag(html, 'property', 'og:description', routeMeta.description);
+    html = upsertMetaTag(html, 'name', 'twitter:url', canonicalUrl);
+    html = upsertMetaTag(html, 'name', 'twitter:title', routeMeta.title);
+    html = upsertMetaTag(html, 'name', 'twitter:description', routeMeta.description);
+
+    const headers = new Headers(response.headers);
+    headers.delete('content-length');
+    return new Response(html, {
+      status: response.status,
+      headers,
+    });
+  }
+
+  // 2. Dynamic Virtual Catalogue routes (/catalogue, /catalogue/:slug, /catalogue/:slug/:code)
   const { slug, code } = parseCataloguePath(url.pathname, url.searchParams);
 
   const [catsPrimary, prodsPrimary] = await Promise.all([
@@ -227,10 +312,6 @@ export default async function handler(
       return false;
     });
   }
-
-  const origin = url.origin.startsWith('http://localhost')
-    ? url.origin
-    : 'https://www.decordrapesinstyle.com';
 
   const ogParams = new URLSearchParams();
   if (matchedCatalogue?.slug || slug) {

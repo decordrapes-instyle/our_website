@@ -11,17 +11,23 @@
   ]
 
 [[edge_functions]]
-  path = "/catalogue"
-  function = "catalogue-og"
-
-[[edge_functions]]
-  path = "/catalogue/*"
+  path = "/*"
   function = "catalogue-og"
 
 [[redirects]]
   from = "/og/catalogue"
   to = "/.netlify/functions/catalogue-og-image"
   status = 200
+
+[[redirects]]
+  from = "/en"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/en/*"
+  to = "/"
+  status = 301
 
 [[redirects]]
   from = "/*"

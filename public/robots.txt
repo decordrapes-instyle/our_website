@@ -6,4 +6,4 @@ Disallow: /author/
 Disallow: /?s=
 Disallow: /feed/
 
-Sitemap: https://decordrapesinstyle.com/sitemap.xml
+Sitemap: https://www.decordrapesinstyle.com/sitemap.xml

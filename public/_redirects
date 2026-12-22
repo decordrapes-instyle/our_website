@@ -1,4 +1,6 @@
 /og/catalogue  /.netlify/functions/catalogue-og-image  200
+/en           /   301
+/en/*         /   301
 /*    /index.html   200
 
 /gallery      /   301
