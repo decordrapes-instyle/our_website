@@ -12,14 +12,19 @@ const OUTER_PAD = 24;
 const CARD_W = IMAGE_W - OUTER_PAD * 2; // 1152
 const CARD_H = IMAGE_H - OUTER_PAD * 2; // 582
 const CARD_PAD_X = 38;
-const CARD_PAD_Y = 32;
+const CARD_PAD_Y = 28;
 const INNER_W = CARD_W - CARD_PAD_X * 2; // 1076
-const HEADER_H = 46;
-const STAGE_TOP_GAP = 22;
-const STAGE_H = CARD_H - CARD_PAD_Y * 2 - HEADER_H - STAGE_TOP_GAP; // 450
-const STAGE_COL_GAP = 34;
-const RIGHT_W = 450;
-const LEFT_W = INNER_W - RIGHT_W - STAGE_COL_GAP; // 592
+const HEADER_H = 44;
+const STAGE_TOP_GAP = 18;
+const STAGE_H = CARD_H - CARD_PAD_Y * 2 - HEADER_H - STAGE_TOP_GAP; // 464 (348x464 is exact 3:4)
+const STAGE_COL_GAP = 36;
+const HERO_3X4_W = 348; // 348 / 464 = 3 / 4 exact
+const SWATCH_COL_GAP = 14;
+const SWATCH_3X4_W = 78; // 78 / 104 = 3 / 4 exact
+const SWATCH_3X4_H = 104; // 4*104 + 3*16 = 464 exact
+const SWATCH_ROW_GAP = 16;
+const RIGHT_W = HERO_3X4_W + SWATCH_COL_GAP + SWATCH_3X4_W; // 440
+const LEFT_W = INNER_W - RIGHT_W - STAGE_COL_GAP; // 600
 
 interface VariantItem {
   code?: string;
@@ -376,25 +381,27 @@ function buildOgTree(input: CardBuildInput): SatoriNode {
   const titleFontSize = titleLen > 28 ? 38 : titleLen > 18 ? 44 : 52;
 
   const rightShowcase = (): SatoriNode => {
-    // 1. Index / Multi-tile Mosaic (up to 4 tiles in 2x2)
+    // 1. Index / Multi-tile Mosaic (strict 3:4 tiles: 168x224 in 2x2 centered inside studio showcase)
     if (!input.heroDataUri && input.mosaicTiles.length > 0) {
       const tiles = input.mosaicTiles.slice(0, 4);
       const topRow = tiles.slice(0, 2);
       const bottomRow = tiles.slice(2, 4);
-      const rowH = bottomRow.length > 0 ? Math.floor((STAGE_H - 12) / 2) : STAGE_H;
+      const tileH = 224; // 2*224 + 16 = 464
+      const tileW = 168; // 168 / 224 = 3 / 4 exact
+      const gridGap = 16;
 
       const renderTile = (tile: { image: string; label: string }) =>
         node(
           'div',
           {
-            flex: 1,
-            height: rowH,
+            width: tileW,
+            height: tileH,
             display: 'flex',
             position: 'relative',
-            borderRadius: 16,
+            borderRadius: 14,
             overflow: 'hidden',
             border: '1px solid #E4E4DE',
-            backgroundColor: '#F3F2EE',
+            backgroundColor: '#FFFFFF',
             boxSizing: 'border-box',
           },
           [
@@ -410,17 +417,17 @@ function buildOgTree(input: CardBuildInput): SatoriNode {
                     'div',
                     {
                       position: 'absolute',
-                      left: 10,
-                      bottom: 10,
+                      left: 8,
+                      bottom: 8,
                       display: 'flex',
-                      backgroundColor: 'rgba(17, 17, 17, 0.82)',
+                      backgroundColor: 'rgba(17, 17, 17, 0.84)',
                       color: '#FFFFFF',
-                      fontSize: 12,
+                      fontSize: 10.5,
                       fontWeight: 600,
-                      padding: '4px 10px',
-                      borderRadius: 8,
+                      padding: '4px 9px',
+                      borderRadius: 7,
                     },
-                    truncateText(tile.label, 20)
+                    truncateText(tile.label, 24)
                   ),
                 ]
               : []),
@@ -433,26 +440,146 @@ function buildOgTree(input: CardBuildInput): SatoriNode {
           width: RIGHT_W,
           height: STAGE_H,
           display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
+          alignItems: 'center',
+          justifyContent: 'flex-end',
           flexShrink: 0,
         },
         [
-          node('div', { display: 'flex', height: rowH, gap: 12 }, topRow.map(renderTile)),
-          ...(bottomRow.length > 0
-            ? [node('div', { display: 'flex', height: rowH, gap: 12 }, bottomRow.map(renderTile))]
-            : []),
+          node(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: gridGap,
+            },
+            [
+              node('div', { display: 'flex', flexDirection: 'row', gap: gridGap }, topRow.map(renderTile)),
+              ...(bottomRow.length > 0
+                ? [node('div', { display: 'flex', flexDirection: 'row', gap: gridGap }, bottomRow.map(renderTile))]
+                : []),
+            ]
+          ),
         ]
       );
     }
 
-    // 2. Hero showcase + Swatch strip (Category or Series Detail)
+    // 2. Strict 3:4 Hero showcase (348x464) + vertical 3:4 Swatch rail (78x104 each)
     if (input.heroDataUri) {
-      const stripItems = input.swatchDataUris.slice(0, 4);
-      const hasStrip = stripItems.length > 0;
-      const stripH = 80;
-      const stripGap = 12;
-      const heroH = hasStrip ? STAGE_H - stripH - stripGap : STAGE_H;
+      const hasStrip = input.swatchDataUris.length > 0;
+      const maxPhotoSwatches = input.extraCount > 0 ? 3 : 4;
+      const stripItems = input.swatchDataUris.slice(0, maxPhotoSwatches);
+      const hiddenCount = Math.max(0, input.extraCount + Math.max(0, input.swatchDataUris.length - stripItems.length));
+
+      const heroCard = node(
+        'div',
+        {
+          width: HERO_3X4_W,
+          height: STAGE_H,
+          display: 'flex',
+          position: 'relative',
+          borderRadius: 18,
+          overflow: 'hidden',
+          border: '1px solid #E4E4DE',
+          backgroundColor: '#FFFFFF',
+          boxShadow: '0 16px 36px -12px rgba(15, 23, 42, 0.22)',
+          boxSizing: 'border-box',
+          flexShrink: 0,
+        },
+        [
+          node(
+            'img',
+            { width: '100%', height: '100%', objectFit: 'cover' },
+            undefined,
+            { src: input.heroDataUri }
+          ),
+          ...(input.heroCaption
+            ? [
+                node(
+                  'div',
+                  {
+                    position: 'absolute',
+                    left: 14,
+                    bottom: 14,
+                    display: 'flex',
+                    backgroundColor: 'rgba(17, 17, 17, 0.86)',
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    letterSpacing: '0.06em',
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                  },
+                  input.heroCaption
+                ),
+              ]
+            : []),
+        ]
+      );
+
+      if (!hasStrip) {
+        // Match website Detail Sheet `.hero` studio container wrapping the exact 3:4 `.hero-frame`
+        return node(
+          'div',
+          {
+            width: RIGHT_W,
+            height: STAGE_H,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 18,
+            backgroundColor: '#F4F4F1',
+            padding: 16,
+            boxSizing: 'border-box',
+            flexShrink: 0,
+          },
+          [
+            node(
+              'div',
+              {
+                width: 324,
+                height: 432, // 324 / 432 = 3 / 4 exact
+                display: 'flex',
+                position: 'relative',
+                borderRadius: 14,
+                overflow: 'hidden',
+                border: '1px solid #E4E4DE',
+                backgroundColor: '#FFFFFF',
+                boxShadow: '0 16px 36px -10px rgba(15, 23, 42, 0.22)',
+                boxSizing: 'border-box',
+              },
+              [
+                node(
+                  'img',
+                  { width: '100%', height: '100%', objectFit: 'cover' },
+                  undefined,
+                  { src: input.heroDataUri }
+                ),
+                ...(input.heroCaption
+                  ? [
+                      node(
+                        'div',
+                        {
+                          position: 'absolute',
+                          left: 12,
+                          bottom: 12,
+                          display: 'flex',
+                          backgroundColor: 'rgba(17, 17, 17, 0.86)',
+                          color: '#FFFFFF',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          letterSpacing: '0.06em',
+                          padding: '6px 11px',
+                          borderRadius: 8,
+                        },
+                        input.heroCaption
+                      ),
+                    ]
+                  : []),
+              ]
+            ),
+          ]
+        );
+      }
 
       return node(
         'div',
@@ -460,114 +587,71 @@ function buildOgTree(input: CardBuildInput): SatoriNode {
           width: RIGHT_W,
           height: STAGE_H,
           display: 'flex',
-          flexDirection: 'column',
-          gap: stripGap,
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'flex-end',
+          gap: SWATCH_COL_GAP,
           flexShrink: 0,
         },
         [
+          heroCard,
           node(
             'div',
             {
-              width: RIGHT_W,
-              height: heroH,
+              width: SWATCH_3X4_W,
+              height: STAGE_H,
               display: 'flex',
-              position: 'relative',
-              borderRadius: 18,
-              overflow: 'hidden',
-              border: '1px solid #E4E4DE',
-              backgroundColor: '#F3F2EE',
-              boxSizing: 'border-box',
+              flexDirection: 'column',
+              gap: SWATCH_ROW_GAP,
+              flexShrink: 0,
             },
             [
-              node(
-                'img',
-                { width: '100%', height: '100%', objectFit: 'cover' },
-                undefined,
-                { src: input.heroDataUri }
+              ...stripItems.map((imgUri) =>
+                node(
+                  'div',
+                  {
+                    width: SWATCH_3X4_W,
+                    height: SWATCH_3X4_H,
+                    display: 'flex',
+                    borderRadius: 11,
+                    overflow: 'hidden',
+                    border: '1px solid #E4E4DE',
+                    backgroundColor: '#FFFFFF',
+                    boxSizing: 'border-box',
+                  },
+                  [
+                    node(
+                      'img',
+                      { width: '100%', height: '100%', objectFit: 'cover' },
+                      undefined,
+                      { src: imgUri }
+                    ),
+                  ]
+                )
               ),
-              ...(input.heroCaption
+              ...(hiddenCount > 0
                 ? [
                     node(
                       'div',
                       {
-                        position: 'absolute',
-                        left: 14,
-                        bottom: 14,
+                        width: SWATCH_3X4_W,
+                        height: SWATCH_3X4_H,
                         display: 'flex',
-                        backgroundColor: 'rgba(17, 17, 17, 0.84)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 11,
+                        backgroundColor: '#111111',
                         color: '#FFFFFF',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        letterSpacing: '0.06em',
-                        padding: '6px 12px',
-                        borderRadius: 8,
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: 18,
+                        fontWeight: 700,
                       },
-                      input.heroCaption
+                      `+${hiddenCount}`
                     ),
                   ]
                 : []),
             ]
           ),
-          ...(hasStrip
-            ? [
-                node(
-                  'div',
-                  {
-                    width: RIGHT_W,
-                    height: stripH,
-                    display: 'flex',
-                    flexDirection: 'row',
-                    gap: 10,
-                  },
-                  [
-                    ...stripItems.map((imgUri) =>
-                      node(
-                        'div',
-                        {
-                          flex: 1,
-                          height: stripH,
-                          display: 'flex',
-                          borderRadius: 12,
-                          overflow: 'hidden',
-                          border: '1px solid #E4E4DE',
-                          backgroundColor: '#F3F2EE',
-                          boxSizing: 'border-box',
-                        },
-                        [
-                          node(
-                            'img',
-                            { width: '100%', height: '100%', objectFit: 'cover' },
-                            undefined,
-                            { src: imgUri }
-                          ),
-                        ]
-                      )
-                    ),
-                    ...(input.extraCount > 0
-                      ? [
-                          node(
-                            'div',
-                            {
-                              width: stripH,
-                              height: stripH,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 12,
-                              backgroundColor: '#111111',
-                              color: '#FFFFFF',
-                              fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 18,
-                              fontWeight: 700,
-                            },
-                            `+${input.extraCount}`
-                          ),
-                        ]
-                      : []),
-                  ]
-                ),
-              ]
-            : []),
         ]
       );
     }
