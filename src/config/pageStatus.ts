@@ -32,7 +32,7 @@ export const PAGE_STATUS: Record<PageKey, boolean> = {
   ourWork: true,
   about: true,
   contact: true,
-  estimate: true,
+  estimate: false,
   warranty: true,
 };
 
