@@ -256,7 +256,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                     onClick={onClose}
                     className="inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap"
                   >
-                    <span>Open Virtual Catalogue</span>
+                    <span>Open Catalogue</span>
                   </Link>
                 </div>
               </div>

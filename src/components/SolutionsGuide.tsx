@@ -337,10 +337,10 @@ export const SolutionsGuide: React.FC = () => {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/estimate"
+                to="/catalogue"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-sm font-medium transition-colors"
               >
-                <span>See Sample Estimate</span>
+                <span>Browse Catalogue</span>
               </Link>
             </div>
           </div>

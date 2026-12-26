@@ -110,11 +110,234 @@ const SCENE_CSS = `
 .hs-prog{transform-origin:0 50%;animation:hs-prog 6s linear forwards}
 @keyframes hs-prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
+/* WhatsApp-style curtains & blinds doodle background + gentle breeze drapes */
+@keyframes hero-doodle-float{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,-8px,0)}
+}
+@keyframes hero-drape-sway-left{
+  0%,100%{transform:translate3d(0,0,0) skewX(0deg)}
+  50%{transform:translate3d(6px,0,0) skewX(2.2deg)}
+}
+@keyframes hero-drape-sway-right{
+  0%,100%{transform:translate3d(0,0,0) skewX(0deg)}
+  50%{transform:translate3d(-6px,0,0) skewX(-2.2deg)}
+}
+.hero-doodle-layer{
+  animation:hero-doodle-float 16s ease-in-out infinite;
+  will-change:transform;
+}
+.hero-drape-left{
+  transform-origin:top left;
+  animation:hero-drape-sway-left 9.5s ease-in-out infinite;
+  will-change:transform;
+}
+.hero-drape-right{
+  transform-origin:top right;
+  animation:hero-drape-sway-right 11s ease-in-out infinite;
+  will-change:transform;
+}
+
 @media (prefers-reduced-motion:reduce){
-  [class*="hs-"]{animation:none!important}
+  [class*="hs-"],.hero-doodle-layer,.hero-drape-left,.hero-drape-right{animation:none!important}
   .hs-say1,.hs-say2,.hs-ring,.hs-drop{display:none}
 }
 `;
+
+/* Seamless WhatsApp-style doodle wallpaper of curtains, blinds, tiebacks & tracks */
+const HeroDoodleBackdrop: React.FC = () => (
+  <>
+    {/* Repeating seamless doodle tile — visible on both desktop and mobile */}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none absolute -inset-4 z-0 overflow-hidden text-neutral-900/[0.08] dark:text-white/[0.065]"
+    >
+      <svg className="hero-doodle-layer w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern
+            id="hero-curtain-doodles"
+            width="240"
+            height="240"
+            patternUnits="userSpaceOnUse"
+          >
+            <g
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {/* 1. Drawn curtains with tiebacks & rod */}
+              <g transform="translate(12 12) rotate(-3 28 24)">
+                <line x1="2" y1="6" x2="54" y2="6" />
+                <circle cx="2" cy="6" r="2" />
+                <circle cx="54" cy="6" r="2" />
+                <line x1="12" y1="6" x2="12" y2="10" />
+                <line x1="28" y1="6" x2="28" y2="48" opacity="0.45" />
+                <line x1="44" y1="6" x2="44" y2="10" />
+                <path d="M6 10 Q16 20 8 30 Q18 36 10 48 L22 48 Q20 34 26 24 L26 10 Z" />
+                <path d="M50 10 Q40 20 48 30 Q38 36 46 48 L34 48 Q36 34 30 24 L30 10 Z" />
+                <path d="M8 29 Q14 31 19 29" strokeWidth="1.6" />
+                <path d="M48 29 Q42 31 37 29" strokeWidth="1.6" />
+                <line x1="6" y1="48" x2="50" y2="48" opacity="0.5" />
+              </g>
+
+              {/* 2. Roller blind with beaded pull chain */}
+              <g transform="translate(96 14) rotate(5 22 24)">
+                <rect x="2" y="2" width="40" height="7" rx="3.5" />
+                <rect x="4" y="9" width="36" height="24" />
+                <line x1="4" y1="33" x2="40" y2="33" strokeWidth="1.8" />
+                <line x1="37" y1="9" x2="37" y2="42" strokeDasharray="1.5 3.2" />
+                <circle cx="37" cy="44" r="2.2" />
+                <path d="M8 44 H32" opacity="0.45" />
+                <path d="M4 16 Q14 14 22 17 T40 15" opacity="0.35" />
+              </g>
+
+              {/* 3. Roman blind with soft scalloped folds */}
+              <g transform="translate(166 12) rotate(-4 24 26)">
+                <rect x="2" y="2" width="44" height="5" rx="1.5" />
+                <path d="M4 7 H44 V17 Q34 21 24 17 Q14 21 4 17 Z" />
+                <path d="M4 17 V28 Q34 32 24 28 Q14 32 4 28 Z" />
+                <path d="M4 28 V40 Q34 45 24 40 Q14 45 4 40 Z" />
+                <line x1="14" y1="7" x2="14" y2="39" opacity="0.35" strokeDasharray="2 3" />
+                <line x1="34" y1="7" x2="34" y2="39" opacity="0.35" strokeDasharray="2 3" />
+              </g>
+
+              {/* 4. Venetian slats */}
+              <g transform="translate(16 96) rotate(4 22 22)">
+                <rect x="2" y="2" width="40" height="4" rx="1" />
+                <line x1="2" y1="11" x2="42" y2="11" />
+                <line x1="2" y1="18" x2="42" y2="18" />
+                <line x1="2" y1="25" x2="42" y2="25" />
+                <line x1="2" y1="32" x2="42" y2="32" />
+                <line x1="2" y1="39" x2="42" y2="39" />
+                <line x1="11" y1="6" x2="11" y2="41" opacity="0.55" />
+                <line x1="33" y1="6" x2="33" y2="41" opacity="0.55" />
+                <line x1="46" y1="6" x2="46" y2="24" opacity="0.65" />
+                <circle cx="46" cy="26" r="1.8" />
+              </g>
+
+              {/* 5. Arched window with airy sheer lines */}
+              <g transform="translate(94 88) rotate(-2 24 26)">
+                <path d="M4 46 V22 A20 20 0 0 1 44 22 V46 Z" />
+                <path d="M12 46 Q10 28 15 10" opacity="0.65" />
+                <path d="M24 46 V2" opacity="0.45" />
+                <path d="M36 46 Q38 28 33 10" opacity="0.65" />
+                <line x1="1" y1="46" x2="47" y2="46" strokeWidth="1.7" />
+              </g>
+
+              {/* 6. Zebra day-night blind */}
+              <g transform="translate(172 94) rotate(3 22 22)">
+                <rect x="2" y="2" width="40" height="6" rx="2.5" />
+                <rect x="4" y="10" width="36" height="6" fill="currentColor" fillOpacity="0.16" />
+                <rect x="4" y="22" width="36" height="6" fill="currentColor" fillOpacity="0.16" />
+                <rect x="4" y="34" width="36" height="6" fill="currentColor" fillOpacity="0.16" />
+                <rect x="4" y="8" width="36" height="35" opacity="0.6" />
+              </g>
+
+              {/* 7. Tassel & tieback */}
+              <g transform="translate(18 172) rotate(-10 14 22)">
+                <path d="M14 2 C6 8 6 16 14 20 C22 16 22 8 14 2 Z" />
+                <rect x="10" y="20" width="8" height="4" rx="1.5" />
+                <path d="M10 24 L6 40 H22 L18 24" />
+                <line x1="11" y1="28" x2="9.5" y2="39" opacity="0.6" />
+                <line x1="14" y1="28" x2="14" y2="39" opacity="0.6" />
+                <line x1="17" y1="28" x2="18.5" y2="39" opacity="0.6" />
+              </g>
+
+              {/* 8. Pleated valance / swag */}
+              <g transform="translate(66 178) rotate(2 30 16)">
+                <line x1="0" y1="4" x2="60" y2="4" />
+                <circle cx="0" cy="4" r="1.8" />
+                <circle cx="60" cy="4" r="1.8" />
+                <path d="M4 4 Q17 24 30 4 Q43 24 56 4" />
+                <path d="M9 4 Q17 16 25 4" opacity="0.6" />
+                <path d="M35 4 Q43 16 51 4" opacity="0.6" />
+                <path d="M4 4 L2 28 L9 22 Z" />
+                <path d="M56 4 L58 28 L51 22 Z" />
+              </g>
+
+              {/* 9. Vertical blind vanes */}
+              <g transform="translate(142 170) rotate(-3 24 22)">
+                <rect x="2" y="2" width="44" height="5" rx="1.5" />
+                <line x1="8" y1="7" x2="8" y2="42" strokeWidth="2.2" />
+                <line x1="16" y1="7" x2="16" y2="42" strokeWidth="2.2" />
+                <line x1="24" y1="7" x2="24" y2="42" strokeWidth="2.2" />
+                <line x1="32" y1="7" x2="32" y2="42" strokeWidth="2.2" />
+                <line x1="40" y1="7" x2="40" y2="42" strokeWidth="2.2" />
+                <path d="M8 38 Q12 40 16 38 Q20 40 24 38 Q28 40 32 38 Q36 40 40 38" opacity="0.55" />
+              </g>
+
+              {/* 10. L-ruler / measurement corner */}
+              <g transform="translate(202 174) rotate(8 14 20)">
+                <path d="M4 2 V36 H26" strokeWidth="1.6" />
+                <line x1="4" y1="10" x2="9" y2="10" />
+                <line x1="4" y1="18" x2="8" y2="18" />
+                <line x1="4" y1="26" x2="9" y2="26" />
+                <line x1="12" y1="36" x2="12" y2="31" />
+                <line x1="20" y1="36" x2="20" y2="32" />
+              </g>
+
+              {/* Delicate WhatsApp-style filler sparkles, rings & fabric stitches */}
+              <path d="M80 42 L82 47 L87 49 L82 51 L80 56 L78 51 L73 49 L78 47 Z" opacity="0.55" />
+              <path d="M158 142 L159.5 145.5 L163 147 L159.5 148.5 L158 152 L156.5 148.5 L153 147 L156.5 145.5 Z" opacity="0.5" />
+              <circle cx="154" cy="64" r="3" opacity="0.5" />
+              <circle cx="76" cy="144" r="2.4" opacity="0.55" />
+              <circle cx="222" cy="70" r="2" opacity="0.45" />
+              <path d="M68 80 Q74 75 80 80 T92 80" opacity="0.45" />
+              <path d="M196 154 Q202 149 208 154 T220 154" opacity="0.45" />
+              <line x1="42" y1="74" x2="48" y2="70" opacity="0.45" />
+              <line x1="122" y1="158" x2="128" y2="154" opacity="0.45" />
+              <circle cx="122" cy="224" r="2" fill="currentColor" opacity="0.3" />
+              <circle cx="28" cy="158" r="1.6" fill="currentColor" opacity="0.3" />
+              <circle cx="188" cy="76" r="1.6" fill="currentColor" opacity="0.3" />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#hero-curtain-doodles)" />
+      </svg>
+    </div>
+
+    {/* Soft center readability veil so text stays sharp on desktop & mobile while doodles frame the view */}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_78%_72%_at_50%_46%,rgba(255,255,255,0.65)_0%,rgba(255,255,255,0.18)_72%,transparent_100%)] dark:bg-[radial-gradient(ellipse_78%_72%_at_50%_46%,rgba(10,10,10,0.6)_0%,rgba(10,10,10,0.16)_72%,transparent_100%)]"
+    />
+
+    {/* Subtle animated sheer curtain panels gently swaying on left & right (mobile & desktop) */}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 420"
+      preserveAspectRatio="none"
+      className="hero-drape-left pointer-events-none select-none absolute top-0 left-0 z-0 h-full w-12 sm:w-20 lg:w-32 xl:w-40 text-neutral-900/[0.06] dark:text-white/[0.05]"
+    >
+      <path
+        d="M0 0 H108 Q86 110 92 215 Q96 315 62 420 H0 Z"
+        fill="currentColor"
+        opacity="0.38"
+      />
+      <path d="M22 0 Q14 140 28 280 T18 420" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+      <path d="M52 0 Q42 150 56 290 T40 420" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+      <path d="M82 0 Q68 135 76 260 T58 420" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+    </svg>
+
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 420"
+      preserveAspectRatio="none"
+      className="hero-drape-right pointer-events-none select-none absolute top-0 right-0 z-0 h-full w-12 sm:w-20 lg:w-32 xl:w-40 text-neutral-900/[0.06] dark:text-white/[0.05]"
+    >
+      <path
+        d="M120 0 H12 Q34 110 28 215 Q24 315 58 420 H120 Z"
+        fill="currentColor"
+        opacity="0.38"
+      />
+      <path d="M98 0 Q106 140 92 280 T102 420" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+      <path d="M68 0 Q78 150 64 290 T80 420" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+      <path d="M38 0 Q52 135 44 260 T62 420" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+    </svg>
+  </>
+);
 
 /* ---------- shared window ---------- */
 
@@ -738,10 +961,8 @@ const Hero: React.FC = () => {
       ref={containerRef}
       className="relative lg:min-h-[calc(100vh-4rem)] lg:flex lg:items-center bg-white dark:bg-neutral-950 overflow-hidden"
     >
-      {/* Background Pattern */}
-      <div className="absolute inset-0 z-0 opacity-5 dark:opacity-[0.03]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.1)_1px,transparent_0)] bg-[size:40px_40px]" />
-      </div>
+      {/* WhatsApp-style curtains & blinds doodle wallpaper + gentle swaying edge drapes */}
+      <HeroDoodleBackdrop />
 
       <div className="relative z-10 w-full">
         {/* Main Content */}
@@ -913,7 +1134,7 @@ const Hero: React.FC = () => {
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-[13px] bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold rounded-full hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors active:scale-95"
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0 text-amber-400 dark:text-amber-600" />
-                  <span className="whitespace-nowrap">Virtual Catalogue</span>
+                  <span className="whitespace-nowrap">Catalogue</span>
                 </Link>
 
                 <Link
@@ -936,10 +1157,10 @@ const Hero: React.FC = () => {
                 {/* Stage: the window floats straight on the hero, no card or frame */}
                 <div className="relative h-[270px] sm:h-[380px] lg:h-[430px]">
                   <div key={current.id} className="absolute inset-0 animate-scene-glide">
-                    {/* Soft colour glow that changes with the product */}
+                    {/* Soft ambient wash behind window illustration */}
                     <div
                       aria-hidden
-                      className="absolute left-1/2 top-1/2 h-[88%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 dark:opacity-30"
+                      className="absolute left-1/2 top-1/2 h-[82%] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 dark:opacity-15"
                       style={{
                         background: `radial-gradient(closest-side, ${accent}, transparent)`,
                       }}

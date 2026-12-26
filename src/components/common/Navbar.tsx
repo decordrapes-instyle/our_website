@@ -9,7 +9,6 @@ import {
   Info,
   Home,
   Phone,
-  ArrowRight,
   ShoppingBag,
   BookOpen,
   ShieldCheck,
@@ -252,11 +251,6 @@ const Navbar: React.FC = () => {
       to: "/contact",
       icon: <Phone size={14} />,
     },
-    {
-      label: "Estimate",
-      to: "/estimate",
-      icon: <ArrowRight size={14} />,
-    },
   ];
 
   // Quick action links for features (used in mobile sidebar only)
@@ -267,7 +261,7 @@ const Navbar: React.FC = () => {
       icon: <Star size={12} />,
     },
     {
-      label: "Virtual Catalogue",
+      label: "Catalogue",
       to: "/catalogue",
       icon: <BookOpen size={12} />,
     },

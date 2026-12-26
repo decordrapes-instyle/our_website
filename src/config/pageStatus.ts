@@ -10,7 +10,6 @@
  * - ourWork:     /our-work
  * - about:       /about
  * - contact:     /contact
- * - estimate:    /estimate
  * - warranty:    /warranty
  * - home:        /
  */
@@ -22,7 +21,6 @@ export type PageKey =
   | 'ourWork'
   | 'about'
   | 'contact'
-  | 'estimate'
   | 'warranty';
 
 export const PAGE_STATUS: Record<PageKey, boolean> = {
@@ -32,7 +30,6 @@ export const PAGE_STATUS: Record<PageKey, boolean> = {
   ourWork: true,
   about: true,
   contact: true,
-  estimate: false,
   warranty: true,
 };
 

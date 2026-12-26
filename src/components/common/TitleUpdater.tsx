@@ -15,7 +15,7 @@ const routeMeta: Record<string, { title: string; description?: string }> = {
       "Explore custom monsoon blinds for balconies, zip screens, zebra blinds, roller blinds, PVC strip curtains, wooden blinds, pleated mosquito mesh, and motorised tracks in Bangalore.",
   },
   "/catalogue": {
-    title: "Virtual Catalogue | Curtains in Bangalore | Decor Drapes Instyle",
+    title: "Catalogue | Curtains in Bangalore | Decor Drapes Instyle",
   },
   "/warranty": {
     title: "Warranty Verification | Decor Drapes Instyle",
@@ -34,11 +34,6 @@ const routeMeta: Record<string, { title: string; description?: string }> = {
     title: "Contact & Showroom Map | Mission Road, Bangalore | Decor Drapes Instyle",
     description:
       "Visit our Mission Road showroom in Bengaluru or book a free home measurement visit for curtains, monsoon blinds, zip screens, and window blinds.",
-  },
-  "/estimate": {
-    title: "Free Measurement & Cost Estimate Guide | Decor Drapes Instyle Bangalore",
-    description:
-      "See how transparent window measurements, fabric selection, and custom blind pricing work with Decor Drapes Instyle in Bengaluru.",
   },
   "/privacy": {
     title: "Privacy Policy | Decor Drapes Instyle",

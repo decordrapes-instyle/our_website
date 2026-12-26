@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ref, onValue, database } from "../config/firebase";
 import { Testimonial } from "../types";
 import Hero from "../components/Hero";
@@ -118,31 +119,31 @@ const CATEGORY_SPANS = [
 
 const BENEFITS = [
   {
-    title: "Custom sizing",
-    description: "Cut to the exact dimensions of your windows.",
+    title: "Measured window by window",
+    description: "Every home has uneven frames—we measure on site so nothing arrives short or tight.",
     icon: <Ruler className="h-5 w-5" />,
   },
   {
-    title: "Quick installation",
-    description: "Professional fitting, done in less time.",
+    title: "Clean, unhurried fitting",
+    description: "Our own installers handle brackets, tracks, steaming, and clean up before they leave.",
     icon: <Clock className="h-5 w-5" />,
   },
   {
-    title: "Premium materials",
-    description: "Quality fabrics built to last.",
+    title: "Fabrics you can touch first",
+    description: "We bring swatch books to your room so you see how colours sit in your actual daylight.",
     icon: <Award className="h-5 w-5" />,
   },
   {
-    title: "5-year warranty",
-    description: "Comprehensive warranty coverage.",
+    title: "Five-year warranty",
+    description: "Direct support from our Mission Road workshop if a track, cord, or motor ever needs attention.",
     icon: <CheckCircle className="h-5 w-5" />,
   },
 ];
 
 const VISIT_STEPS = [
-  { title: "Book a free visit", text: "Pick a time that suits you." },
-  { title: "We come to you", text: "A window decor specialist visits your home." },
-  { title: "Get your quote", text: "A detailed quote for your windows." },
+  { title: "Call or message us", text: "Share a quick photo of your windows or pick a day to meet." },
+  { title: "We visit with swatches", text: "Compare fabrics in your own lighting while we measure." },
+  { title: "Clear quote & fitting", text: "No guesswork pricing, then neat installation once ready." },
 ];
 
 const SECTION = "py-16 md:py-24";
@@ -192,11 +193,20 @@ const HOME_STYLES = `
   z-index: 2;
   background:
     repeating-linear-gradient(90deg,
-      rgb(0 0 0 / .14) 0 3px,
-      rgb(255 255 255 / .07) 3px 11px,
-      transparent 11px 26px),
-    linear-gradient(180deg, #058dd0, #04689a);
-  transition: transform 1.15s cubic-bezier(.7, 0, .2, 1) var(--hm-delay, 0ms);
+      rgb(0 0 0 / .045) 0 2px,
+      rgb(255 255 255 / .06) 2px 12px,
+      transparent 12px 26px),
+    linear-gradient(180deg, #e7e2d9, #d7d0c3);
+  transition: transform 1.05s cubic-bezier(.7, 0, .2, 1) var(--hm-delay, 0ms);
+}
+.dark .hm-reveal::before,
+.dark .hm-reveal::after {
+  background:
+    repeating-linear-gradient(90deg,
+      rgb(0 0 0 / .16) 0 2px,
+      rgb(255 255 255 / .035) 2px 12px,
+      transparent 12px 26px),
+    linear-gradient(180deg, #27272a, #1c1c1f);
 }
 .hm-reveal::before { left: 0; }
 .hm-reveal::after { right: 0; }
@@ -236,30 +246,16 @@ const HOME_STYLES = `
 }
 @keyframes hm-shimmer { to { transform: translateX(100%); } }
 
-/* ---- CTA: morning light moving across pleated fabric ------------------- */
+/* ---- CTA: subtle woven linen texture (calm, zero neon glow) ------------ */
 .hm-pleats {
   background: repeating-linear-gradient(90deg,
-    rgb(255 255 255 / .055) 0px,
+    rgb(255 255 255 / .032) 0px,
     transparent 18px,
-    rgb(0 0 0 / .2) 36px,
+    rgb(0 0 0 / .09) 36px,
     transparent 54px,
-    rgb(255 255 255 / .055) 72px);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 50%, transparent 100%);
-          mask-image: linear-gradient(180deg, #000 0%, #000 50%, transparent 100%);
-}
-.hm-sun {
-  background: linear-gradient(100deg,
-    transparent 0%,
-    rgb(245 158 11 / .26) 45%,
-    rgb(245 158 11 / .07) 62%,
-    transparent 100%);
-  filter: blur(22px);
-  transform: translateX(-10%) skewX(-12deg);
-  animation: hm-sun 18s ease-in-out infinite alternate;
-}
-@keyframes hm-sun {
-  from { transform: translateX(-10%) skewX(-12deg); }
-  to   { transform: translateX(150%) skewX(-12deg); }
+    rgb(255 255 255 / .032) 72px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -268,7 +264,6 @@ const HOME_STYLES = `
   .hm-reveal img,
   .hm-reveal[data-in="true"]:hover img { transform: none; transition: none; }
   .hm-pop,
-  .hm-sun,
   .hm-shimmer::after { animation: none; }
 }
 `;
@@ -349,47 +344,40 @@ const CategoryCard: React.FC<{
 
   return (
     <article className={className}>
-      <div className="relative">
-        <div
-          ref={mediaRef}
-          data-in={inView ? "true" : "false"}
-          style={{ "--hm-delay": `${(index % 2) * 140}ms` } as React.CSSProperties}
-          className="hm-reveal h-64 rounded-[1.75rem] bg-neutral-200 dark:bg-neutral-800 sm:h-72 lg:h-80"
-        >
-          {broken ? (
-            <div className="hm-fallback flex h-full w-full items-center justify-center text-[#058dd0]">
-              <span className="scale-[2.5] opacity-60">{category.icon}</span>
-            </div>
-          ) : (
-            <img
-              src={category.image}
-              alt={category.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setBroken(true)}
-              className="h-full w-full object-cover"
-            />
-          )}
-        </div>
-
-        {/* Icon badge sits half on the photo; the ring matches the page bg */}
-        <span className="absolute -bottom-6 left-6 z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f59e0b] text-[#062a3d] ring-4 ring-neutral-50 dark:ring-neutral-950">
-          {category.icon}
-        </span>
+      <div
+        ref={mediaRef}
+        data-in={inView ? "true" : "false"}
+        style={{ "--hm-delay": `${(index % 2) * 140}ms` } as React.CSSProperties}
+        className="hm-reveal h-64 rounded-2xl bg-neutral-200 dark:bg-neutral-800 sm:h-72 lg:h-80"
+      >
+        {broken ? (
+          <div className="hm-fallback flex h-full w-full items-center justify-center text-[#058dd0]">
+            <span className="scale-[2.5] opacity-60">{category.icon}</span>
+          </div>
+        ) : (
+          <img
+            src={category.image}
+            alt={category.title}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setBroken(true)}
+            className="h-full w-full object-cover"
+          />
+        )}
       </div>
 
-      <div className="pt-10">
-        <h3 className="hm-display text-2xl font-semibold leading-tight text-neutral-900 dark:text-white sm:text-[1.7rem]">
+      <div className="pt-5">
+        <h3 className="hm-display text-2xl font-semibold leading-tight text-neutral-900 dark:text-white sm:text-[1.6rem]">
           {category.title}
         </h3>
         <p className="mt-2 max-w-md leading-relaxed text-neutral-600 dark:text-neutral-400">
           {category.description}
         </p>
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-neutral-700 dark:text-neutral-300">
           {category.features.map((feature) => (
             <li key={feature} className="inline-flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-[#058dd0]" aria-hidden />
+              <Check className="h-3.5 w-3.5 text-[#058dd0]" aria-hidden />
               {feature}
             </li>
           ))}
@@ -489,13 +477,13 @@ const Home: React.FC = () => {
           <SectionHeading
             title="Everything for your windows"
             aside={
-              <a
-                href="/products"
+              <Link
+                to="/products"
                 className="hm-focus group inline-flex items-center gap-2 font-medium text-[#0373ab] hover:text-[#058dd0] dark:text-[#4db8ee] dark:hover:text-white"
               >
-                See all products
+                See what we offer
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </a>
+              </Link>
             }
           >
             Sheers that soften the light, blinds that fit first time, mesh that
@@ -519,27 +507,24 @@ const Home: React.FC = () => {
 
       {/* WHY INSTYLE */}
       <section
-        className={`${SECTION} bg-[#058dd0]/[0.06] dark:bg-white/[0.03]`}
+        className={`${SECTION} bg-neutral-100/70 dark:bg-white/[0.03]`}
       >
         <div className={`${CONTAINER} grid gap-12 lg:grid-cols-12 lg:gap-16`}>
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
               <h2 className="hm-display text-4xl font-semibold leading-[1.04] text-neutral-900 dark:text-white sm:text-5xl">
-                Made to fit.
-                <br />
-                Built to last.
+                How we work.
               </h2>
               <p className="mt-4 max-w-sm text-base leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-lg">
-                Premium fabric, sized to your windows and fitted by our team,
-                with a five-year warranty behind it.
+                No middlemen or rushed fittings—we handle measurement, stitching, and installation from our Mission Road workshop.
               </p>
-              <a
-                href="/contact"
+              <Link
+                to="/contact"
                 className="hm-focus group mt-7 inline-flex items-center gap-2 font-medium text-[#0373ab] hover:text-[#058dd0] dark:text-[#4db8ee] dark:hover:text-white"
               >
-                Ask for an estimate
+                Book a home visit
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -567,57 +552,50 @@ const Home: React.FC = () => {
       <section className={SECTION}>
         <div className={CONTAINER}>
           <SectionHeading
-            title="Built for any scale"
+            title="Homes, offices & commercial spaces"
             aside={
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <a
-                  href="/products"
+                <Link
+                  to="/products"
                   className="hm-focus group inline-flex items-center gap-2 font-medium text-neutral-800 hover:text-[#058dd0] dark:text-neutral-200 dark:hover:text-[#4db8ee]"
                 >
-                  Explore all products
+                  See all offerings
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </a>
-                <a
-                  href="/catalogue"
-                  className="hm-focus inline-flex items-center gap-2 rounded-full border border-[#058dd0]/50 px-4 py-2 text-sm font-semibold text-[#0373ab] transition-colors duration-200 hover:border-[#058dd0] hover:bg-[#058dd0] hover:text-white dark:text-[#4db8ee] dark:hover:text-white"
+                </Link>
+                <Link
+                  to="/catalogue"
+                  className="hm-focus inline-flex items-center gap-2 rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200 transition-colors duration-200 hover:bg-neutral-100 dark:hover:bg-neutral-900"
                 >
                   <BookOpen className="h-4 w-4" />
-                  Virtual flip catalogue
-                </a>
+                  Browse Catalogue
+                </Link>
               </div>
             }
           >
-            From a single apartment window to multi-floor hospitals and IT campuses across Bengaluru.
+            From one bedroom window to full office floors and hospitals around Bengaluru.
           </SectionHeading>
 
-          {/* Capability Strip in Whitespace */}
+          {/* Simple practical summary strip */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 border-y border-neutral-200 dark:border-neutral-800 py-8 mb-12">
             {[
               {
-                label: "Scale",
-                title: "1 to 500+ Windows",
-                desc: "Homes, villas, hospitals, and corporate office floors.",
+                title: "Any project size",
+                desc: "Apartments, villas, clinics, and corporate office floors.",
               },
               {
-                label: "Craft",
-                title: "In-House Tailoring",
-                desc: "Sheer drapes, blackout curtains, and precision-cut blinds.",
+                title: "Tailored in-house",
+                desc: "Sheer drapes, blackout curtains, and blinds cut to size.",
               },
               {
-                label: "Automation",
-                title: "Somfy, Dooya, Wistar & Novo",
-                desc: "Wired and battery smart drives installed and paired.",
+                title: "Genuine motor brands",
+                desc: "Somfy, Dooya, Wistar, and Novo wired or battery drives.",
               },
               {
-                label: "Assurance",
-                title: "24h Fit & 5-Year Warranty",
-                desc: "Measured by hand on site with direct after-care.",
+                title: "Backed for 5 years",
+                desc: "Measured on site with direct local support after fitting.",
               },
             ].map((cap) => (
               <div key={cap.title} className="space-y-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#0373ab] dark:text-[#4db8ee] font-semibold">
-                  {cap.label}
-                </span>
                 <h3 className="hm-display text-lg font-semibold text-neutral-900 dark:text-white">
                   {cap.title}
                 </h3>
@@ -670,21 +648,21 @@ const Home: React.FC = () => {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-neutral-200 dark:border-neutral-800">
                 <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
-                  Browse our full motorised drives, blinds, and drapery range in Products or open the Virtual Catalogue.
+                  Browse our full offerings for curtains, blinds, and motorised systems, or open the Catalogue.
                 </p>
                 <div className="flex flex-wrap gap-3">
-                  <a
-                    href="/products#motorised"
+                  <Link
+                    to="/products#motorised"
                     className="hm-focus rounded-full bg-[#058dd0] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0373ab]"
                   >
                     Motorised Solutions
-                  </a>
-                  <a
-                    href="/contact"
+                  </Link>
+                  <Link
+                    to="/contact"
                     className="hm-focus rounded-full border border-neutral-300 dark:border-neutral-700 px-5 py-2.5 text-sm font-semibold text-neutral-800 dark:text-neutral-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-900"
                   >
                     Book Swatch Visit
-                  </a>
+                  </Link>
                 </div>
               </div>
             )}
@@ -724,35 +702,31 @@ const Home: React.FC = () => {
       {/* CTA */}
       <section className={SECTION}>
         <div className={CONTAINER}>
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#062a3d] p-8 text-white sm:p-12 lg:p-16">
+          <div className="relative overflow-hidden rounded-3xl bg-[#0e222e] p-8 text-white sm:p-12 lg:p-16">
             <div aria-hidden className="hm-pleats pointer-events-none absolute inset-0" />
-            <div
-              aria-hidden
-              className="hm-sun pointer-events-none absolute inset-y-0 -left-1/3 w-2/3"
-            />
 
             <div className="relative grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-7">
-                <h2 className="hm-display text-4xl font-semibold leading-[1.02] sm:text-5xl lg:text-6xl">
-                  Let’s see your windows.
+                <h2 className="hm-display text-4xl font-semibold leading-[1.04] sm:text-5xl">
+                  Let’s take a look at your windows.
                 </h2>
-                <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">
-                  Book a free doorstep consultation in Bengaluru. One of our specialists brings swatch books, measures every window, and prepares your estimate.
+                <p className="mt-5 max-w-lg text-base sm:text-lg leading-relaxed text-white/75">
+                  Send us a message or give us a ring. We’ll bring swatch books to your home anywhere in Bengaluru, measure everything properly, and leave you with an honest quote.
                 </p>
 
-                <div className="mt-9 flex flex-wrap gap-3">
-                  <a
-                    href="/contact"
-                    className="hm-focus inline-flex items-center justify-center rounded-full bg-[#f59e0b] px-7 py-3.5 font-semibold text-[#062a3d] transition-all duration-200 hover:bg-[#fbb53a] hover:shadow-[0_8px_30px_-8px_rgba(245,158,11,0.7)] active:translate-y-px"
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link
+                    to="/contact"
+                    className="hm-focus inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 text-sm sm:text-base font-semibold text-[#0e222e] transition-colors duration-200 hover:bg-neutral-100 active:translate-y-px"
                   >
-                    Ask for Estimate
-                  </a>
-                  <a
-                    href="/estimate"
-                    className="hm-focus inline-flex items-center justify-center rounded-full border border-white/30 px-7 py-3.5 font-medium text-white transition-colors duration-200 hover:bg-white/10 active:translate-y-px"
+                    Book a free home visit
+                  </Link>
+                  <Link
+                    to="/catalogue"
+                    className="hm-focus inline-flex items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-sm sm:text-base font-medium text-white transition-colors duration-200 hover:bg-white/10 active:translate-y-px"
                   >
-                    See Sample Estimate
-                  </a>
+                    Browse Catalogue
+                  </Link>
                 </div>
               </div>
 
@@ -767,8 +741,8 @@ const Home: React.FC = () => {
                     <span
                       className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                         i === VISIT_STEPS.length - 1
-                          ? "bg-[#f59e0b] text-[#062a3d]"
-                          : "bg-[#062a3d] text-[#4db8ee] ring-1 ring-[#058dd0]/60"
+                          ? "bg-white text-[#0e222e]"
+                          : "bg-[#0e222e] text-white/85 ring-1 ring-white/25"
                       }`}
                     >
                       {i + 1}
@@ -777,7 +751,7 @@ const Home: React.FC = () => {
                       <p className="hm-display text-lg font-semibold">
                         {step.title}
                       </p>
-                      <p className="mt-0.5 text-white/70">{step.text}</p>
+                      <p className="mt-0.5 text-sm sm:text-base text-white/70">{step.text}</p>
                     </div>
                   </li>
                 ))}

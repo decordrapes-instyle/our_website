@@ -20,7 +20,7 @@
     <priority>0.9</priority>
   </url>
 
-  <!-- Virtual Catalogue & Active Collections -->
+  <!-- Catalogue & Active Collections -->
   <url>
     <loc>https://www.decordrapesinstyle.com/catalogue</loc>
     <changefreq>weekly</changefreq>
@@ -55,13 +55,6 @@
   <!-- Our Work (Portfolio) -->
   <url>
     <loc>https://www.decordrapesinstyle.com/our-work</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <!-- Estimate Guide -->
-  <url>
-    <loc>https://www.decordrapesinstyle.com/estimate</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

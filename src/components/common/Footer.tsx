@@ -199,11 +199,10 @@ const Footer: React.FC = () => {
               {[ 
                 { to: "/", label: "Home" },
                 { to: "/products", label: "Products" },
-                { to: "/catalogue", label: "Virtual Catalogue" },
+                { to: "/catalogue", label: "Catalogue" },
                 { to: "/warranty", label: "Check Warranty" },
                 { to: "/about", label: "About Us" },
                 { to: "/contact", label: "Contact" },
-                { to: "/estimate", label: "Get Estimate" },
               ].map(({ to, label }) => (
                 <li key={to}>
                   <Link

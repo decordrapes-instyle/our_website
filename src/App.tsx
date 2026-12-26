@@ -11,7 +11,6 @@ const Products = lazy(() => import("./pages/Products"));
 const Catalogue = lazy(() => import("./pages/Catalogue"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
-const Estimate = lazy(() => import("./pages/Estimate"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const OurWorkPublic = lazy(() => import("./pages/OurWork"));
 const TermsPage = lazy(() => import("./pages/Terms"));
@@ -143,14 +142,6 @@ function App() {
               element={
                 <PageRouteGuard page="contact" pageName="Contact Us">
                   <Contact />
-                </PageRouteGuard>
-              }
-            />
-            <Route
-              path="/estimate"
-              element={
-                <PageRouteGuard page="estimate" pageName="Cost Estimator">
-                  <Estimate />
                 </PageRouteGuard>
               }
             />

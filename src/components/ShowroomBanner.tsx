@@ -21,7 +21,7 @@ export const ShowroomBanner: React.FC = () => {
           />
           <div className="space-y-1.5">
             <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#0373ab] dark:text-[#4db8ee] font-semibold">
-              Showroom Open · Curtains in Bangalore || Bangalore Curtains
+              Mission Road Showroom · Bengaluru
             </p>
             <h2 className="hm-display text-2xl sm:text-3xl font-semibold text-neutral-900 dark:text-white leading-tight">
               Touch fabrics &amp; test motorised blinds in person.
