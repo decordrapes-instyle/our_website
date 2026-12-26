@@ -43,7 +43,7 @@ const CURRENCY_FIELD_KEYS = new Set(['greenweb', 'with pelmet', 'roller', 'catal
 /**
  * Exact full horizontal gradient logo SVG from pricelist reference template (174.17 x 64.81).
  */
-const DECOR_DRAPES_WORDMARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="348" height="130" viewBox="0 0 174.17 64.81" fill-rule="evenodd" clip-rule="evenodd">
+export const DECOR_DRAPES_WORDMARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="348" height="130" viewBox="0 0 174.17 64.81" fill-rule="evenodd" clip-rule="evenodd">
   <defs>
     <linearGradient id="id0" x1="49.71" x2="49.71" y1="47.77" y2="92.99" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#00a0e4"/>

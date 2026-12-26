@@ -7,20 +7,18 @@ import React, {
   FormEvent,
 } from "react";
 import {
-  ShieldCheck,
-  ShieldAlert,
-  Printer,
+  Download,
+  FileText,
+  CreditCard,
   Copy,
   Check,
   Plus,
   Search,
   Phone,
-  MapPin,
   Trash2,
   MessageCircle,
   X,
   Loader2,
-  ChevronRight,
   ChevronDown,
   Package,
 } from "lucide-react";
@@ -29,7 +27,18 @@ import { ref, get, set, database } from "../../config/firebase";
 import { WarrantyRecord, WarrantyProductItem } from "../../types/warranty";
 import { fetchFreshWarranties } from "../../pages/Warranty";
 import { useSiteSettings } from "../../hooks/useSiteSettings";
+import {
+  downloadWarrantyCardPdf,
+  downloadWarrantyDetailedPdf,
+} from "../../utils/warrantyPdf";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import TabHeader from "./TabHeader";
+import WarrantyCertificateCard from "./WarrantyCertificateCard";
 
 interface WarrantyTabProps {
   user: {
@@ -40,6 +49,8 @@ interface WarrantyTabProps {
     company?: string;
     address?: string;
   };
+  initialWarrantyId?: string | null;
+  onInitialHandled?: () => void;
   onGoHome?: () => void;
 }
 
@@ -165,13 +176,13 @@ function parseTerms(rawText?: string): string[] {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .map((l) => l.replace(/^(\d+[\.\)]\s*|[-•*]\s*)/, "").trim());
+      .map((l) => l.replace(/^(\d+[.)]\s*|[-•*]\s*)/, "").trim());
   }
 
-  const serialMatch = text.split(/(?=\b\d+[\.\)])/);
+  const serialMatch = text.split(/(?=\b\d+[.)])/);
   if (serialMatch.length > 1) {
     return serialMatch
-      .map((item) => item.trim().replace(/^\d+[\.\)]\s*/, "").trim())
+      .map((item) => item.trim().replace(/^\d+[.)]\s*/, "").trim())
       .filter(Boolean);
   }
 
@@ -187,38 +198,6 @@ const warrantyKey = (w: WarrantyRecord) => w.id || w.warrantyNumber || w.orderNu
 /* Small building blocks                                               */
 /* ------------------------------------------------------------------ */
 
-const Panel: React.FC<{ className?: string; children: React.ReactNode }> = ({
-  className = "",
-  children,
-}) => (
-  <section
-    className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-6 print:mb-3 print:rounded-none print:border-0 print:border-b print:border-neutral-300 print:bg-transparent print:p-0 print:pb-3 print:shadow-none ${className}`}
-  >
-    {children}
-  </section>
-);
-
-const PanelTitle: React.FC<{ children: React.ReactNode; aside?: React.ReactNode }> = ({
-  children,
-  aside,
-}) => (
-  <div className="mb-4 flex items-baseline justify-between gap-3">
-    <h2 className="text-sm font-bold text-slate-900 dark:text-white print:text-[10pt]">{children}</h2>
-    {aside && <span className="text-xs text-slate-500 dark:text-neutral-400">{aside}</span>}
-  </div>
-);
-
-const StatusChip: React.FC<{ status: WarrantyStatus; className?: string }> = ({
-  status,
-  className = "",
-}) => (
-  <span
-    className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${TONE[status.tone].chip} print:border print:border-neutral-400 print:bg-transparent print:text-neutral-900 ${className}`}
-  >
-    {status.label}
-  </span>
-);
-
 const CopyButton: React.FC<{ copied: boolean; label: string; onClick: () => void }> = ({
   copied,
   label,
@@ -233,15 +212,6 @@ const CopyButton: React.FC<{ copied: boolean; label: string; onClick: () => void
   >
     {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
   </button>
-);
-
-const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-    <dt className="text-sm text-slate-500 dark:text-neutral-400 print:text-[9pt]">{label}</dt>
-    <dd className="flex min-w-0 items-center gap-0.5 text-right text-sm font-semibold text-slate-900 dark:text-white print:text-[9pt]">
-      {children}
-    </dd>
-  </div>
 );
 
 const ListSkeleton = () => (
@@ -272,11 +242,24 @@ const ListSkeleton = () => (
 /* Component                                                           */
 /* ------------------------------------------------------------------ */
 
-export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
+export const WarrantyTab: React.FC<WarrantyTabProps> = ({
+  user,
+  initialWarrantyId,
+  onInitialHandled,
+  onGoHome,
+}) => {
   const [allWarranties, setAllWarranties] = useState<WarrantyRecord[]>([]);
   const [linkedKeys, setLinkedKeys] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [selectedWarrantyId, setSelectedWarrantyId] = useState<string | null>(null);
+  const [selectedWarrantyId, setSelectedWarrantyId] = useState<string | null>(
+    initialWarrantyId || null
+  );
+
+  useEffect(() => {
+    if (!initialWarrantyId) return;
+    setSelectedWarrantyId(initialWarrantyId);
+    if (onInitialHandled) onInitialHandled();
+  }, [initialWarrantyId, onInitialHandled]);
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [linkInput, setLinkInput] = useState<string>("");
   const [linkError, setLinkError] = useState<string>("");
@@ -286,6 +269,7 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [unlinkTarget, setUnlinkTarget] = useState<WarrantyRecord | null>(null);
   const [termsOpen, setTermsOpen] = useState<boolean>(false);
+  const [downloadingType, setDownloadingType] = useState<"card" | "detailed" | null>(null);
 
   const linkInputRef = useRef<HTMLInputElement>(null);
   const isFirstRender = useRef(true);
@@ -293,7 +277,32 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
   const { get: getSetting } = useSiteSettings();
   const storeName = getSetting("store_name") || "Decor Drapes Instyle";
   const supportPhone = getSetting("primary_phone") || "+91 98459 18992";
+  const supportEmail = getSetting("primary_email") || "contact@decordrapesinstyle.com";
   const supportWhatsapp = getSetting("primary_whatsapp") || "919842918992";
+
+  const handleDownloadPdf = async (type: "card" | "detailed") => {
+    if (!activeWarranty || downloadingType) return;
+    setDownloadingType(type);
+    try {
+      const opts = {
+        storeName,
+        phone: supportPhone,
+        email: supportEmail,
+      };
+      if (type === "card") {
+        await downloadWarrantyCardPdf(activeWarranty, opts);
+        toast.success("Certificate card PDF downloaded");
+      } else {
+        await downloadWarrantyDetailedPdf(activeWarranty, opts);
+        toast.success("Detailed A4 PDF downloaded");
+      }
+    } catch (err) {
+      console.error("Warranty PDF error:", err);
+      toast.error("Could not download PDF");
+    } finally {
+      setDownloadingType(null);
+    }
+  };
 
   const userEmail = norm(user?.email);
   const userPhone = (user?.phone || "").replace(/\D/g, "");
@@ -792,15 +801,41 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
           deskEyebrow="Warranty certificate"
           deskTitle={activeWarranty.warrantyNumber}
           onBack={() => setSelectedWarrantyId(null)}
+          mobileOnlyBack={false}
           extra={
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
-            >
-              <Printer size={14} />
-              <span>Print / PDF</span>
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  disabled={Boolean(downloadingType)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-slate-900"
+                >
+                  {downloadingType ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  <span>{downloadingType ? "Preparing…" : "Download"}</span>
+                  <ChevronDown size={13} className="opacity-70" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => handleDownloadPdf("card")}>
+                  <CreditCard />
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold">Certificate card</span>
+                    <span className="text-[10px] text-slate-400">Compact card with dates &amp; summary</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownloadPdf("detailed")}>
+                  <FileText />
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold">Detailed A4 PDF</span>
+                    <span className="text-[10px] text-slate-400">All products, specs &amp; terms</span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           }
         />
       ) : (
@@ -809,6 +844,7 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
           title="Warranty"
           deskTitle="Warranty certificates"
           onBack={onGoHome}
+          mobileOnlyBack={false}
           search={matchedWarranties.length > 2 ? searchFilter : undefined}
           setSearch={matchedWarranties.length > 2 ? setSearchFilter : undefined}
           placeholder="Search certificates..."
@@ -818,7 +854,7 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
                 type="button"
                 onClick={() => setShowLinkForm((open) => !open)}
                 aria-expanded={showLinkForm}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
               >
                 <Plus
                   size={14}
@@ -845,89 +881,14 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
           </p>
 
           {filteredWarranties.length > 0 ? (
-            <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredWarranties.map((w) => {
-                const status = getStatus(
-                  w.warranty?.status,
-                  w.warranty?.startDate,
-                  w.warranty?.endDate
-                );
-                const itemsCount = w.products?.length || 0;
-                const hasEnd = !!parseTime(w.warranty?.endDate);
-
-                return (
-                  <button
-                    key={w.id || w.warrantyNumber}
-                    type="button"
-                    onClick={() => openWarranty(w)}
-                    className="relative flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md active:scale-[.995] dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
-                  >
-                    <div className="p-4 pb-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <StatusChip status={status} />
-                        {status.timeText && (
-                          <span className="text-xs text-slate-500 dark:text-neutral-400">
-                            {status.timeText}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-3 truncate text-base font-bold text-slate-900 dark:text-white">
-                        {w.warrantyNumber || "—"}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-neutral-400">
-                        {w.orderNumber || w.quotationId
-                          ? `Order ${w.orderNumber || w.quotationId}`
-                          : "No order reference"}
-                      </p>
-
-                      {w.customer?.installationAddress ? (
-                        <p className="mt-2.5 flex items-start gap-1.5 text-xs text-slate-600 dark:text-neutral-400">
-                          <MapPin size={13} className="mt-0.5 shrink-0 text-slate-400" />
-                          <span className="line-clamp-1">{w.customer.installationAddress}</span>
-                        </p>
-                      ) : w.customer?.name ? (
-                        <p className="mt-2.5 truncate text-xs text-slate-600 dark:text-neutral-400">
-                          {w.customer.name}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                      <div className="min-w-0">
-                        <p className="text-xs text-slate-500 dark:text-neutral-400">
-                          {!hasEnd ? "Coverage" : status.tone === "expired" ? "Expired on" : "Valid until"}
-                        </p>
-                        <p className="mt-0.5 truncate text-sm font-semibold text-slate-900 dark:text-white">
-                          {hasEnd ? formatDate(w.warranty?.endDate) : coverageLabel(w)}
-                        </p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-neutral-400">
-                          <Package size={13} />
-                          {plural(itemsCount, "item")}
-                        </span>
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm dark:border dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                          <ChevronRight size={16} />
-                        </span>
-                      </div>
-                    </div>
-
-                    {status.remainingPct !== null && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-[3px] bg-slate-100 dark:bg-neutral-800"
-                      >
-                        <span
-                          className={`block h-full rounded-r-full ${TONE[status.tone].bar}`}
-                          style={{ width: `${status.remainingPct}%` }}
-                        />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <div className="stagger grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredWarranties.map((w) => (
+                <WarrantyCertificateCard
+                  key={w.id || w.warrantyNumber}
+                  warranty={w}
+                  onClick={() => openWarranty(w)}
+                />
+              ))}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
@@ -944,175 +905,231 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
         </div>
       )}
 
-      {/* Detail view */}
+      {/* Detail view: Minimal tactile certificate card + airy product list */}
       {!loading && activeWarranty && activeStatus && (
         <div
           key={warrantyKey(activeWarranty)}
-          className="w-rise print-clean grid gap-4 lg:grid-cols-3 lg:items-start print:block"
+          className="w-rise mx-auto max-w-4xl space-y-6"
         >
-          {/* Print-only heading */}
-          <div className="print-avoid-break mb-3 hidden border-b border-neutral-300 pb-3 print:block lg:col-span-3">
-            <p className="text-[9pt] font-semibold text-neutral-700">{storeName}</p>
-            <h1 className="mt-0.5 text-xl font-bold text-neutral-950">Warranty Certificate</h1>
-            <p className="mt-1 text-[9pt] text-neutral-700">
-              Warranty ID <strong className="text-black">{activeWarranty.warrantyNumber}</strong>
-              {activeWarranty.orderNumber && (
-                <>
-                  {"  "}Order <strong className="text-black">{activeWarranty.orderNumber}</strong>
-                </>
-              )}
-            </p>
-          </div>
+          {/* Minimal, borderless silky certificate hero card */}
+          <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#faf9f6] via-[#f1f0eb] to-[#e8ecf1] p-6 shadow-[0_18px_46px_-22px_rgba(15,23,42,0.22)] sm:p-9 dark:from-[#1d2026] dark:via-[#14161a] dark:to-[#0f1115] dark:shadow-[0_22px_50px_-24px_rgba(0,0,0,0.85)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 600 320"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              preserveAspectRatio="xMaxYMax slice"
+            >
+              <circle
+                cx="560"
+                cy="300"
+                r="190"
+                fill="none"
+                className="stroke-slate-900/[0.045] dark:stroke-white/[0.05]"
+                strokeWidth="1"
+              />
+              <circle
+                cx="560"
+                cy="300"
+                r="270"
+                fill="none"
+                className="stroke-slate-900/[0.03] dark:stroke-white/[0.035]"
+                strokeWidth="1"
+              />
+            </svg>
 
-          {/* Summary + customer */}
-          <aside className="space-y-4 lg:sticky lg:top-28 lg:col-start-3 lg:row-start-1 print:static print:space-y-0">
-            <Panel className="print-avoid-break">
-              <div className="flex items-center justify-between gap-3">
-                <StatusChip status={activeStatus} />
-                {activeStatus.timeText && (
-                  <span className="text-xs text-slate-500 dark:text-neutral-400 print:hidden">
-                    {activeStatus.timeText}
-                  </span>
-                )}
-              </div>
+            <img
+              src="/logos/instyle-emblem.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-10 -right-8 h-52 w-52 select-none object-contain opacity-[0.045] grayscale dark:opacity-[0.06] dark:invert"
+            />
 
-              {parseTime(activeWarranty.warranty?.endDate) !== null && (
-                <div className="mt-5">
-                  <p className="text-xs text-slate-500 dark:text-neutral-400">
-                    {activeStatus.tone === "expired" ? "Expired on" : "Valid until"}
-                  </p>
-                  <p className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white print:text-lg">
-                    {formatDate(activeWarranty.warranty?.endDate)}
-                  </p>
-                  {activeStatus.remainingPct !== null && (
-                    <div
-                      aria-hidden="true"
-                      className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-neutral-800 print:hidden"
-                    >
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-700 ease-out ${TONE[activeStatus.tone].bar}`}
-                        style={{ width: `${activeStatus.remainingPct}%` }}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <dl className="mt-5 divide-y divide-slate-100 border-t border-slate-100 pt-4 dark:divide-neutral-800 dark:border-neutral-800 print:divide-neutral-200 print:border-neutral-300">
-                <Fact label="Warranty ID">
-                  <span className="truncate">{activeWarranty.warrantyNumber}</span>
-                  <CopyButton
-                    copied={copiedKey === "warrantyNum"}
-                    label="Copy Warranty ID"
-                    onClick={() => copyToClipboard(activeWarranty.warrantyNumber, "warrantyNum")}
+            <div className="relative">
+              {/* Brand + clean status text (no dot) */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/logos/instyle-emblem.png"
+                    alt={storeName}
+                    className="h-6 w-6 object-contain opacity-90 dark:invert"
                   />
-                </Fact>
-                <Fact label="Order number">
-                  <span className="truncate">{activeWarranty.orderNumber || "—"}</span>
-                  {activeWarranty.orderNumber && (
+                  <span className="text-sm font-semibold tracking-tight text-slate-800 dark:text-neutral-100">
+                    {storeName}
+                  </span>
+                </div>
+                <span
+                  className={`text-xs font-bold tracking-tight ${
+                    activeStatus.tone === "active"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : activeStatus.tone === "soon"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {activeStatus.tone === "expired"
+                    ? "Expired"
+                    : activeStatus.timeText
+                    ? `${activeStatus.label} · ${activeStatus.timeText}`
+                    : activeStatus.label}
+                </span>
+              </div>
+
+              {/* Focal point: Holder name */}
+              <div className="mt-8">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500/80 dark:text-neutral-400">
+                  Certificate of Warranty · Registered to
+                </p>
+                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                  {activeWarranty.customer?.name || user.displayName || "Valued Customer"}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+                  {[
+                    activeWarranty.customer?.installationAddress ||
+                      activeWarranty.customer?.address,
+                    activeWarranty.customer?.mobile || user.phone,
+                  ]
+                    .filter(Boolean)
+                    .join("  ·  ")}
+                </p>
+              </div>
+
+              {/* Minimal 4-column summary */}
+              <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-900/[0.08] pt-5 sm:grid-cols-4 dark:border-white/[0.08]">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                    Certificate
+                  </p>
+                  <div className="mt-1 flex items-center gap-0.5">
+                    <span className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                      {activeWarranty.warrantyNumber}
+                    </span>
                     <CopyButton
-                      copied={copiedKey === "orderNum"}
-                      label="Copy order number"
-                      onClick={() => copyToClipboard(activeWarranty.orderNumber, "orderNum")}
+                      copied={copiedKey === "warrantyNum"}
+                      label="Copy Certificate ID"
+                      onClick={() =>
+                        copyToClipboard(activeWarranty.warrantyNumber, "warrantyNum")
+                      }
                     />
-                  )}
-                </Fact>
-                {activeWarranty.quotationId && (
-                  <Fact label="Quotation">
-                    <span className="truncate">{activeWarranty.quotationId}</span>
-                  </Fact>
-                )}
-                <Fact label="Coverage">{coverageLabel(activeWarranty)}</Fact>
-                <Fact label="Effective from">{formatDate(activeWarranty.warranty?.startDate)}</Fact>
-              </dl>
+                  </div>
+                </div>
 
-              <a
-                href={`https://wa.me/${supportWhatsapp}?text=${encodeURIComponent(
-                  `Hello ${storeName}, I am contacting you regarding warranty claim for Warranty No: ${activeWarranty.warrantyNumber} (Order: ${activeWarranty.orderNumber}).`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="no-print mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-              >
-                <MessageCircle size={16} />
-                <span>Raise a claim on WhatsApp</span>
-              </a>
-            </Panel>
-
-            <Panel className="print-avoid-break">
-              <PanelTitle>Registered to</PanelTitle>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {activeWarranty.customer?.name || user.displayName || "Customer"}
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                    Registered
                   </p>
-                  <p className="mt-0.5 break-words text-sm text-slate-500 dark:text-neutral-400">
-                    {activeWarranty.customer?.mobile || user.phone || "—"}
-                  </p>
-                  <p className="break-all text-sm text-slate-500 dark:text-neutral-400">
-                    {activeWarranty.customer?.email || user.email || ""}
+                  <p className="mt-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                    {formatDate(activeWarranty.warranty?.startDate)}
                   </p>
                 </div>
 
-                {activeWarranty.customer?.installationAddress && (
-                  <div>
-                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-neutral-400">
-                      <MapPin size={13} /> Installation site
-                    </p>
-                    <p className="mt-0.5 text-sm leading-relaxed text-slate-700 dark:text-neutral-300">
-                      {activeWarranty.customer.installationAddress}
-                    </p>
-                  </div>
-                )}
-
-                {activeWarranty.customer?.address && (
-                  <div>
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">Billing address</p>
-                    <p className="mt-0.5 text-sm leading-relaxed text-slate-700 dark:text-neutral-300">
-                      {activeWarranty.customer.address}
-                    </p>
-                  </div>
-                )}
-
-                {activeWarranty.customer?.gstin && (
-                  <p className="text-xs text-slate-500 dark:text-neutral-400">
-                    GSTIN {activeWarranty.customer.gstin}
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                    {activeStatus.tone === "expired" ? "Expired" : "Valid till"}
                   </p>
+                  <p className="mt-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                    {parseTime(activeWarranty.warranty?.endDate) !== null
+                      ? formatDate(activeWarranty.warranty?.endDate)
+                      : coverageLabel(activeWarranty)}
+                  </p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                    Order ref
+                  </p>
+                  <p className="mt-1 truncate font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                    {activeWarranty.orderNumber || activeWarranty.quotationId || "—"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Subtle coverage bar */}
+              {activeStatus.remainingPct !== null && (
+                <div className="mt-5 h-[3px] overflow-hidden rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08]">
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-700 ease-out ${TONE[activeStatus.tone].bar}`}
+                    style={{ width: `${activeStatus.remainingPct}%` }}
+                  />
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(downloadingType)}
+                  onClick={() => handleDownloadPdf("card")}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-neutral-900"
+                >
+                  {downloadingType === "card" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <CreditCard size={14} />
+                  )}
+                  <span>Card PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(downloadingType)}
+                  onClick={() => handleDownloadPdf("detailed")}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-white/75 px-3.5 text-xs font-semibold text-slate-800 backdrop-blur transition hover:bg-white disabled:opacity-60 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+                >
+                  {downloadingType === "detailed" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <FileText size={14} />
+                  )}
+                  <span>Detailed A4</span>
+                </button>
+                <a
+                  href={`https://wa.me/${supportWhatsapp}?text=${encodeURIComponent(
+                    `Hello ${storeName}, I am contacting you regarding warranty claim for Warranty No: ${activeWarranty.warrantyNumber} (Order: ${activeWarranty.orderNumber}).`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/10 dark:text-emerald-300"
+                >
+                  <MessageCircle size={14} />
+                  <span>Raise claim</span>
+                </a>
+                {isLinked(activeWarranty) && !isAutoMatch(activeWarranty) && (
+                  <button
+                    type="button"
+                    onClick={() => setUnlinkTarget(activeWarranty)}
+                    className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-400 dark:hover:text-rose-400"
+                  >
+                    <Trash2 size={13} />
+                    <span>Remove</span>
+                  </button>
                 )}
               </div>
-            </Panel>
+            </div>
+          </section>
 
-            {isLinked(activeWarranty) && !isAutoMatch(activeWarranty) && (
-              <button
-                type="button"
-                onClick={() => setUnlinkTarget(activeWarranty)}
-                className="no-print inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-neutral-400 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
-              >
-                <Trash2 size={14} />
-                <span>Remove from my profile</span>
-              </button>
-            )}
-          </aside>
+          {/* Clean minimal Covered Products list (no cluttered boxes) */}
+          <section className="space-y-2">
+            <div className="flex items-baseline justify-between px-1">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Covered items
+              </h3>
+              <span className="text-xs text-slate-400 dark:text-neutral-500">
+                {plural(activeWarranty.products?.length || 0, "product")} ·{" "}
+                {coverageLabel(activeWarranty)}
+              </span>
+            </div>
 
-          {/* Products, totals, terms */}
-          <div className="space-y-4 lg:col-span-2 lg:col-start-1 lg:row-start-1 print:space-y-0">
-            <Panel>
-              <PanelTitle aside={plural(activeWarranty.products?.length || 0, "item")}>
-                Covered products
-              </PanelTitle>
-
-              {/* Screen list */}
-              <ul className="no-print divide-y divide-slate-100 dark:divide-neutral-800">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+              <ul className="divide-y divide-slate-100 dark:divide-neutral-800">
                 {activeWarranty.products?.map((item: WarrantyProductItem, idx: number) => {
                   const noWarranty = hasNoWarranty(item);
                   return (
-                    <li key={item.id || idx} className="flex gap-3.5 py-4 first:pt-0 last:pb-0 sm:gap-4">
+                    <li key={item.id || idx} className="flex gap-4 px-5 py-4">
                       {item.productImage ? (
                         <button
                           type="button"
                           onClick={() => setPreviewImage(item.productImage || null)}
                           aria-label={`Enlarge image of ${item.productName}`}
-                          className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 transition hover:border-slate-300 dark:border-neutral-700 dark:bg-neutral-800 sm:h-20 sm:w-20"
+                          className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl bg-slate-50 p-1 transition hover:opacity-90 dark:bg-neutral-800"
                         >
                           <img
                             src={item.productImage}
@@ -1122,66 +1139,55 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
                           />
                         </button>
                       ) : (
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-300 dark:bg-neutral-800 dark:text-neutral-600 sm:h-20 sm:w-20">
-                          <Package size={22} />
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-300 dark:bg-neutral-800 dark:text-neutral-600">
+                          <Package size={20} />
                         </div>
                       )}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-white">
+                            <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">
                               {item.productName}
                             </p>
-                            {item.productCode && (
-                              <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                                Code {item.productCode}
-                              </p>
-                            )}
-                          </div>
-                          {item.totalAmount ? (
-                            <p className="shrink-0 text-sm font-semibold text-slate-900 dark:text-white">
-                              {inr(item.totalAmount)}
+                            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-neutral-500">
+                              {[
+                                item.productCategory,
+                                item.productCode ? `Code ${item.productCode}` : "",
+                                item.id ? `ID ${item.id}` : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </p>
-                          ) : null}
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p
+                              className={`text-xs font-semibold ${
+                                noWarranty
+                                  ? "text-rose-600 dark:text-rose-400"
+                                  : "text-emerald-600 dark:text-emerald-400"
+                              }`}
+                            >
+                              {noWarranty
+                                ? "No warranty"
+                                : item.warrantyPeriod || coverageLabel(activeWarranty)}
+                            </p>
+                            {item.totalAmount ? (
+                              <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-neutral-400">
+                                {inr(item.totalAmount)}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                          {noWarranty ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                              <ShieldAlert size={12} />
-                              No warranty
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              <ShieldCheck size={12} />
-                              {item.warrantyPeriod || "Covered"}
-                            </span>
-                          )}
-
-                          <span className="inline-flex items-center gap-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                            Item ID {item.id}
-                            <CopyButton
-                              copied={copiedKey === `item_${item.id}`}
-                              label="Copy item ID"
-                              onClick={() => copyToClipboard(item.id, `item_${item.id}`)}
-                            />
-                          </span>
-                        </div>
-
-                        {noWarranty && item.noWarrantyReason && (
+                        {(item.productSpecification ||
+                          item.productSpecificWarranty ||
+                          item.noWarrantyReason) && (
                           <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-                            {item.noWarrantyReason}
-                          </p>
-                        )}
-                        {!noWarranty && item.productSpecificWarranty && (
-                          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-neutral-300">
-                            {item.productSpecificWarranty}
-                          </p>
-                        )}
-                        {item.productSpecification && (
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-                            {item.productSpecification}
+                            {noWarranty
+                              ? item.noWarrantyReason || item.productSpecification
+                              : item.productSpecificWarranty ||
+                                item.productSpecification}
                           </p>
                         )}
                       </div>
@@ -1189,139 +1195,51 @@ export const WarrantyTab: React.FC<WarrantyTabProps> = ({ user, onGoHome }) => {
                   );
                 })}
               </ul>
-
-              {/* Print table */}
-              <div className="hidden w-full print:block">
-                <table className="print-table w-full border-collapse text-left">
-                  <thead>
-                    <tr>
-                      <th className="w-8">#</th>
-                      <th className="w-28">Item ID</th>
-                      <th>Product &amp; specification</th>
-                      <th className="w-28">Code</th>
-                      <th className="w-32">Warranty</th>
-                      <th className="w-24 text-right">Valid until</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activeWarranty.products?.map((item: WarrantyProductItem, idx: number) => {
-                      const noWarranty = hasNoWarranty(item);
-                      return (
-                        <tr key={item.id || idx} className="print-row">
-                          <td>{idx + 1}</td>
-                          <td className="font-semibold">{item.id}</td>
-                          <td>
-                            <span className="block font-semibold">{item.productName}</span>
-                            {item.productSpecification && (
-                              <span className="block leading-snug text-neutral-600">
-                                {item.productSpecification}
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <span className="block">{item.productCode || "—"}</span>
-                            {item.productCategory && (
-                              <span className="block text-neutral-500">{item.productCategory}</span>
-                            )}
-                          </td>
-                          <td>
-                            {noWarranty ? (
-                              <span className="font-bold text-rose-700">No warranty</span>
-                            ) : (
-                              <span className="font-semibold">
-                                {item.warrantyPeriod || coverageLabel(activeWarranty)}
-                              </span>
-                            )}
-                          </td>
-                          <td className="text-right">
-                            {noWarranty ? "—" : formatDate(activeWarranty.warranty?.endDate)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-
-            {activeWarranty.summary && (
-              <Panel className="print-avoid-break">
-                <dl className="space-y-2 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500 dark:text-neutral-400">Items</dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
-                      {activeWarranty.summary.totalProducts}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500 dark:text-neutral-400">Subtotal</dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
-                      {inr(activeWarranty.summary.subTotal)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500 dark:text-neutral-400">GST</dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
-                      {inr(activeWarranty.summary.totalGst)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3 border-t border-slate-100 pt-3 text-base dark:border-neutral-800 print:border-neutral-300">
-                    <dt className="font-bold text-slate-900 dark:text-white">Grand total</dt>
-                    <dd className="font-bold text-slate-900 dark:text-white">
-                      {inr(activeWarranty.summary.grandTotal)}
-                    </dd>
-                  </div>
-                </dl>
-              </Panel>
-            )}
-
-            {termsList.length > 0 && (
-              <Panel className="print-avoid-break">
-                <PanelTitle>Terms and conditions</PanelTitle>
-                <ol className="space-y-2.5 text-sm leading-relaxed text-slate-600 dark:text-neutral-400 print:space-y-1.5 print:text-[8.5pt] print:text-neutral-800">
-                  {termsList.map((term, idx) => (
-                    <li
-                      key={idx}
-                      className={`gap-3 ${
-                        idx >= TERMS_PREVIEW_COUNT && !termsOpen ? "hidden print:flex" : "flex"
-                      }`}
-                    >
-                      <span className="w-5 shrink-0 text-slate-400 dark:text-neutral-500 print:text-neutral-600">
-                        {idx + 1}.
-                      </span>
-                      <span>{term}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                {termsList.length > TERMS_PREVIEW_COUNT && (
-                  <button
-                    type="button"
-                    onClick={() => setTermsOpen((open) => !open)}
-                    aria-expanded={termsOpen}
-                    className="no-print mt-4 inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-slate-900 dark:text-white"
-                  >
-                    <span>
-                      {termsOpen
-                        ? "Show fewer"
-                        : `Show all ${termsList.length} terms`}
-                    </span>
-                    <ChevronDown
-                      size={15}
-                      className={`transition-transform duration-300 ${termsOpen ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                )}
-              </Panel>
-            )}
-
-            {/* Print footer */}
-            <div className="print-avoid-break hidden items-center justify-between border-t border-neutral-300 pt-3 text-[7.5pt] text-neutral-600 print:flex">
-              <span>Verified certificate, digitally tracked</span>
-              <span>Issued by {storeName}</span>
-              <span>Valid across authorised service locations</span>
             </div>
-          </div>
+          </section>
+
+          {/* Compact Terms & Conditions */}
+          {termsList.length > 0 && (
+            <section className="px-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+                Terms &amp; conditions
+              </h3>
+              <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+                {termsList.map((term, idx) => (
+                  <li
+                    key={idx}
+                    className={`gap-2.5 ${
+                      idx >= TERMS_PREVIEW_COUNT && !termsOpen ? "hidden" : "flex"
+                    }`}
+                  >
+                    <span className="w-4 shrink-0 tabular-nums text-slate-400">
+                      {idx + 1}.
+                    </span>
+                    <span>{term}</span>
+                  </li>
+                ))}
+              </ol>
+
+              {termsList.length > TERMS_PREVIEW_COUNT && (
+                <button
+                  type="button"
+                  onClick={() => setTermsOpen((open) => !open)}
+                  aria-expanded={termsOpen}
+                  className="mt-3 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-neutral-300 dark:hover:text-white"
+                >
+                  <span>
+                    {termsOpen
+                      ? "Show fewer"
+                      : `Show all ${termsList.length} terms`}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${termsOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+              )}
+            </section>
+          )}
         </div>
       )}
 

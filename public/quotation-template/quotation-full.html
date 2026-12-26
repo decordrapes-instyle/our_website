@@ -1,0 +1,4372 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Comfortaa:wght@300;400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <title>Quotation</title>
+  <script>
+    try {
+      if (window.location && window.location.origin && window.location.origin !== "null") {
+        var base = document.createElement("base");
+        base.href = window.location.origin + "/";
+        document.head.appendChild(base);
+      }
+    } catch (e) {}
+  </script>
+  <style>
+.icon-svg,
+.icon-svg-small {
+    stroke-width: 2;
+    color: #94a3b8
+}
+
+.table tbody td,
+.table thead th {
+    padding: 8px 10px
+}
+
+.page,
+body {
+    overflow: visible
+}
+
+.consolidated-table,
+.table {
+    border-collapse: separate;
+    border-spacing: 0
+}
+
+.consolidated-table thead th,
+.table tbody td,
+.table thead th {
+    border-bottom: 1px solid rgba(160, 170, 185, .4)
+}
+
+.muted {
+    font-style: italic;
+    text-align: center
+}
+
+.page-break-indicator,
+.qr-label,
+.subheader-label {
+    text-transform: uppercase
+}
+
+@page {
+    size: A4;
+    margin: 0
+}
+
+body {
+    font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #fafbfc;
+    padding: 0;
+    margin: 0;
+    color: #5a6780;
+    font-size: 12px;
+    line-height: 1.4
+}
+
+.page {
+    background: #fff;
+    padding: 8px 20px 16px;
+    max-width: 210mm;
+    min-height: auto;
+    margin: 0 auto;
+    page-break-after: auto
+}
+
+.customer-section,
+.header {
+    margin-bottom: 12px
+}
+
+.customer-section,
+.header,
+.table thead {
+    page-break-after: avoid
+}
+
+.page-break {
+    page-break-before: always
+}
+
+.header {
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(203, 213, 225, .3)
+}
+
+.header-content {
+    display: flex;
+    gap: 12px;
+    flex-direction: column;
+    align-content: center;
+    justify-content: center;
+    align-items: center
+}
+
+.logo-container {
+    width: 200px;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0
+}
+
+.logo-container img {
+    width: 200px;
+    height: auto;
+    display: block;
+    max-width: 100%
+}
+
+.logo-fallback {
+    height: auto;
+    width: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    font-size: 32px;
+    border-radius: 12px
+}
+
+.amount-card,
+.card,
+.payment-card,
+.table {
+    background: #fff
+}
+
+.company-info,
+.customer-info {
+    flex: 1
+}
+
+.company-details-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    justify-content: center
+}
+
+.company-detail-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.4;
+    flex-wrap: wrap
+}
+
+.address-only {
+    font-size: 16px;
+    color: #232323
+}
+
+#companyAddressRow {
+    font-size: 15px;
+    color: #1a1a1a
+}
+
+.company-detail-item .separator {
+    margin: 0 3px;
+    color: #cbd5e1
+}
+
+.icon-svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0
+}
+
+.card-title .icon-svg,
+.card-title .icon-svg-small,
+.icon-svg-small {
+    width: 12px;
+    height: 12px
+}
+
+.icon-svg-small {
+    flex-shrink: 0
+}
+
+.quotation-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+    justify-content: flex-start;
+    min-width: 140px
+}
+
+.subheader-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-end;
+    text-align: right
+}
+
+.subheader-label {
+    font-size: 9px;
+    color: #94a3b8;
+    letter-spacing: .5px;
+    font-weight: 500
+}
+
+.card-title,
+.quotation-title {
+    color: #475569;
+    display: flex;
+    letter-spacing: .5px
+}
+
+.subheader-item strong {
+    font-size: 13px;
+    color: #334155;
+    font-weight: 600
+}
+
+.grand span,
+.totals-row strong {
+    font-size: 12px;
+    color: #334155;
+    font-weight: 600
+}
+
+.customer-wrapper {
+    display: flex;
+    gap: 16px;
+    align-items: stretch
+}
+
+.customer-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column
+}
+
+.card {
+    border-radius: 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(160, 170, 185, .4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03)
+}
+
+.quotation-title {
+    font-weight: 600;
+    margin-bottom: 10px;
+    font-size: 14px;
+    justify-content: flex-end;
+    align-items: center
+}
+
+.card-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 11px;
+    align-items: center;
+    gap: 5px
+}
+
+.customer-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1
+}
+
+.customer-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px
+}
+
+.customer-logo {
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    flex-shrink: 0
+}
+
+.customer-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: #94a3b8;
+    stroke-width: 2
+}
+
+.customer-name {
+    font-weight: 700;
+    font-size: 14px;
+    margin: 0;
+    color: #1e293b;
+    line-height: 1.3
+}
+
+.customer-details-list,
+.quotation-details-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px
+}
+
+.customer-detail-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #64748b;
+    line-height: 1.4
+}
+
+.customer-detail-item .icon-svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: #94a3b8
+}
+
+.customer-contact-row {
+    flex-wrap: wrap;
+    gap: 4px
+}
+
+.customer-contact-row .separator {
+    margin: 0 4px;
+    color: #cbd5e1
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(160, 170, 185, .4);
+    page-break-inside: auto
+}
+
+.summary-section,
+.table tbody tr {
+    page-break-inside: avoid
+}
+
+.table thead {
+    display: table-header-group
+}
+
+.table thead th {
+    background: #f8fafc;
+    font-size: 12px;
+    text-align: left;
+    color: #334155;
+    font-weight: 600;
+    letter-spacing: .5px
+}
+
+.table thead th:first-child {
+    border-top-left-radius: 6px;
+    width: 25px;
+    text-align: center
+}
+
+.table tbody {
+    display: table-row-group
+}
+
+.table tbody td {
+    font-size: 10px;
+    color: #475569;
+    line-height: 1.4
+}
+
+.table tbody td.serial-number {
+    text-align: center;
+    font-weight: 600;
+    color: #64748b;
+    width: 25px;
+    font-size: 10px
+}
+
+.table tbody td.col-center {
+    text-align: center !important;
+    white-space: nowrap
+}
+
+.table tbody,
+td.col-right {
+    text-align: right;
+    white-space: nowrap
+}
+
+td.col-left {
+    text-align: left !important;
+    white-space: nowrap
+}
+
+.consolidated-table tbody tr:last-child td,
+.table tbody tr:last-child td,
+.totals-row:last-child {
+    border-bottom: none
+}
+
+.empty-state {
+    text-align: center;
+    color: #cbd5e1;
+    padding: 20px !important;
+    font-size: 10px
+}
+
+.summary-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px
+}
+
+.totals-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 11px;
+    border-bottom: 1px solid rgba(203, 213, 225, .1)
+}
+
+.totals-row span {
+    color: #64748b;
+    font-weight: 500
+}
+
+.grand {
+    border-top: 2px solid rgba(203, 213, 225, .3);
+    margin-top: 6px;
+    padding-top: 10px;
+    background: #f8fafc;
+    margin-left: -12px;
+    margin-right: -12px;
+    margin-bottom: -10px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-radius: 0 0 6px 6px
+}
+
+.grand strong {
+    font-size: 16px;
+    color: #1e293b;
+    font-weight: 700
+}
+
+.payment-content {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+}
+
+.payment-left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.item-specs {
+    font-size: 9px;
+    color: #64748b;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+.item-specs-dim {
+    font-weight: 600;
+    color: #334155;
+}
+
+.item-specs-addon {
+    color: #475569;
+}
+
+.payment-bank-name {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 5px;
+  line-height: 1.3;
+}
+.payment-info-text,
+.payment-text {
+    gap: 5px;
+    color: #475569;
+    line-height: 1.6;
+    display: flex
+}
+
+.payment-info-text {
+    flex-direction: column;
+    font-size: 10px
+}
+
+.payment-text {
+    margin: 0;
+    font-size: 8px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: row;
+    padding: 3px 4px;
+    border-radius: 4px;
+    border: 1px solid rgba(203, 213, 225, .2);
+    text-align: left
+}
+
+.muted,
+.qr-label {
+    font-size: 9px;
+    margin: 0
+}
+
+.qr-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    width: 76px;
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid rgba(203, 213, 225, .3);
+    min-height: 76px
+}
+
+.qr-wrapper,
+.quotation-card,
+.terms-list {
+    flex-direction: column;
+    display: flex
+}
+
+.qr-wrapper {
+    position: relative;
+    align-items: center;
+    width: 100%;
+}
+
+.qr-code-box {
+    position: relative;
+    display: inline-block;
+    width: 72px;
+    height: 72px;
+    line-height: 0;
+}
+
+.qr-image {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    display: block;
+}
+
+.qr-center-logo-wrap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 18px;
+    height: 18px;
+    background: #ffffff;
+    border-radius: 3px;
+    padding: 1.5px;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.qr-center-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.qr-label {
+    color: #64748b;
+    letter-spacing: .4px;
+    font-weight: 600;
+    font-size: 8px;
+    margin-top: 3px;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.muted {
+    color: #cbd5e1;
+    padding: 6px
+}
+
+.terms-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 10px;
+    color: #64748b;
+    gap: 4px;
+    line-height: 1.5
+}
+
+.terms-list li {
+    margin: 0
+}
+
+.amount-words {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.6;
+    padding: 10px 0;
+    font-weight: 600;
+    margin-top: 8px;
+    margin-bottom: 0
+}
+
+.amount-words.no-terms {
+    margin-bottom: 0;
+    padding-bottom: 0
+}
+
+.addon-inline {
+    font-size: 9px;
+    font-style: italic;
+    color: #64748b;
+    font-weight: 400
+}
+
+.page {
+    height: auto
+}
+
+.quotation-card {
+    width: 100%;
+    max-width: 150px
+}
+
+.quotation-block {
+    display: flex;
+    flex-direction: column;
+    flex: 1
+}
+
+.quotation-item,
+.watermark {
+    align-items: center;
+    display: flex
+}
+
+.quotation-item {
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.quotation-header {
+    color: #df2525;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between
+}
+
+.watermark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: .07;
+    z-index: 1;
+    pointer-events: none;
+    width: 400px;
+    height: 400px;
+    justify-content: center
+}
+
+.watermark-image {
+    max-width: 60%;
+    max-height: 60%;
+    object-fit: contain
+}
+
+.watermark-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 120px;
+    font-weight: 700;
+    color: #e2e8f0;
+    text-align: center;
+    opacity: .7
+}
+
+.page {
+    position: relative;
+    z-index: 0
+}
+
+@media print {
+    body {
+        background: #fff;
+        padding: 0
+    }
+
+    .page {
+        box-shadow: none;
+        margin: 0;
+        padding: 6mm 15mm 12mm;
+        min-height: auto;
+        height: auto;
+        page-break-after: auto
+    }
+
+    .table tbody tr {
+        page-break-inside: avoid
+    }
+
+    .table thead {
+        display: table-header-group
+    }
+
+    .watermark {
+        opacity: .07
+    }
+}
+
+.consolidated-section {
+    margin-bottom: 15px;
+    page-break-after: avoid
+}
+
+.consolidated-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #475569;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid rgba(203, 213, 225, .3)
+}
+
+.consolidated-table {
+    width: 100%;
+    margin-bottom: 12px;
+    border: 1px solid rgba(160, 170, 185, .4);
+    border-radius: 6px;
+    overflow: hidden
+}
+
+.consolidated-table thead th {
+    background: #f8fafc;
+    padding: 10px 12px;
+    font-size: 11px;
+    text-align: left;
+    color: #334155;
+    font-weight: 600;
+    white-space: nowrap
+}
+
+.consolidated-table tbody td {
+    padding: 10px 12px;
+    font-size: 11px;
+    border-bottom: 1px solid rgba(203, 213, 225, .2);
+    color: #475569;
+    vertical-align: middle
+}
+
+.consolidated-product-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px
+}
+
+.consolidated-product-name {
+    font-weight: 600;
+    color: #334155;
+    font-size: 12px
+}
+
+.consolidated-product-meta {
+    font-size: 10px;
+    color: #94a3b8;
+    display: flex;
+    align-items: center
+}
+
+.consolidated-quantity-total,
+.consolidated-unit-value {
+    font-weight: 600;
+    color: #334155;
+    font-size: 11px
+}
+
+.consolidated-unit-label {
+    font-size: 10px;
+    color: #94a3b8;
+    margin-left: 3px
+}
+
+.detailed-section-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #475569;
+    margin: 0 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid rgba(203, 213, 225, .3)
+}
+
+.page-info {
+    text-align: right;
+    font-size: 9px;
+    color: #94a3b8;
+    margin-top: 5px;
+    font-weight: 500
+}
+
+.consolidated-page-indicator {
+    text-align: center;
+    font-size: 11px;
+    color: #64748b;
+    background: rgba(203, 213, 225, .1);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin: 0 0 15px;
+    font-weight: 600;
+    border: 1px solid rgba(203, 213, 225, .2)
+}
+
+.size-info {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 3px
+}
+
+.gst-rate-pill,
+.size-tag {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 9px
+}
+
+.size-tag {
+    background: rgba(148, 163, 184, .1);
+    border-radius: 3px;
+    margin-right: 4px;
+    margin-top: 2px
+}
+
+.gst-column {
+    text-align: center !important;
+    min-width: 100px;
+    white-space: nowrap
+}
+
+.item-meta,
+.item-name {
+    margin-bottom: 3px;
+    text-align: left !important
+}
+
+.gst-rate-pill {
+    border-radius: 10px;
+    font-weight: 600;
+    margin-left: 5px;
+    border: 1px solid
+}
+
+.gst-rate-pill-5 {
+    background: rgba(34, 197, 94, .1);
+    color: #166534;
+    border-color: rgba(34, 197, 94, .3)
+}
+
+.gst-rate-pill-12 {
+    background: rgba(239, 68, 68, .1);
+    color: #991b1b;
+    border-color: rgba(239, 68, 68, .3)
+}
+
+.gst-rate-pill-18 {
+    background: rgba(59, 130, 246, .1);
+    color: #1e40af;
+    border-color: rgba(59, 130, 246, .3)
+}
+
+.gst-rate-pill-other {
+    background: rgba(148, 163, 184, .1);
+    color: #475569;
+    border-color: rgba(148, 163, 184, .3)
+}
+
+.table thead th.col-unit {
+    width: 70px;
+    text-align: center
+}
+
+.table thead th.col-qty {
+    width: 30px;
+    text-align: right
+}
+
+.table thead th.col-rate {
+    width: 70px;
+    text-align: right
+}
+
+.table thead th.col-gst {
+    width: 100px;
+    text-align: right
+}
+
+.table thead th.col-amount {
+    width: 80px;
+    text-align: right
+}
+
+.item-name {
+    font-weight: 600;
+    font-size: 11px;
+    color: #334155
+}
+
+.item-meta {
+    font-size: 9px;
+    color: #94a3b8
+}
+
+.addons {
+    font-size: 9px;
+    color: #64748b;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 3px
+}
+
+.addon-tag,
+.size-inline-item strong {
+    color: #475569
+}
+
+.addon-tag {
+    background: rgba(148, 163, 184, .12);
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-size: 8px;
+    font-weight: 500
+}
+
+.page-break-indicator {
+    text-align: center;
+    font-size: 9px;
+    color: #94a3b8;
+    letter-spacing: .5px;
+    font-weight: 600;
+    margin: 8px 0 12px
+}
+
+.size-inline {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 3px;
+    text-align: left !important
+}
+
+.size-inline-item {
+    display: inline-block;
+    margin-right: 8px
+}
+
+.consolidated-table thead th:nth-child(3) {
+    width: 70px;
+    text-align: left
+}
+
+.consolidated-table thead th:nth-child(4) {
+    width: 70px
+}
+
+.consolidated-table thead th:nth-child(5) {
+    width: 100px;
+    text-align: center
+}
+
+.consolidated-table thead th:nth-child(6) {
+    width: 90px;
+    text-align: right
+}
+
+.terms-moved {
+    margin-top: 20px;
+    border-top: 1px solid rgba(203, 213, 225, .3);
+    padding-top: 15px
+}
+
+.consolidated-product-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%
+}
+
+.consolidated-product-meta span:not(.consolidated-product-code) {
+    font-size: clamp(10px, 1.2vw, 13px);
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.consolidated-product-code {
+    background: rgba(148, 163, 184, .1);
+    padding: 2px 6px;
+    border-radius: 12px;
+    font-weight: 500;
+    font-size: clamp(9px, 1.1vw, 12px);
+    flex-shrink: 0
+}
+
+.consolidated-quantity-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center
+}
+
+.consolidated-quantity-breakdown {
+    font-size: 9px;
+    color: #64748b;
+    display: flex;
+    gap: 4px;
+    align-items: center
+}
+
+.consolidated-quantity-breakdown span {
+    background: rgba(148, 163, 184, .1);
+    padding: 1px 4px;
+    border-radius: 3px
+}
+
+.hide-customer-details {
+    display: none !important
+}
+
+.amount-words.no-terms+.card {
+    border-top: none;
+    margin-top: 0;
+    padding-top: 0
+}
+
+.measurements-badges {
+    display: flex;
+    gap: 3px;
+    margin-top: 2px
+}
+
+.measurement-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 5px;
+    font-size: 8px;
+    background: #f5f5f5;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    color: #404040;
+    line-height: 1
+}
+
+.measurement-icon {
+    width: 8px;
+    height: 8px;
+    fill: #262626;
+    font-size: 8px;
+    font-weight: 600
+}
+
+.measurement-value {
+    font-size: 8px;
+    color: #525252
+}
+
+.confirmed-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: green;
+  font-size: 0.85em;
+}
+
+.pending-text {
+    font-size: 12px;
+    color: #f57c00
+}
+
+.valid-till {
+  display: block;
+  text-align: right;
+  color: orange;
+  font-size: 0.85em;
+  margin-top: 2px;
+}
+
+.date-text {
+  display: inline-block;
+  margin-left: 6px;
+}
+.quotation-date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.pending-text {
+  color: #f0ad4e;
+}
+
+.expired-text {
+  color: #d9534f;
+  font-weight: 600;
+}
+
+.paid-stamp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 95px;
+  min-height: 95px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 2px solid #16a34a;
+  background: rgba(34, 197, 94, 0.08);
+  color: #15803d;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.paid-stamp .paid-amount {
+  font-size: 13px;
+  margin-top: 2px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Payment history — shown on a quotation once it has picked up       */
+/* payments before being invoiced (confirm now, pay later).           */
+/* ------------------------------------------------------------------ */
+
+.transactions-card {
+  grid-column: 1 / -1;
+}
+
+.txn-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.txn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(203, 213, 225, .2);
+  font-size: 10px;
+}
+
+.txn-row:last-child {
+  border-bottom: none;
+}
+
+.txn-row-adjustment .txn-label {
+  font-style: italic;
+}
+
+.txn-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.txn-date {
+  color: #94a3b8;
+  font-size: 9px;
+}
+
+.txn-label {
+  color: #475569;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.txn-amount {
+  flex-shrink: 0;
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.txn-summary {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid rgba(203, 213, 225, .3);
+  font-size: 10px;
+  color: #64748b;
+}
+
+.txn-summary strong {
+  color: #1e293b;
+  margin-left: 4px;
+}
+
+/* ==================================================================
+   PAYMENT STATUS CARD
+   Shown in place of the Payment Details card whenever the document
+   already carries payment history.
+   ================================================================== */
+
+.payment-status-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.payment-status-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.payment-status-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.payment-status-icon.is-paid {
+    background: #16a34a;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, .25);
+}
+
+.payment-status-icon.is-due {
+    background: #d97706;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, .25);
+}
+
+.payment-status-icon svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke: currentColor;
+}
+
+.payment-status-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.payment-status-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 2px;
+    letter-spacing: -.1px;
+}
+
+.payment-status-heading.is-paid { color: #15803d; }
+.payment-status-heading.is-due  { color: #b45309; }
+
+.payment-status-sub {
+    font-size: 10px;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.payment-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+
+.payment-progress-fill {
+    height: 100%;
+    background: #16a34a;
+    border-radius: 3px;
+}
+
+.payment-progress-fill.is-due {
+    background: #d97706;
+}
+
+.payment-status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.payment-status-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.payment-status-grid span {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+.payment-status-grid strong {
+    font-size: 13px;
+    color: #1e293b;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.payment-status-note {
+    font-size: 9px;
+    color: #94a3b8;
+    margin: 0;
+    font-style: italic;
+}
+
+/* ==================================================================
+   PAYMENT PAGE
+   Appended as an extra page whenever payment history exists.
+   Uses generous A4-appropriate padding so nothing hugs the edges.
+   ================================================================== */
+
+.payment-page {
+    padding: 20mm 18mm 16mm;
+}
+
+.pay-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 245mm;
+}
+
+.pay-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 26px;
+}
+
+.pay-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pay-brand-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.pay-brand-logo-fallback {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    font-size: 12px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.pay-brand-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.2;
+}
+
+.pay-brand-name small {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: #94a3b8;
+    letter-spacing: .3px;
+    margin-top: 2px;
+}
+
+.pay-header-meta {
+    text-align: right;
+}
+
+.pay-header-meta .pay-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.pay-header-meta .pay-value {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 2px;
+}
+
+.pay-header-meta .pay-value.is-quotation {
+    color: #df2525;
+}
+
+.pay-header-meta .pay-value.is-invoice {
+    color: #15803d;
+}
+
+.pay-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+    letter-spacing: -.2px;
+    margin: 0 0 4px;
+}
+
+.pay-subtitle {
+    font-size: 11px;
+    color: #94a3b8;
+    margin: 0 0 26px;
+}
+
+.pay-section-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #94a3b8;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+.pay-history {
+    margin-bottom: 30px;
+}
+
+.pay-history-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+}
+
+.pay-history-table thead th {
+    text-align: left;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: #94a3b8;
+    font-weight: 600;
+    padding: 0 14px 10px 0;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.pay-history-table thead th.num {
+    text-align: right;
+    padding-right: 0;
+}
+
+.pay-history-table tbody td {
+    padding: 12px 14px 12px 0;
+    color: #475569;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.pay-history-table tbody tr:last-child td {
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.pay-history-table tbody td.date {
+    white-space: nowrap;
+    color: #334155;
+    font-weight: 500;
+    width: 110px;
+}
+
+.pay-history-table tbody td.mode {
+    width: 130px;
+}
+
+/* Minimal mode badge — plain uppercase text, no pill */
+.pay-pill {
+    display: inline-block;
+    padding: 0;
+    border-radius: 0;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .4px;
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    white-space: nowrap;
+    text-transform: uppercase;
+}
+
+.pay-history-table tbody td.ref {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.pay-history-table tbody td.ref .note {
+    display: block;
+    color: #94a3b8;
+    font-size: 10px;
+    margin-top: 2px;
+}
+
+.pay-history-table tbody td.num {
+    text-align: right;
+    padding-right: 0;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    letter-spacing: -.1px;
+}
+
+.pay-history-table tfoot td {
+    padding: 14px 14px 0 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #64748b;
+    font-weight: 600;
+    border-top: 1px solid #cbd5e1;
+}
+
+.pay-history-table tfoot td.num {
+    text-align: right;
+    padding-right: 0;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: #15803d;
+    letter-spacing: -.2px;
+    text-transform: none;
+}
+
+.pay-body-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+    align-items: start;
+    margin-bottom: 30px;
+}
+
+.pay-amount-rows,
+.pay-detail-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.pay-amount-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12px;
+}
+
+.pay-amount-row .pay-row-label {
+    color: #64748b;
+    font-weight: 400;
+}
+
+.pay-amount-row .pay-row-value {
+    color: #334155;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.pay-amount-row.total {
+    border-bottom: none;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 6px;
+    padding-top: 12px;
+}
+
+.pay-amount-row.total .pay-row-label {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.pay-amount-row.total .pay-row-value {
+    color: #1e293b;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -.3px;
+}
+
+.pay-amount-row.total .pay-row-value.is-paid {
+    color: #15803d;
+}
+
+.pay-amount-row.total .pay-row-value.is-due {
+    color: #b91c1c;
+}
+
+.pay-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    font-size: 11px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.pay-detail-row:last-of-type {
+    border-bottom: none;
+}
+
+.pay-detail-row .pay-row-label {
+    color: #94a3b8;
+    flex-shrink: 0;
+}
+
+.pay-detail-row .pay-row-value {
+    color: #334155;
+    font-weight: 500;
+    text-align: right;
+    word-break: break-word;
+}
+
+.pay-qr-block {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.pay-qr-image {
+    width: 100px;
+    height: 100px;
+    display: block;
+}
+
+.pay-qr-caption {
+    font-size: 9px;
+    color: #94a3b8;
+    letter-spacing: .5px;
+    margin-top: 6px;
+    text-transform: uppercase;
+    font-weight: 500;
+}
+
+.pay-empty {
+    font-size: 10px;
+    color: #cbd5e1;
+    font-style: italic;
+    margin: 0;
+}
+
+.pay-closing {
+    margin-top: auto;
+    page-break-inside: avoid;
+}
+
+.pay-verified {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+}
+
+.pay-thankyou {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.pay-badge {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #16a34a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(22, 163, 74, .25);
+}
+
+.pay-badge-soft {
+    background: #15803d;
+    box-shadow: 0 3px 8px rgba(34, 197, 94, .22);
+}
+
+.pay-badge svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke: currentColor;
+}
+
+.pay-verified-text,
+.pay-thankyou-text {
+    flex: 1;
+}
+
+.pay-verified-heading {
+    font-size: 13px;
+    font-weight: 700;
+    color: #14532d;
+    letter-spacing: -.1px;
+    margin: 0 0 2px;
+}
+
+.pay-verified-message {
+    font-size: 11px;
+    color: #4d7c5a;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.pay-thankyou-heading {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: -.1px;
+    margin: 0 0 2px;
+}
+
+.pay-thankyou-message {
+    font-size: 11px;
+    color: #64748b;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.pay-thankyou-message strong {
+    color: #b45309;
+    font-weight: 700;
+}
+
+.pay-footer-line {
+    text-align: center;
+    font-size: 10px;
+    color: #94a3b8;
+    letter-spacing: .4px;
+    margin: 14px 0 0;
+}
+
+@media print {
+    .payment-page {
+        page-break-before: always;
+        padding: 18mm 16mm 14mm;
+    }
+
+    .pay-inner {
+        min-height: 240mm;
+    }
+}
+
+.mini-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding-bottom: 10px; margin-bottom: 14px;
+  border-bottom: 1px solid rgba(203, 213, 225, .5);
+}
+.mini-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mini-logo { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
+.mini-logo-fallback {
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  background: #f1f5f9; color: #475569; font-weight: 700; font-size: 11px;
+  border-radius: 6px; flex-shrink: 0;
+}
+.mini-name { font-size: 12px; font-weight: 600; color: #1e293b; line-height: 1.2; }
+.mini-sub {
+  font-size: 9px; color: #94a3b8; text-transform: uppercase;
+  letter-spacing: .8px; margin-top: 2px; font-weight: 500;
+}
+.mini-meta { text-align: right; flex-shrink: 0; }
+.mini-meta-label {
+  font-size: 9px; color: #94a3b8; text-transform: uppercase;
+  letter-spacing: .8px; font-weight: 500;
+}
+.mini-meta-value { font-size: 12px; font-weight: 600; color: #334155; margin-top: 2px; }
+.mini-meta-value.is-quotation { color: #df2525; }
+
+/* ================================================================
+   DETAILED MEASUREMENTS PAGE
+   Simple grid table · soft flat header · no shadows
+   Sizes are set per page through CSS variables from the script
+   ================================================================ */
+.page.detail-page {
+  display: flex;
+  flex-direction: column;
+  padding: 14mm 14mm 10mm;
+  min-height: 297mm;
+  box-sizing: border-box;
+}
+
+/* slim header */
+.detail-page .mini-header {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.detail-page .mini-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.detail-page .mini-logo { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+.detail-page .mini-logo-fallback {
+  width: 22px; height: 22px; border-radius: 5px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #f1f5f9; color: #64748b;
+  font-size: 8.5px; font-weight: 700; letter-spacing: .3px;
+}
+.detail-page .mini-name {
+  font-size: 11.5px; font-weight: 600; color: #334155;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.detail-page .mini-meta {
+  font-size: 9px; color: #94a3b8; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
+}
+.detail-page .mini-meta .qno {
+  color: #df2525; font-weight: 700; font-size: 11.5px;
+  text-transform: none; letter-spacing: .3px; margin-left: 4px;
+}
+
+.detail-page .detail-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* title row above the table */
+.detail-page .detail-title-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.detail-page .detail-title {
+  margin: 0; font-size: 13px; font-weight: 600; color: #334155;
+}
+.detail-page .detail-count {
+  font-size: 10px; color: #94a3b8; font-weight: 500;
+}
+
+/* table shell — clean minimal border, no shadow */
+.detail-page .detail-table-wrap {
+  border: 1px solid #e8ecf1;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+  flex-shrink: 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.detail-page .measure-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+/* minimal flat header without vertical lines */
+.detail-page .measure-table thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: var(--head-size);
+  font-weight: 600;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 8px var(--pad-x);
+  border-bottom: 1.5px solid #e2e8f0;
+  border-left: none;
+}
+.detail-page .measure-table thead th.left { text-align: left; }
+
+/* body: minimal hairline dividers, zero vertical lines */
+.detail-page .measure-table tbody td {
+  padding: var(--pad-y) var(--pad-x);
+  border-bottom: 1px solid #f1f5f9;
+  border-left: none;
+  vertical-align: middle;
+  font-size: var(--name-size);
+  color: #334155;
+  line-height: 1.35;
+}
+.detail-page .measure-table tbody tr:last-child td { border-bottom: none; }
+.detail-page .measure-table.is-zebra tbody tr:nth-child(even) td { background: #fafcff; }
+
+.detail-page .measure-table th:first-child,
+.detail-page .measure-table td:first-child { border-left: none; }
+
+/* # */
+.detail-page .measure-table .s-num {
+  text-align: center;
+  color: #94a3b8;
+  font-weight: 500;
+  padding-left: 6px; padding-right: 6px;
+}
+
+/* item cell */
+.detail-page .measure-table .i-name { font-weight: 600; color: #1e293b; }
+
+/* meta line (category + product code + addons) */
+.detail-page .measure-table .i-meta {
+  margin-top: 3px;
+  font-size: var(--item-meta-size);
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.detail-page .measure-table .i-cat {
+  color: #64748b;
+  font-weight: 500;
+}
+.detail-page .measure-table .i-code {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.9em;
+  letter-spacing: .2px;
+}
+.detail-page .measure-table .i-addon {
+  display: inline-block;
+  color: #0369a1;
+  background: #f0f9ff;
+  border: 1px solid #e0f2fe;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+/* few rows: stacked lines */
+.detail-page .measure-table.is-stacked .item-cell { word-wrap: break-word; }
+
+/* many rows: everything on one line */
+.detail-page .measure-table.is-inline .item-cell {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.detail-page .measure-table.is-inline .i-name,
+.detail-page .measure-table.is-inline .i-meta { display: inline; margin-top: 0; }
+.detail-page .measure-table.is-inline .i-meta::before {
+  content: "·"; margin: 0 6px; color: #cbd5e1; font-weight: 400;
+}
+.detail-page .measure-table.is-inline { margin-left: 6px; }
+
+/* measurement / unit / qty cells */
+.detail-page .measure-table .m-col,
+.detail-page .measure-table .u-col {
+  text-align: center; white-space: nowrap;
+  padding-left: 4px; padding-right: 4px;
+}
+.detail-page .measure-table .mv { font-weight: 600; color: #1e293b; }
+.detail-page .measure-table .mu { margin-left: 3px; font-size: var(--meta-size); color: #94a3b8; font-weight: 500; }
+.detail-page .measure-table .mx { margin-left: 4px; font-size: var(--meta-size); color: #0284c7; font-weight: 600; }
+.detail-page .measure-table .m-empty { color: #cbd5e1; }
+
+.detail-page .measure-table .q-col {
+  text-align: center; font-weight: 600; color: #1e293b;
+  padding-left: 4px; padding-right: 4px;
+}
+
+/* totals row */
+.detail-page .measure-table tfoot td {
+  background: #f8fafc;
+  border-top: 1.5px solid #e2e8f0;
+  border-left: none;
+  padding: 8px var(--pad-x);
+  font-size: var(--head-size);
+  font-weight: 600;
+  color: #334155;
+}
+.detail-page .measure-table tfoot td.t-label { border-left: none; text-align: left; color: #64748b; }
+.detail-page .measure-table tfoot td.q-col { font-size: var(--name-size); font-weight: 700; color: #1e293b; }
+
+.detail-page .detail-continue {
+  margin-top: 10px;
+  text-align: right;
+  font-size: 9px; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: 1px; font-weight: 500;
+}
+
+/* slim footer, pinned to bottom of the page */
+.detail-page .mini-footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f4;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 9px; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: 1.1px; font-weight: 500;
+}
+.detail-page .mini-footer .page-indicator {
+  color: #64748b; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+  
+
+/* ================================================================
+   DISTINCT TEMPLATE DESIGNS (ARCHITECT LUXE, NORDIC GRID, SWISS COMPACT)
+   ================================================================ */
+
+/* ----------------------------------------------------------------
+   1. ARCHITECT LUXE (Cinzel serif + Plus Jakarta Sans)
+   ---------------------------------------------------------------- */
+.luxe-page {
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+  color: #18181b !important;
+  background: #ffffff !important;
+  padding: 10mm 13mm 8mm !important;
+  box-sizing: border-box;
+}
+.luxe-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #18181b;
+}
+.luxe-brand {
+  max-width: 58%;
+}
+.luxe-brand-title {
+  font-family: 'Cinzel', serif !important;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #09090b;
+  margin-top: 4px;
+}
+.luxe-brand-sub {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #71717a;
+  margin-top: 2px;
+}
+.luxe-brand-contact {
+  font-size: 9px;
+  color: #52525b;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+.luxe-quote-badge {
+  text-align: right;
+  min-width: 150px;
+}
+.luxe-doc-type {
+  font-family: 'Cinzel', serif !important;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #09090b;
+  text-transform: uppercase;
+}
+.luxe-qno {
+  font-size: 12px;
+  font-weight: 600;
+  color: #27272a;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+.luxe-qdate {
+  font-size: 9px;
+  color: #71717a;
+  letter-spacing: 0.5px;
+  margin-top: 3px;
+}
+.luxe-status {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid #18181b;
+  border-radius: 2px;
+}
+.luxe-status.is-confirmed {
+  background: #18181b;
+  color: #ffffff;
+}
+.luxe-status.is-pending {
+  background: #fafafa;
+  color: #71717a;
+}
+.luxe-client-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 16px;
+  margin: 10px 0 12px;
+  padding: 8px 12px;
+  border-left: 2px solid #18181b;
+  background: #fafafa;
+}
+.luxe-client-label {
+  font-family: 'Cinzel', serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #71717a;
+  margin-bottom: 2px;
+}
+.luxe-client-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #09090b;
+}
+.luxe-client-meta {
+  font-size: 9px;
+  color: #52525b;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.luxe-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+.luxe-table th {
+  font-family: 'Cinzel', serif !important;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #09090b;
+  border-top: 1px solid #18181b;
+  border-bottom: 1px solid #18181b;
+  padding: 6px 8px;
+  background: #ffffff;
+}
+.luxe-table td {
+  padding: 6.5px 8px;
+  border-bottom: 0.5px solid #e4e4e7;
+  font-size: 9.5px;
+  color: #27272a;
+}
+.luxe-table tr:nth-child(even) td {
+  background: #fafafa;
+}
+.luxe-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.luxe-item-name {
+  font-weight: 600;
+  color: #09090b;
+}
+.luxe-item-spec {
+  font-size: 8.5px;
+  color: #71717a;
+  margin-top: 2px;
+}
+.luxe-item-tag {
+  display: inline-block;
+  font-size: 8px;
+  border: 1px solid #d4d4d8;
+  padding: 0 4px;
+  border-radius: 2px;
+  color: #52525b;
+  margin-right: 4px;
+}
+.luxe-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  margin-top: 6px;
+}
+.luxe-pay-card {
+  border: 1px solid #e4e4e7;
+  padding: 8px 12px;
+  background: #ffffff;
+}
+.luxe-pay-title {
+  font-family: 'Cinzel', serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #09090b;
+  margin-bottom: 4px;
+}
+.luxe-pay-rows {
+  font-size: 8.5px;
+  color: #52525b;
+  line-height: 1.45;
+}
+.luxe-totals-card {
+  padding: 8px 12px;
+  background: #fafafa;
+  border: 1px solid #18181b;
+}
+.luxe-totals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5px;
+}
+.luxe-totals-table td {
+  padding: 3px 0;
+  color: #52525b;
+}
+.luxe-totals-table td.num {
+  text-align: right;
+  font-weight: 600;
+  color: #09090b;
+  font-variant-numeric: tabular-nums;
+}
+.luxe-grand-row td {
+  border-top: 1.5px solid #18181b !important;
+  padding-top: 6px !important;
+  font-family: 'Cinzel', serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #09090b !important;
+  letter-spacing: 1px;
+}
+.luxe-running-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Cinzel', serif;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #52525b;
+  border-bottom: 1px solid #18181b;
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+}
+.luxe-footer {
+  margin-top: auto;
+  border-top: 0.5px solid #e4e4e7;
+  padding-top: 6px;
+  font-size: 8px;
+  color: #a1a1aa;
+  display: flex;
+  justify-content: space-between;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ----------------------------------------------------------------
+   2. NORDIC GRID (Outfit modern Scandinavian geometry)
+   ---------------------------------------------------------------- */
+.nordic-page {
+  font-family: 'Outfit', sans-serif !important;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  padding: 9mm 12mm 7mm !important;
+  box-sizing: border-box;
+}
+.nordic-top-accent {
+  height: 4px;
+  background: #0f172a;
+  border-radius: 9999px;
+  margin-bottom: 10px;
+}
+.nordic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+}
+.nordic-brand {
+  max-width: 60%;
+}
+.nordic-brand-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.2px;
+}
+.nordic-brand-meta {
+  font-size: 9.5px;
+  color: #64748b;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.nordic-badge-box {
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 8px 14px;
+  text-align: right;
+  border: 1px solid #e2e8f0;
+}
+.nordic-quote-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #0284c7;
+}
+.nordic-quote-num {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.nordic-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.nordic-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.nordic-card-title {
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+.nordic-card-main {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.nordic-card-body {
+  font-size: 9.5px;
+  color: #475569;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.nordic-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-bottom: 10px;
+}
+.nordic-table th {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 6.5px 10px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.nordic-table th:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.nordic-table th:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.nordic-table td {
+  padding: 6.5px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 10px;
+  color: #334155;
+}
+.nordic-dim-pill {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 8.5px;
+  margin-top: 2px;
+}
+.nordic-bottom {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+.nordic-pay-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.nordic-totals-box {
+  background: #0f172a;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.nordic-totals-box table {
+  width: 100%;
+  font-size: 9.5px;
+}
+.nordic-totals-box td {
+  padding: 2.5px 0;
+  color: #94a3b8;
+}
+.nordic-totals-box td.val {
+  text-align: right;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.nordic-totals-box tr.grand td {
+  border-top: 1px solid #334155;
+  padding-top: 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+.nordic-running-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #64748b;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+}
+.nordic-footer {
+  margin-top: auto;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 6px;
+  font-size: 8.5px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ----------------------------------------------------------------
+   3. SWISS COMPACT (DM Sans + JetBrains Mono high density)
+   ---------------------------------------------------------------- */
+.compact-page {
+  font-family: 'DM Sans', sans-serif !important;
+  color: #1e293b !important;
+  background: #ffffff !important;
+  padding: 6mm 10mm 6mm !important;
+  box-sizing: border-box;
+  font-size: 10px !important;
+}
+.compact-header-3col {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 0.8fr;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid #0f172a;
+  align-items: center;
+}
+.compact-brand-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  text-transform: uppercase;
+}
+.compact-client-block {
+  border-left: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+  padding: 0 10px;
+}
+.compact-meta-right {
+  text-align: right;
+}
+.compact-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.compact-table th {
+  background: #f1f5f9;
+  border-top: 1px solid #94a3b8;
+  border-bottom: 1px solid #94a3b8;
+  padding: 3.5px 6px;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+.compact-table td {
+  padding: 3.5px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 9px;
+  color: #334155;
+}
+.compact-table tr:nth-child(even) td {
+  background: #f8fafc;
+}
+.compact-table .mono {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 8.5px;
+}
+.compact-bottom {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+.compact-pay-box, .compact-totals-box {
+  border: 1px solid #cbd5e1;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.compact-totals-box table {
+  width: 100%;
+  font-size: 9px;
+}
+.compact-totals-box td.val {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: #0f172a;
+}
+.compact-grand-row td {
+  border-top: 1px solid #0f172a;
+  font-weight: 800 !important;
+  font-size: 11.5px !important;
+  color: #0f172a !important;
+}
+.compact-running-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  color: #64748b;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.compact-footer {
+  margin-top: auto;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 4px;
+  font-size: 8px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+
+</style>
+</head>
+
+<body>
+  <div id="pagesContainer"></div>
+
+  <script>
+    const q = JSON.parse(`%%%DATA%%%`);
+    const company = q.company || {};
+    const customer = q.customer || {};
+    const items = Array.isArray(q.items) ? q.items : [];
+
+    const imageSrc = (url) => (url ? String(url).trim() : "");
+    const imageAttr = (url) =>
+      imageSrc(url)
+        .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    document.title = `${q.quotationNumber || 'Quotation'} | ${customer?.name || 'Customer'}`;
+    if (company.companyLogoSquare) {
+      const favicon = document.createElement('link');
+      favicon.rel = 'icon';
+      favicon.href = imageSrc(company.companyLogoSquare);
+      document.head.appendChild(favicon);
+    }
+
+    const versionCount = Array.isArray(q.versionHistory) ? q.versionHistory.length : 0;
+    const currentVersionNum = q.versionNumber || (versionCount > 0 ? versionCount + 1 : 1);
+    const revText = versionCount > 0 ? ` (Rev ${currentVersionNum})` : '';
+    const revBadgeLuxe = versionCount > 0 ? ` <span style="font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; border: 1px solid #737373; vertical-align: middle; margin-left: 4px; font-family: sans-serif;">Rev ${currentVersionNum}</span>` : '';
+    const revBadgeNordic = versionCount > 0 ? ` <span style="font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; background: #0f172a; color: #ffffff; vertical-align: middle; margin-left: 4px;">Rev ${currentVersionNum}</span>` : '';
+    const revBadgeCompact = versionCount > 0 ? ` <span style="font-size: 8px; font-weight: 700; padding: 1px 4px; border: 1px solid #0f172a; border-radius: 2px; vertical-align: middle; margin-left: 3px;">R${currentVersionNum}</span>` : '';
+
+    const formatNumber = (n) =>
+      Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatNumber0 = (n) =>
+      Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+    const initials = (value = "DDI") =>
+      value.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
+
+    const formatNiceDate = (dateString) => {
+      if (!dateString) return "-";
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return "-";
+      const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return `${weekdays[date.getDay()]}, ${String(date.getDate()).padStart(2,"0")}-${months[date.getMonth()]}-${date.getFullYear()}`;
+    };
+
+    const formatShortDate = (dateString) => {
+      if (!dateString) return "-";
+      const d = new Date(dateString);
+      if (isNaN(d.getTime())) return "-";
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return `${String(d.getDate()).padStart(2,"0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    };
+
+    const numberToWords = (num) => {
+      if (num === 0) return 'Zero Rupees Only';
+      const parts = num.toFixed(0).split('.');
+      const rupees = parseInt(parts[0], 10);
+      const paise = parseInt(parts[1] || '0', 10);
+      const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+      const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+      const convert = (n) => {
+        if (n === 0) return '';
+        if (n < 20) return ones[n];
+        if (n < 100) return tens[Math.floor(n/10)] + (n%10 ? ' '+ones[n%10] : '');
+        if (n < 1000) return ones[Math.floor(n/100)]+' Hundred'+(n%100 ? ' '+convert(n%100) : '');
+        if (n < 100000) return convert(Math.floor(n/1000))+' Thousand'+(n%1000 ? ' '+convert(n%1000) : '');
+        if (n < 10000000) return convert(Math.floor(n/100000))+' Lakh'+(n%100000 ? ' '+convert(n%100000) : '');
+        return convert(Math.floor(n/10000000))+' Crore'+(n%10000000 ? ' '+convert(n%10000000) : '');
+      };
+      let result = convert(rupees) + (rupees === 1 ? ' Rupee' : ' Rupees');
+      if (paise > 0) result += ' and '+convert(paise)+' Paise';
+      return result + ' Only';
+    };
+
+    const unitShortNames = {
+      sqft: "sq.ft", pcs: "pcs", kgs: "kg", meter: "m",
+      foot: "ft", box: "box", rft: "rft", runningFeet: "rft"
+    };
+
+    const formatUnit = (unit) => {
+      if (!unit) return '';
+      const u = String(unit).toLowerCase().trim();
+      const map = {
+        inch:'in', inches:'in', in:'in', '"':'in',
+        cm:'cm', centi:'cm', centimeter:'cm', centimetre:'cm',
+        centimeters:'cm', centimetres:'cm',
+        m:'m', meter:'m', metre:'m', meters:'m', metres:'m',
+        ft:'ft', feet:'ft', foot:'ft', "'":'ft',
+        rft:'rft', runningft:'rft', runningfeet:'rft', running_feet:'rft',
+        linearfeet:'rft', linearft:'rft', lft:'rft',
+        yd:'yd', yard:'yd', yards:'yd',
+      };
+      return map[u] || unit;
+    };
+
+    /* ================================================================
+       AUTO-SCALE ENGINE (measurement sheet adapts to row count)
+       ================================================================ */
+    const interp = (x, points) => {
+      if (x <= points[0][0]) return points[0][1];
+      for (let i = 0; i < points.length - 1; i++) {
+        const [x0, y0] = points[i];
+        const [x1, y1] = points[i + 1];
+        if (x <= x1) {
+          const t = (x - x0) / (x1 - x0);
+          return y0 + t * (y1 - y0);
+        }
+      }
+      return points[points.length - 1][1];
+    };
+
+    const DETAIL_MAX_ROWS = 30;   // max rows per measurement sheet before splitting to another page
+
+    const computeDetailScale = (n) => {
+      const s = Math.min(Math.max(1, n), DETAIL_MAX_ROWS);
+      const stacked = s <= 14;   // few rows  -> name / meta on separate lines
+                                 // many rows -> everything on ONE line per row
+
+      const padY = stacked
+        ? interp(s, [[1, 18], [6, 16], [10, 11], [14, 8.5]])
+        : interp(s, [[15, 10], [22, 7.5], [30, 5.5]]);
+
+      return {
+        stacked,
+        padY:         Math.round(padY * 100) / 100,
+        padX:         Math.round(interp(s, [[1, 12], [30, 9]]) * 100) / 100,
+        nameSize:     Math.round(interp(s, [[1, 13], [14, 12], [30, 10.5]]) * 100) / 100,
+        metaSize:     Math.round(interp(s, [[1, 9.5], [14, 9], [30, 8.5]]) * 100) / 100,
+        itemMetaSize: Math.round(interp(s, [[1, 11], [14, 10.5], [30, 10]]) * 100) / 100,
+        headSize:     Math.round(interp(s, [[1, 10], [30, 9]]) * 100) / 100,
+        zebra: s >= 12,
+      };
+    };
+
+    /* ================================================================
+       GROUPING
+       ================================================================ */
+    const groupDuplicateProducts = (list) => {
+      const map = new Map();
+      list.forEach((item) => {
+        const p = item.product || {};
+        const rate = Number(item.price || 0);
+        const key = `${p.id || ''}-${p.productCode || ''}-${p.productName || ''}-${rate}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            productId: p.id, productCode: p.productCode, productName: p.productName,
+            productCategory: p.productCategory, unit: p.unit, gstRate: p.gst || 0, price: rate, items: []
+          });
+        }
+        map.get(key).items.push(item);
+      });
+      const grouped = Array.from(map.values());
+      const dupes = grouped.filter(g => g.items.length > 1);
+      return { groupedProducts: grouped, hasDuplicates: dupes.length > 0 };
+    };
+
+    const createConsolidatedItems = (grouped) =>
+      grouped.map(group => {
+        const first = group.items[0];
+        let totalQty = 0, totalAmount = 0, totalUnitValue = 0, totalGstAmount = 0;
+        const unitFields = ['sqft','runningFeet','rft','pcs','kgs','meter','foot'];
+        let primaryUnitField = null;
+        for (const f of unitFields) {
+          if (group.items.some(i => i[f] && i[f] > 0)) { primaryUnitField = f; break; }
+        }
+        group.items.forEach(item => {
+          totalQty += item.qty || 0;
+          totalAmount += item.amount || 0;
+          const gstRate = item.product?.gst || group.gstRate || 0;
+          totalGstAmount += (item.amount * gstRate) / 100;
+          if (primaryUnitField && item[primaryUnitField]) {
+            totalUnitValue += item[primaryUnitField] * (item.qty || 0);
+          }
+        });
+        return {
+          ...group, totalQty, totalAmount, totalUnitValue, totalGstAmount,
+          price: group.price != null ? group.price : (first.price || 0),
+          unitDisplay: unitShortNames[primaryUnitField] || group.unit || '',
+          primaryUnitField,
+          isConsolidated: group.items.length > 1
+        };
+      });
+
+    const { groupedProducts, hasDuplicates } = groupDuplicateProducts(items);
+    const consolidatedItems = createConsolidatedItems(groupedProducts);
+
+    const hasMeasurements = items.some(i => i.width > 0 || i.height > 0);
+
+    const getGstRateClass = (rate) => {
+      if (rate === 5) return 'gst-rate-pill-5';
+      if (rate === 12) return 'gst-rate-pill-12';
+      if (rate === 18) return 'gst-rate-pill-18';
+      return 'gst-rate-pill-other';
+    };
+
+    /* ================================================================
+       RESTORED HELPERS
+       ================================================================ */
+    const paginateConsolidatedItems = () => {
+      if (!hasDuplicates || consolidatedItems.length === 0) return [];
+      const pages = [];
+      const perPage = 6;
+      const totalPages = Math.ceil(consolidatedItems.length / perPage);
+      for (let i = 0; i < totalPages; i++) {
+        const start = i * perPage;
+        pages.push({
+          items: consolidatedItems.slice(start, start + perPage),
+          pageNumber: i + 1,
+          totalPages: totalPages,
+          isLastPage: i === totalPages - 1,
+          isFirstPage: i === 0,
+          startIndex: start
+        });
+      }
+      return pages;
+    };
+
+    const renderConsolidatedSummary = (pageConfig) => {
+      const { items: pageItems, pageNumber, totalPages } = pageConfig;
+      const rows = pageItems.map((group, index) => {
+        const serialNumber = (pageConfig.startIndex || 0) + index + 1;
+        const totalQuantity = group.totalQty || 0;
+        const gstAmount = group.totalGstAmount || ((group.totalAmount * (group.gstRate || 0)) / 100);
+        return `
+          <tr>
+            <td class="serial-number">${serialNumber}</td>
+            <td>
+              <div class="consolidated-product-info">
+                <div class="consolidated-product-name">
+                  ${group.productName || "Product"}
+                  ${group.isConsolidated ? ` <span style="color: #64748b; font-size: 10px;">(${totalQuantity} items)</span>` : ''}
+                </div>
+                <div class="consolidated-product-meta">
+                  ${group.productCategory ? `<span>${group.productCategory}</span>` : ''}
+                  ${group.productCode ? `<span class="consolidated-product-code">${group.productCode}</span>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="col-center">
+              <div class="consolidated-quantity-info">
+                <div class="consolidated-quantity-total">
+                  ${group.totalUnitValue > 0 ? `${formatNumber(group.totalUnitValue)} ${group.unitDisplay}` : `${formatNumber(group.totalQty)}`}
+                </div>
+              </div>
+            </td>
+            <td class="col-center">₹ ${formatNumber(group.price)}</td>
+            <td class="gst-column">
+              ${group.gstRate > 0 ?
+                `₹ ${formatNumber(gstAmount)} <span class="gst-rate-pill ${getGstRateClass(group.gstRate)}">${group.gstRate}%</span>` :
+                '-'}
+            </td>
+            <td class="col-right">₹ ${formatNumber(group.totalAmount)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const pageIndicator = totalPages > 1
+        ? `<div class="consolidated-page-indicator">Product Summary (Consolidated) - Page ${pageNumber} of ${totalPages}</div>`
+        : `<div class="consolidated-page-indicator">Product Summary (Item-wise breakdown available on next page)</div>`;
+
+      return `
+        <section class="consolidated-section">
+          ${pageIndicator}
+          <table class="consolidated-table">
+            <thead>
+              <tr>
+                <th style="width: 25px; text-align: center;">#</th>
+                <th>Product Description</th>
+                <th class="col-left">Total Quantity</th>
+                <th class="col-left">Rate</th>
+                <th class="col-center">GST Amount</th>
+                <th class="col-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </section>
+      `;
+    };
+
+    /* ================================================================
+       PAGE 1 HEADER / CUSTOMER / PAYMENT / TERMS — UNCHANGED
+       ================================================================ */
+    const renderCompanyLogo = () => {
+      const isSquare = company.headerLogoType === 'square';
+      const logoSrc = isSquare && company.companyLogoSquare ? company.companyLogoSquare : (company.companyLogo || company.companyLogoSquare);
+
+      if (logoSrc) {
+        if (isSquare) {
+          return `<div class="logo-container" style="width: 120px; height: 120px;"><img src="${imageAttr(logoSrc)}" alt="${company.companyName || "Decor Drapes Instyle"}" style="width: 120px; height: 120px; object-fit: contain; display: block;" /></div>`;
+        }
+        return `<div class="logo-container"><img src="${imageAttr(logoSrc)}" alt="${company.companyName || "Decor Drapes Instyle"}" /></div>`;
+      }
+      return `<div class="logo-container"><div class="logo-fallback">${initials(company.companyName || "DDI")}</div></div>`;
+    };
+
+    const renderCompanyDetails = () => {
+      const rows = [];
+      if (company.companyAddress) {
+        rows.push(`<div class="company-detail-item address-only"><span>${company.companyAddress}</span></div>`);
+      }
+      const contactParts = [];
+      if (company.companyEmail) {
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span>${company.companyEmail}</span>`);
+      }
+      if (company.companyPhone) {
+        if (company.companyEmail) contactParts.push(`<span class="separator">•</span>`);
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span>${company.companyPhone}</span>`);
+      }
+      if (company.companyGSTIN) {
+        if (company.companyEmail || company.companyPhone) contactParts.push(`<span class="separator">•</span>`);
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>GSTIN: ${company.companyGSTIN}</span>`);
+      }
+      if (contactParts.length) rows.push(`<div class="company-detail-item">${contactParts.join("")}</div>`);
+      return rows.join("");
+    };
+
+    const renderCustomerDetails = () => {
+      const rows = [];
+      if (customer.address) {
+        rows.push(`
+          <div class="customer-detail-item">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>${customer.address}</span>
+          </div>`);
+      }
+      const contactParts = [];
+      if (customer.mobile) {
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span>${customer.mobile}</span>`);
+      }
+      if (customer.email) {
+        if (customer.mobile) contactParts.push(`<span class="separator">•</span>`);
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span>${customer.email}</span>`);
+      }
+      if (customer.gstin) {
+        if (customer.mobile || customer.email) contactParts.push(`<span class="separator">•</span>`);
+        contactParts.push(`
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>GST: ${customer.gstin}</span>`);
+      }
+      if (contactParts.length) rows.push(`<div class="customer-detail-item customer-contact-row">${contactParts.join("")}</div>`);
+      return rows.join("") || `<p class="muted">Customer details unavailable.</p>`;
+    };
+
+    const renderHeader = () => `
+      <header class="header">
+        <div class="header-content">
+          ${renderCompanyLogo()}
+          <div class="company-info">
+            <div class="company-details-list">${renderCompanyDetails()}</div>
+          </div>
+        </div>
+      </header>`;
+
+    const renderCustomerSection = () => `
+      <section class="customer-section">
+        <div class="customer-wrapper">
+          <div class="card customer-card">
+            <div class="customer-block">
+              <div class="customer-header">
+                <svg class="customer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <div class="customer-info"><p class="customer-name">${customer.name || "Customer"}</p></div>
+              </div>
+              <div class="customer-details-list">${renderCustomerDetails()}</div>
+            </div>
+          </div>
+
+          <div class="card quotation-card">
+            <div class="quotation-block">
+              <div class="quotation-header">
+                <strong class="quotation-focus">${q.quotationNumber || "-"}${revText}</strong>
+              </div>
+              <div class="quotation-details-list">
+                <div class="quotation-item date-right">
+                  <svg class="icon-svg-small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <p class="quotation-date">
+                    ${q.createdAt ? formatNiceDate(q.createdAt) : "-"}
+                    ${q.status === "confirmed" && q.updatedAt ? `
+                      <br>
+                      <small class="confirmed-text">
+                        <span class="confirmed-icon">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" width="10" height="10"><path d="M12,24c-1.626,0-3.16-.714-4.208-1.959-1.54,.176-3.127-.405-4.277-1.555-1.149-1.15-1.729-2.74-1.59-4.362-1.211-.964-1.925-2.498-1.925-4.124s.714-3.16,1.96-4.208c-.175-1.537,.405-3.127,1.555-4.277,1.15-1.15,2.737-1.733,4.361-1.59,.964-1.21,2.498-1.925,4.124-1.925s3.16,.714,4.208,1.959c1.542-.173,3.127,.405,4.277,1.555,1.149,1.15,1.729,2.74,1.59,4.362,1.211,.964,1.925,2.498,1.925,4.124s-.714,3.16-1.96,4.208c.175,1.537-.405,3.127-1.555,4.277-1.151,1.15-2.741,1.726-4.361,1.59-.964,1.21-2.498,1.925-4.124,1.925Zm-4.127-3.924c.561,0,1.081,.241,1.448,.676,.668,.793,1.644,1.248,2.679,1.248s2.011-.455,2.679-1.248c.403-.479,.99-.721,1.616-.67,1.034,.087,2.044-.28,2.776-1.012,.731-.731,1.1-1.743,1.012-2.776-.054-.624,.19-1.213,.67-1.617,.792-.667,1.247-1.644,1.247-2.678s-.455-2.011-1.247-2.678c-.479-.403-.724-.993-.67-1.617,.088-1.033-.28-2.045-1.012-2.776s-1.748-1.094-2.775-1.012c-.626,.056-1.214-.191-1.617-.669-.668-.793-1.644-1.248-2.679-1.248s-2.011,.455-2.679,1.248c-.404,.479-.993,.719-1.616,.67-1.039-.09-2.044,.28-2.776,1.012-.731,.731-1.1,1.743-1.012,2.776,.054,.624-.19,1.213-.67,1.617-.792,.667-1.247,1.644-1.247,2.678s.455,2.011,1.247,2.678c.479,.403,.724,.993,.67,1.617-.088,1.033,.28,2.045,1.012,2.776,.732,.731,1.753,1.095,2.775,1.012,.057-.005,.113-.007,.169-.007Zm4.928-4.941l4.739-4.568c.397-.383,.409-1.017,.025-1.414-.383-.397-1.016-.409-1.414-.026l-4.752,4.581c-.391,.391-1.022,.391-1.44-.025l-2.278-2.117c-.402-.375-1.036-.353-1.413,.052-.376,.404-.353,1.037,.052,1.413l2.252,2.092c.586,.586,1.357,.879,2.126,.879,.765,0,1.526-.289,2.104-.866Z"/></svg>
+                        </span>
+                        ${new Date(q.updatedAt).toLocaleDateString("en-US",{day:"2-digit",month:"short"})},
+                        ${new Date(q.updatedAt).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",hour12:false})}
+                      </small>` : ""}
+                    ${q.status === "pending" && q.createdAt ? (() => {
+                      const createdDate = new Date(q.createdAt);
+                      const expiryDate = new Date(createdDate);
+                      expiryDate.setDate(createdDate.getDate() + 4);
+                      if (new Date() > expiryDate) {
+                        return `<br><small class="expired-text">Quotation Expired</small>`;
+                      }
+                      return `<br><small class="pending-text">Valid till ${expiryDate.toLocaleDateString("en-US",{day:"2-digit",month:"short"})}</small>`;
+                    })() : ""}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>`;
+
+    /* ================================================================
+       TOTALS + PAYMENTS
+       ================================================================ */
+    const subTotal = items.reduce((sum, item) => sum + (item.amount || 0), 0);
+    const taxAmount = q.taxAmount || 0;
+    const discount = Number(q.discount || 0);
+    const discountLabel = q.discountLabel || "Discount";
+    const grandTotal = q.grandTotal != null ? Number(q.grandTotal) : Math.max(0, subTotal + taxAmount - discount);
+
+    const payments = Array.isArray(q.payments) ? q.payments : [];
+    const paymentsSum = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const totalPaid = Number(q.totalPaid != null ? q.totalPaid : paymentsSum) || 0;
+    const pendingAmount = Math.max(0, grandTotal - totalPaid);
+    const isFullyPaid = totalPaid > 0 && pendingAmount <= 0.5;
+
+    
+    const buildPaymentInfo = () => {
+      const parts = [];
+
+      if (company.bankName) {
+        parts.push(`<h3 class="payment-bank-name">${company.bankName}</h3>`);
+      }
+
+      if (company.accountNumber) {
+        parts.push(`<p class="payment-text">A/c No.: ${company.accountNumber}</p>`);
+      }
+
+      if (company.ifsc) {
+        parts.push(`<p class="payment-text">IFSC: ${company.ifsc}</p>`);
+      }
+
+      if (company.upiId) {
+        parts.push(`<p class="payment-text">UPI ID: ${company.upiId}</p>`);
+      }
+
+      if (!parts.length) {
+        return "<p class='muted'>Update payment details in Settings to display them here.</p>";
+      }
+
+      return parts.join("");
+    };
+
+
+    const buildQrHtml = () => {
+      if (isFullyPaid) {
+        return `<div class="paid-stamp"><span>Paid</span><span class="paid-amount">₹ ${formatNumber0(totalPaid)}</span></div>`;
+      }
+      const amountForQr = pendingAmount > 0 ? pendingAmount : grandTotal;
+
+      if (company.upiId && amountForQr > 0) {
+        const upiId = encodeURIComponent(company.upiId);
+        const amount = amountForQr.toFixed(0);
+        const upiUrl = `upi://pay?pa=${upiId}&am=${amount}&cu=INR`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=72x72&margin=1&ecc=M&data=${encodeURIComponent(upiUrl)}`;
+        return `
+          <div class="qr-wrapper">
+            <div class="qr-code-box">
+              <img src="${imageAttr(qrUrl)}" alt="UPI Payment QR Code" class="qr-image" />
+            </div>
+            ${totalPaid > 0 ? `<p class="qr-label">Balance ₹ ${formatNumber0(pendingAmount)}</p>` : `<p class="qr-label">Scan to Pay</p>`}
+          </div>`;
+      }
+      if (amountForQr > 0) {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=72x72&margin=1&ecc=M&data=${encodeURIComponent(`Amount: ₹${formatNumber(amountForQr)}`)}`;
+        return `
+          <div class="qr-wrapper">
+            <div class="qr-code-box">
+              <img src="${imageAttr(qrUrl)}" alt="Payment QR Code" class="qr-image" />
+            </div>
+            <p class="qr-label">Scan to Pay</p>
+          </div>`;
+      }
+      return "";
+    };
+
+    const renderPaymentDetailsCard = () => `
+      <div class="card payment-card">
+        <div class="card-title">
+          <svg class="icon-svg-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+            <line x1="1" y1="10" x2="23" y2="10"></line>
+          </svg>
+          Payment Details
+        </div>
+        <div class="payment-content">
+          <div class="payment-left">
+            <div class="payment-info-text">${buildPaymentInfo()}</div>
+          </div>
+          <div class="qr-container">${buildQrHtml()}</div>
+        </div>
+      </div>`;
+
+    const renderPaymentStatusCard = () => {
+      const paidPct = grandTotal > 0 ? Math.min(100, (totalPaid / grandTotal) * 100) : 0;
+      const count = payments.length;
+      const isPartial = !isFullyPaid && totalPaid > 0;
+      const heading = isFullyPaid ? "Settled in full" : (isPartial ? "Partially settled" : "Balance pending");
+      const headingClass = isFullyPaid ? "is-paid" : "is-due";
+      const iconClass = isFullyPaid ? "is-paid" : "is-due";
+      return `
+        <div class="card payment-card payment-status-card">
+          <div class="card-title">
+            <svg class="icon-svg-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+              <line x1="1" y1="10" x2="23" y2="10"></line>
+            </svg>
+            Payment Status
+          </div>
+          <div class="payment-status-body">
+            <div class="payment-status-row">
+              <div class="payment-status-icon ${iconClass}">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div class="payment-status-text">
+                <p class="payment-status-heading ${headingClass}">${heading}</p>
+                <p class="payment-status-sub">${count} payment${count === 1 ? "" : "s"} recorded</p>
+              </div>
+            </div>
+            <div class="payment-progress">
+              <div class="payment-progress-fill ${isFullyPaid ? "" : "is-due"}" style="width: ${paidPct.toFixed(1)}%"></div>
+            </div>
+            <div class="payment-status-grid">
+              <div><span>Received</span><strong>₹ ${formatNumber(totalPaid)}</strong></div>
+              <div><span>Remaining</span><strong>₹ ${formatNumber(pendingAmount)}</strong></div>
+            </div>
+            <p class="payment-status-note">Full history on the attached payment page.</p>
+          </div>
+        </div>`;
+    };
+
+    const renderAmountSummaryAndPayment = () => `
+      <section class="summary-section">
+        <div class="card amount-card">
+          <div class="card-title">
+            <svg class="icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 4h12"></path><path d="M6 9h12"></path>
+              <path d="M6 4h6a4 4 0 0 1 0 8H6l10 8"></path>
+            </svg>
+            Amount Summary
+          </div>
+          <div class="totals-container">
+            <div class="totals-row"><span>Subtotal</span><strong>₹ ${formatNumber(subTotal)}</strong></div>
+            <div class="totals-row"><span>GST</span><strong>₹ ${formatNumber(taxAmount)}</strong></div>
+            ${discount > 0 ? `
+            <div class="totals-row" style="color: #059669;">
+              <span style="color: #059669; font-weight: 600;">${discountLabel}</span>
+              <strong style="color: #059669;">- ₹ ${formatNumber(discount)}</strong>
+            </div>` : ''}
+            <div class="totals-row grand"><span>Grand Total</span><strong>₹ ${formatNumber0(grandTotal)}</strong></div>
+          </div>
+        </div>
+        ${payments.length ? renderPaymentStatusCard() : renderPaymentDetailsCard()}
+      </section>`;
+
+    const renderAmountInWords = () => `
+      <div class="amount-words${!company.termsAndConditions?.length ? ' no-terms' : ''}">
+        <strong>Amount in Words:</strong> ${numberToWords(grandTotal)}
+      </div>`;
+
+    const renderTermsSection = () => {
+      const terms = (company.termsAndConditions && company.termsAndConditions.length
+        ? company.termsAndConditions
+        : ["Prices include installation unless specified otherwise.","Delivery timeline will be shared post confirmation.","Payment terms as mutually agreed."]
+      ).map((term) => `<li>${term}</li>`).join("");
+      return `
+        <section class="card" style="margin-top: 10px;">
+          <div class="card-title">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            Terms &amp; Conditions
+          </div>
+          <ul class="terms-list">${terms}</ul>
+        </section>`;
+    };
+
+    const renderFooterSections = (includePayment = true, includeTerms = true) => {
+      let content = '';
+      if (includePayment) content += renderAmountSummaryAndPayment();
+      content += renderAmountInWords();
+      if (includeTerms && company.termsAndConditions?.length) content += renderTermsSection();
+      return content;
+    };
+
+    /* ================================================================
+       FULL items table — used only on page 1
+       ================================================================ */
+    const buildDetailedTableRow = (item, index) => {
+      const p = item.product || {};
+      const gstRate = p.gst || 0;
+      const gstAmount = (item.amount * gstRate) / 100;
+
+      let unitValueDisplay = "";
+      const unitFields = ['sqft','runningFeet','rft','pcs','kgs','meter','foot'];
+      for (const field of unitFields) {
+        if (item[field] && item[field] > 0) {
+          unitValueDisplay = `${formatNumber(item[field])} ${unitShortNames[field] || field}`;
+          break;
+        }
+      }
+
+      const addons = (item.selectedAddons || [])
+        .map((id) => p.addons?.find(a => a.id === id)?.name)
+        .filter(Boolean).join(", ");
+
+      let specsHtml = '';
+      const hasDims = item.width > 0 || item.height > 0;
+      const extraInch = item.add6Inch ? ' (+6")' : '';
+      const dimText = hasDims ? `${item.width || 0} ${formatUnit(item.widthUnit)} × ${item.height || 0} ${formatUnit(item.heightUnit)}${extraInch}` : '';
+
+      const specParts = [];
+      if (dimText) specParts.push(`<span class="item-specs-dim">${dimText}</span>`);
+      if (addons) specParts.push(`<span class="item-specs-addon">${addons}</span>`);
+      if (specParts.length) {
+        specsHtml = `<div class="item-specs">${specParts.join(' &bull; ')}</div>`;
+      }
+
+      return `
+        <tr>
+          <td class="serial-number">${index + 1}</td>
+          <td>
+            <div class="item-name">${p.productName || "Product"}</div>
+            ${p.productCategory || p.productCode ? `<div class="item-meta">${[p.productCategory, p.productCode].filter(Boolean).join(" • ")}</div>` : ""}
+            ${specsHtml}
+          </td>
+          <td class="col-center">${unitValueDisplay}</td>
+          <td class="col-center">${item.qty || 0}</td>
+          <td class="col-right">₹ ${formatNumber(item.price || 0)}</td>
+          <td class="gst-column">
+            ${gstRate > 0 ? `₹ ${formatNumber(gstAmount)} <span class="gst-rate-pill ${getGstRateClass(gstRate)}">${gstRate}%</span>` : '-'}
+          </td>
+          <td class="col-right">₹ ${formatNumber(item.amount || 0)}</td>
+        </tr>`;
+    };
+
+    const buildItemsTable = (pageItems, startIndex) => `
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width: 25px; text-align: center;">#</th>
+            <th>Item Description</th>
+            <th class="col-unit" style="text-align: center;">Unit</th>
+            <th class="col-qty" style="text-align: right;">Qty</th>
+            <th class="col-rate" style="text-align: right;">Rate</th>
+            <th class="col-gst" style="text-align: left;">GST Amount</th>
+            <th class="col-amount" style="text-align: right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pageItems.map((item, idx) => buildDetailedTableRow(item, startIndex + idx)).join('')}
+        </tbody>
+      </table>`;
+
+    /* ================================================================
+       DETAILED MEASUREMENT SHEET — simple, readable table
+       Columns: #  |  Item  |  Width  |  Height  |  Unit  |  Qty
+       ================================================================ */
+    const getUnitValue = (item) => {
+      const unitFields = ['sqft','runningFeet','rft','pcs','kgs','meter','foot'];
+      for (const field of unitFields) {
+        if (item[field] && item[field] > 0) {
+          return { val: formatNumber(item[field]), label: unitShortNames[field] || field };
+        }
+      }
+      return null;
+    };
+
+    const measureCell = (val, unit, extra = '') =>
+      val > 0
+        ? `<td class="m-col"><span class="mv">${val}</span>${unit ? `<span class="mu">${unit}</span>` : ''}${extra ? `<span class="mx">${extra}</span>` : ''}</td>`
+        : `<td class="m-col"><span class="m-empty">–</span></td>`;
+
+    const buildMeasureRow = (item, index, scale) => {
+      const p = item.product || {};
+      const addons = (item.selectedAddons || [])
+        .map((id) => p.addons?.find(a => a.id === id)?.name)
+        .filter(Boolean).join(", ");
+
+      const metaParts = [];
+      if (p.productCategory) metaParts.push(p.productCategory);
+      if (p.productCode) metaParts.push(p.productCode);
+      if (addons) metaParts.push(`<span class="i-addon">${addons}</span>`);
+
+      const metaHtml = metaParts.length
+        ? `<div class="i-meta">${metaParts.join(" • ")}</div>`
+        : '';
+
+      const uv = getUnitValue(item);
+
+      const measurementCells = hasMeasurements
+        ? measureCell(item.width, formatUnit(item.widthUnit)) +
+          measureCell(item.height, formatUnit(item.heightUnit), item.add6Inch ? '+6"' : '')
+        : '';
+
+      return `
+        <tr>
+          <td class="s-num">${index + 1}</td>
+          <td class="item-cell">
+            <div class="i-name">${p.productName || "Product"}</div>
+            ${metaHtml}
+          </td>
+          ${measurementCells}
+          <td class="u-col">${uv ? `<span class="mv">${uv.val}</span><span class="mu">${uv.label}</span>` : '<span class="m-empty">–</span>'}</td>
+          <td class="q-col">${item.qty || 0}</td>
+        </tr>`;
+    };
+
+    const buildMeasureTable = (pageItems, startIndex, scale, showTotals) => {
+      const wrapperStyle = `
+        --pad-y: ${scale.padY}px;
+        --pad-x: ${scale.padX}px;
+        --name-size: ${scale.nameSize}px;
+        --meta-size: ${scale.metaSize}px;
+        --item-meta-size: ${scale.itemMetaSize}px;
+        --head-size: ${scale.headSize}px;
+      `;
+
+      const cols = `
+        <colgroup>
+          <col style="width:34px">
+          <col>
+          ${hasMeasurements ? `<col style="width:88px"><col style="width:88px">` : ''}
+          <col style="width:92px">
+          <col style="width:46px">
+        </colgroup>`;
+
+      const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const labelSpan = 2 + (hasMeasurements ? 2 : 0) + 1;
+
+      const tfoot = showTotals ? `
+        <tfoot>
+          <tr>
+            <td colspan="${labelSpan}" class="t-label">Total &middot; ${items.length} item${items.length === 1 ? '' : 's'}</td>
+            <td class="q-col">${totalQty}</td>
+          </tr>
+        </tfoot>` : '';
+
+      return `
+        <div class="detail-table-wrap" style="${wrapperStyle}">
+          <table class="measure-table ${scale.stacked ? 'is-stacked' : 'is-inline'} ${scale.zebra ? 'is-zebra' : ''}">
+            ${cols}
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="left">Item</th>
+                ${hasMeasurements ? `<th>Width</th><th>Height</th>` : ''}
+                <th>Unit</th>
+                <th>Qty</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pageItems.map((item, idx) => buildMeasureRow(item, startIndex + idx, scale)).join('')}
+            </tbody>
+            ${tfoot}
+          </table>
+        </div>`;
+    };
+
+    /* Split items across measurement sheets (balanced) when there are too many for one page */
+    const paginateDetailItems = (list) => {
+      if (!list.length) return [];
+      const pageCount = Math.ceil(list.length / DETAIL_MAX_ROWS);
+      const perPage = Math.ceil(list.length / pageCount);
+      const out = [];
+      for (let i = 0; i < list.length; i += perPage) {
+        out.push({ items: list.slice(i, i + perPage), startIndex: i });
+      }
+      return out;
+    };
+
+    const detailPages = paginateDetailItems(items);
+
+    /* ================================================================
+       MINIMAL HEADER (detail page)
+       ================================================================ */
+    const renderMinimalHeader = () => {
+      const logoUrl = company.companyLogoSquare || company.companyLogo;
+      const logoHtml = logoUrl
+        ? `<img class="mini-logo" src="${imageAttr(logoUrl)}" alt="" />`
+        : `<div class="mini-logo-fallback">${initials(company.companyName || 'DDI')}</div>`;
+      return `
+        <header class="mini-header">
+          <div class="mini-brand">
+            ${logoHtml}
+            <span class="mini-name">${company.companyName || 'Company'}</span>
+          </div>
+          <div class="mini-meta">
+            Quotation<span class="qno">${q.quotationNumber || '-'}${revText}</span>
+          </div>
+        </header>`;
+    };
+
+    /* ================================================================
+       PAYMENT PAGE (unchanged)
+       ================================================================ */
+    const renderPaymentPage = () => {
+      const logoUrl = company.companyLogoSquare || company.companyLogo;
+      const logoHtml = logoUrl
+        ? `<img src="${imageAttr(logoUrl)}" alt="${company.companyName || "Company"}" class="pay-brand-logo" />`
+        : `<div class="pay-brand-logo-fallback">${initials(company.companyName || "DDI")}</div>`;
+
+      const sortedPayments = payments.slice().sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+      const historyRows = sortedPayments.map((p) => {
+        const isAdjustment = p.type === "adjustment";
+        const modeLabel = p.mode || (isAdjustment ? "Adjustment" : "Payment");
+        const reference = isAdjustment ? (p.notes || "Manual adjustment") : (p.reference || "-");
+        const note = !isAdjustment && p.notes ? p.notes : "";
+        return `
+          <tr>
+            <td class="date">${formatShortDate(p.date)}</td>
+            <td class="mode"><span class="pay-pill">${modeLabel}</span></td>
+            <td class="ref">${reference}${note ? `<span class="note">${note}</span>` : ""}</td>
+            <td class="num">${Number(p.amount) < 0 ? "-" : ""}₹ ${formatNumber(Math.abs(Number(p.amount || 0)))}</td>
+          </tr>`;
+      }).join("");
+
+      const qrAmount = pendingAmount > 0 ? pendingAmount : grandTotal;
+      let qrHtml = "";
+      if (!isFullyPaid && company.upiId && qrAmount > 0) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(company.upiId)}&am=${qrAmount.toFixed(2)}&cu=INR`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=72x72&margin=1&ecc=M&data=${encodeURIComponent(upiUrl)}`;
+        qrHtml = `
+          <div class="pay-qr-block">
+            <div class="qr-code-box">
+              <img src="${imageAttr(qrUrl)}" alt="UPI QR" class="pay-qr-image" />
+            </div>
+            <div class="pay-qr-caption">Scan to pay · ₹ ${formatNumber0(qrAmount)}</div>
+          </div>`;
+      }
+
+      const detailRow = (label, value) =>
+        value ? `<div class="pay-detail-row"><span class="pay-row-label">${label}</span><span class="pay-row-value">${value}</span></div>` : "";
+
+      const detailsHtml =
+        detailRow("Bank", company.bankName) +
+        detailRow("A/c Name", company.accountName) +
+        detailRow("A/c No.", company.accountNumber) +
+        detailRow("IFSC", company.ifsc) +
+        detailRow("UPI", company.upiId);
+
+      const closingHtml = isFullyPaid
+        ? `<div class="pay-verified"><div class="pay-badge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div><div class="pay-verified-text"><p class="pay-verified-heading">Payment verified · ₹ ${formatNumber0(totalPaid)}</p><p class="pay-verified-message">Settled in full. Thank you for your business.</p></div></div>`
+        : `<div class="pay-thankyou"><div class="pay-badge pay-badge-soft"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div><div class="pay-thankyou-text"><p class="pay-thankyou-heading">Thank you for your continued trust.</p><p class="pay-thankyou-message">Please settle the remaining balance of <strong>₹ ${formatNumber0(pendingAmount)}</strong> at your convenience.</p></div></div>`;
+
+      return `
+        <div class="pay-inner">
+          <div class="pay-header">
+            <div class="pay-brand">
+              ${logoHtml}
+              <div class="pay-brand-name">${company.companyName || "Company"}<small>Payment Information</small></div>
+            </div>
+            <div class="pay-header-meta">
+              <div class="pay-label">Quotation</div>
+              <div class="pay-value is-quotation">${q.quotationNumber || "-"}</div>
+              <div class="pay-label" style="margin-top:6px;">Date</div>
+              <div class="pay-value">${formatShortDate(q.createdAt)}</div>
+            </div>
+          </div>
+          <h1 class="pay-title">Payment Information</h1>
+          <p class="pay-subtitle">${isFullyPaid ? "This quotation has been settled in full." : "Please find the payment summary and settlement details below."}</p>
+          <section class="pay-history">
+            <p class="pay-section-label">Received Amount History</p>
+            <table class="pay-history-table">
+              <thead><tr><th>Date</th><th>Mode</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+              <tbody>${historyRows}</tbody>
+              <tfoot><tr><td colspan="3">Total Received</td><td class="num">₹ ${formatNumber(totalPaid)}</td></tr></tfoot>
+            </table>
+          </section>
+          <div class="pay-body-grid">
+            <div>
+              <p class="pay-section-label">Amount Summary</p>
+              <div class="pay-amount-rows">
+                <div class="pay-amount-row"><span class="pay-row-label">Quotation Total</span><span class="pay-row-value">₹ ${formatNumber(grandTotal)}</span></div>
+                <div class="pay-amount-row"><span class="pay-row-label">Amount Received</span><span class="pay-row-value">₹ ${formatNumber(totalPaid)}</span></div>
+                <div class="pay-amount-row total"><span class="pay-row-label">${pendingAmount > 0 ? "Balance Due" : "Balance"}</span><span class="pay-row-value ${pendingAmount > 0 ? "is-due" : "is-paid"}">₹ ${formatNumber0(pendingAmount)}</span></div>
+              </div>
+            </div>
+            <div>
+              <p class="pay-section-label">Payment Details</p>
+              <div class="pay-detail-rows">${detailsHtml || `<p class="pay-empty">No payment details available.</p>`}</div>
+              ${qrHtml}
+            </div>
+          </div>
+          <div class="pay-closing">
+            ${closingHtml}
+            <p class="pay-footer-line">This is a system generated statement and does not require a signature.</p>
+          </div>
+        </div>`;
+    };
+
+    /* ================================================================
+       RENDER DETAIL PAGE (one measurement sheet)
+       ================================================================ */
+    const renderDetailPage = (chunk, sheetIndex, pageNum, totalPages) => {
+      const scale = computeDetailScale(chunk.items.length);
+      const isLast = sheetIndex === detailPages.length - 1;
+      const sheetLabel = detailPages.length > 1 ? ` &middot; Sheet ${sheetIndex + 1} of ${detailPages.length}` : '';
+      return `
+        ${renderMinimalHeader()}
+        <div class="detail-body">
+          <div class="detail-title-row">
+            <h2 class="detail-title">Detailed Measurements</h2>
+            <span class="detail-count">${items.length} item${items.length === 1 ? '' : 's'}${sheetLabel}</span>
+          </div>
+          ${buildMeasureTable(chunk.items, chunk.startIndex, scale, isLast)}
+          ${!isLast ? `<div class="detail-continue">Continued on next page</div>` : ''}
+        </div>
+        <footer class="mini-footer">
+          <span>${company.companyName || ''}</span>
+          <span class="page-indicator">${pageNum} / ${totalPages}</span>
+        </footer>
+      `;
+    };
+
+    const renderDetailPages = (firstPageNum, totalPages) =>
+      detailPages.map((chunk, i) =>
+        `<div class="page page-break detail-page">${renderDetailPage(chunk, i, firstPageNum + i, totalPages)}</div>`
+      );
+
+    
+    /* ================================================================
+       1. ARCHITECT LUXE TEMPLATE RENDERER (Cinzel + Plus Jakarta Sans)
+       ================================================================ */
+    const renderLuxePages = () => {
+      const isSquare = company.headerLogoType === 'square';
+      const logoSrc = isSquare && company.companyLogoSquare ? company.companyLogoSquare : (company.companyLogo || company.companyLogoSquare);
+      const logoHtml = logoSrc
+        ? (isSquare
+            ? `<img src="${imageAttr(logoSrc)}" alt="Logo" style="width: 72px; height: 72px; object-fit: contain; margin-bottom: 4px;" />`
+            : `<img src="${imageAttr(logoSrc)}" alt="Logo" style="max-height: 52px; max-width: 220px; object-fit: contain; margin-bottom: 4px;" />`)
+        : '';
+
+      const qrAmount = pendingAmount > 0 ? pendingAmount : grandTotal;
+      let qrImgHtml = '';
+      if (!isFullyPaid && company.upiId && qrAmount > 0) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(company.upiId)}&am=${qrAmount.toFixed(0)}&cu=INR`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=64x64&margin=1&ecc=M&data=${encodeURIComponent(upiUrl)}`;
+        qrImgHtml = `
+          <div style="text-align: center; margin-left: auto;">
+            <div style="background: #ffffff; padding: 3px; border: 1px solid #d4d4d8; border-radius: 4px; display: inline-block;"><img src="${imageAttr(qrUrl)}" alt="Scan" style="width: 58px; height: 58px; display: block;" /></div>
+            <div style="font-size: 7.5px; color: #71717a; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase;">Scan To Pay</div>
+          </div>
+        `;
+      }
+
+      const renderLuxeHeader = () => `
+        <header class="luxe-header">
+          <div class="luxe-brand">
+            ${logoHtml}
+            <div class="luxe-brand-title">${company.companyName || 'Decor Drapes Instyle'}</div>
+            <div class="luxe-brand-sub">Architectural & Interior Furnishings</div>
+            <div class="luxe-brand-contact">
+              ${company.companyAddress ? `<div>${company.companyAddress}</div>` : ''}
+              <div>${[company.companyPhone, company.companyEmail].filter(Boolean).join(' · ')}</div>
+              ${company.companyGSTIN ? `<div>GSTIN: <strong>${company.companyGSTIN}</strong></div>` : ''}
+            </div>
+          </div>
+          <div class="luxe-quote-badge">
+            <div class="luxe-doc-type">Quotation</div>
+            <div class="luxe-qno">#${q.quotationNumber || '-'}${revBadgeLuxe}</div>
+            <div class="luxe-qdate">Date: ${q.createdAt ? formatNiceDate(q.createdAt) : '-'}</div>
+            <div>
+              <span class="luxe-status ${q.status === 'confirmed' ? 'is-confirmed' : 'is-pending'}">
+                ${q.status === 'confirmed' ? 'Confirmed' : 'Pending Review'}
+              </span>
+            </div>
+          </div>
+        </header>
+      `;
+
+      const renderLuxeClient = () => `
+        <div class="luxe-client-grid">
+          <div>
+            <div class="luxe-client-label">Prepared Exclusively For</div>
+            <div class="luxe-client-name">${customer.name || 'Valued Client'}</div>
+            <div class="luxe-client-meta">
+              ${customer.address ? `<div>${customer.address}</div>` : ''}
+              <div>${[customer.mobile, customer.email].filter(Boolean).join(' · ')}</div>
+              ${customer.gstin ? `<div>GSTIN: <strong>${customer.gstin}</strong></div>` : ''}
+            </div>
+          </div>
+          <div style="border-left: 1px solid #e4e4e7; padding-left: 12px;">
+            <div class="luxe-client-label">Specification Summary</div>
+            <div style="font-size: 9px; color: #52525b; line-height: 1.5; margin-top: 2px;">
+              <div>Items Count: <strong>${items.length} specifications</strong></div>
+              <div>Net Total: <strong>₹ ${formatNumber(grandTotal)}</strong></div>
+              ${q.status === 'pending' ? `<div>Validity: <strong>4 Business Days</strong></div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const renderLuxeTable = (pageItems, startIdx) => {
+        const rows = pageItems.map((item, idx) => {
+          const p = item.product || {};
+          const name = p.productName || item.productName || 'Custom Specification';
+          const category = p.productCategory || '';
+          const code = p.productCode || '';
+          const gstRate = p.gst != null ? p.gst : (item.gst || 0);
+          const gstAmt = (item.amount * gstRate) / 100;
+
+          let spec = [];
+          if (item.width > 0 && item.height > 0) {
+            spec.push(`${item.width}" × ${item.height}"`);
+          }
+          if (item.sqft > 0) spec.push(`${formatNumber(item.sqft)} sq.ft`);
+          if (item.runningFeet > 0) spec.push(`${formatNumber(item.runningFeet)} rft`);
+
+          return `
+            <tr>
+              <td style="text-align: center; width: 28px; color: #71717a;">${startIdx + idx + 1}</td>
+              <td>
+                <div class="luxe-item-name">${name}</div>
+                ${spec.length || category || code ? `
+                  <div class="luxe-item-spec">
+                    ${spec.length ? `<span class="luxe-item-tag">${spec.join(' · ')}</span>` : ''}
+                    ${category ? `<span style="margin-right: 6px;">${category}</span>` : ''}
+                    ${code ? `<span style="color: #a1a1aa;">Ref: ${code}</span>` : ''}
+                  </div>
+                ` : ''}
+              </td>
+              <td class="num" style="width: 55px;">${item.qty || 1} <span style="font-size: 8px; color: #71717a;">${p.unit || item.unit || 'pcs'}</span></td>
+              <td class="num" style="width: 80px;">₹ ${formatNumber(item.price)}</td>
+              <td class="num" style="width: 70px; text-align: center;">${gstRate > 0 ? `₹ ${formatNumber(gstAmt)}<br><small style="font-size: 7.5px; color: #71717a;">${gstRate}%</small>` : '—'}</td>
+              <td class="num" style="width: 90px; font-weight: 700; color: #09090b;">₹ ${formatNumber(item.amount)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <table class="luxe-table">
+            <thead>
+              <tr>
+                <th style="width: 28px; text-align: center;">#</th>
+                <th style="text-align: left;">Specification Details</th>
+                <th style="text-align: right; width: 55px;">Qty</th>
+                <th style="text-align: right; width: 80px;">Unit Rate</th>
+                <th style="text-align: center; width: 70px;">GST</th>
+                <th style="text-align: right; width: 90px;">Total Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      };
+
+      const renderLuxeBottom = () => `
+        <div class="luxe-bottom-grid">
+          <div class="luxe-pay-card">
+            <div class="luxe-pay-title">Remittance Details</div>
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div class="luxe-pay-rows">
+                ${company.bankName ? `<div>Bank: <strong>${company.bankName}</strong></div>` : ''}
+                ${company.accountName ? `<div>Account: <strong>${company.accountName}</strong></div>` : ''}
+                ${company.accountNumber ? `<div>A/c No: <strong>${company.accountNumber}</strong></div>` : ''}
+                ${company.ifsc ? `<div>IFSC Code: <strong>${company.ifsc}</strong></div>` : ''}
+                ${company.upiId ? `<div>UPI ID: <strong>${company.upiId}</strong></div>` : ''}
+              </div>
+              ${qrImgHtml}
+            </div>
+          </div>
+          <div class="luxe-totals-card">
+            <table class="luxe-totals-table">
+              <tr>
+                <td>Subtotal</td>
+                <td class="num">₹ ${formatNumber(subTotal)}</td>
+              </tr>
+              ${taxAmount > 0 ? `
+                <tr>
+                  <td>Taxes (GST)</td>
+                  <td class="num">₹ ${formatNumber(taxAmount)}</td>
+                </tr>` : ''}
+              ${discount > 0 ? `
+                <tr style="color: #b91c1c;">
+                  <td>${discountLabel}</td>
+                  <td class="num">- ₹ ${formatNumber(discount)}</td>
+                </tr>` : ''}
+              <tr class="luxe-grand-row">
+                <td>Grand Total</td>
+                <td class="num">₹ ${formatNumber(grandTotal)}</td>
+              </tr>
+              ${totalPaid > 0 ? `
+                <tr style="color: #15803d; font-size: 8.5px;">
+                  <td>Amount Received</td>
+                  <td class="num">₹ ${formatNumber(totalPaid)}</td>
+                </tr>
+                <tr style="color: #b91c1c; font-weight: 700; font-size: 9px;">
+                  <td>Balance Remainder</td>
+                  <td class="num">₹ ${formatNumber(pendingAmount)}</td>
+                </tr>` : ''}
+            </table>
+          </div>
+        </div>
+        ${company.termsAndConditions && company.termsAndConditions.length ? `
+          <div style="margin-top: 6px; padding: 6px 10px; background: #fafafa; border: 1px solid #f4f4f5;">
+            <div style="font-family: 'Cinzel', serif; font-size: 8px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #71717a; margin-bottom: 3px;">Terms of Engagement</div>
+            <ol style="margin: 0; padding-left: 14px; font-size: 8px; color: #71717a; line-height: 1.4;">
+              ${company.termsAndConditions.slice(0, 3).map(t => `<li>${t}</li>`).join('')}
+            </ol>
+          </div>
+        ` : ''}
+      `;
+
+      const pagesHtml = [];
+      const LUXE_MAX_PAGE1 = 6;
+      if (items.length <= LUXE_MAX_PAGE1) {
+        pagesHtml.push(`
+          <div class="page luxe-page">
+            ${renderLuxeHeader()}
+            ${renderLuxeClient()}
+            ${renderLuxeTable(items, 0)}
+            ${renderLuxeBottom()}
+            <footer class="luxe-footer">
+              <span>${company.companyName || 'Decor Drapes Instyle'} · Architectural Spec Sheet</span>
+              <span>Page 1 of 1</span>
+            </footer>
+          </div>
+        `);
+      } else {
+        const ITEMS_PAGE_1 = 5;
+        const firstPageItems = items.slice(0, ITEMS_PAGE_1);
+        const remainingItems = items.slice(ITEMS_PAGE_1);
+        const SUBPAGE_SIZE = 7;
+        const subPagesCount = Math.ceil(remainingItems.length / SUBPAGE_SIZE);
+        const totalPages = 1 + subPagesCount;
+
+        pagesHtml.push(`
+          <div class="page luxe-page">
+            ${renderLuxeHeader()}
+            ${renderLuxeClient()}
+            ${renderLuxeTable(firstPageItems, 0)}
+            <div style="font-family: 'Cinzel', serif; font-size: 8.5px; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; color: #71717a; margin: 12px 0;">Specification Continues On Page 2 &rarr;</div>
+            <footer class="luxe-footer" style="margin-top: auto;">
+              <span>${company.companyName || 'Decor Drapes Instyle'}</span>
+              <span>Page 1 of ${totalPages}</span>
+            </footer>
+          </div>
+        `);
+
+        for (let p = 0; p < subPagesCount; p++) {
+          const chunk = remainingItems.slice(p * SUBPAGE_SIZE, (p + 1) * SUBPAGE_SIZE);
+          const isLast = p === subPagesCount - 1;
+          pagesHtml.push(`
+            <div class="page page-break luxe-page">
+              <div class="luxe-running-header">
+                <span>${company.companyName || 'Decor Drapes Instyle'} — Specification Sheet</span>
+                <span>#${q.quotationNumber || ''}${revText} · Page ${p + 2} of ${totalPages}</span>
+              </div>
+              ${renderLuxeTable(chunk, ITEMS_PAGE_1 + p * SUBPAGE_SIZE)}
+              ${isLast ? renderLuxeBottom() : ''}
+              <footer class="luxe-footer">
+                <span>${company.companyName || ''}</span>
+                <span>Page ${p + 2} of ${totalPages}</span>
+              </footer>
+            </div>
+          `);
+        }
+      }
+
+      if (payments.length) {
+        pagesHtml.push(`<div class="page page-break payment-page">${renderPaymentPage()}</div>`);
+      }
+      return pagesHtml.join('');
+    };
+
+    /* ================================================================
+       2. NORDIC GRID TEMPLATE RENDERER (Outfit Modern Studio)
+       ================================================================ */
+    const renderNordicPages = () => {
+      const isSquare = company.headerLogoType === 'square';
+      const logoSrc = isSquare && company.companyLogoSquare ? company.companyLogoSquare : (company.companyLogo || company.companyLogoSquare);
+      const logoHtml = logoSrc
+        ? (isSquare
+            ? `<img src="${imageAttr(logoSrc)}" alt="Logo" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 4px;" />`
+            : `<img src="${imageAttr(logoSrc)}" alt="Logo" style="max-height: 50px; max-width: 200px; object-fit: contain; margin-bottom: 4px;" />`)
+        : '';
+
+      const qrAmount = pendingAmount > 0 ? pendingAmount : grandTotal;
+      let qrImgHtml = '';
+      if (!isFullyPaid && company.upiId && qrAmount > 0) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(company.upiId)}&am=${qrAmount.toFixed(0)}&cu=INR`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=64x64&margin=1&ecc=M&data=${encodeURIComponent(upiUrl)}`;
+        qrImgHtml = `
+          <div style="text-align: center; flex-shrink: 0;">
+            <div style="background: #ffffff; padding: 4px; border-radius: 8px; border: 1px solid #cbd5e1; display: inline-block;"><img src="${imageAttr(qrUrl)}" alt="Scan" style="width: 56px; height: 56px; display: block;" /></div>
+            <div style="font-size: 8px; font-weight: 700; color: #0284c7; margin-top: 2px;">SCAN TO PAY</div>
+          </div>
+        `;
+      }
+
+      const renderNordicHeader = () => `
+        <div class="nordic-top-accent"></div>
+        <header class="nordic-header">
+          <div class="nordic-brand">
+            ${logoHtml}
+            <div class="nordic-brand-name">${company.companyName || 'Decor Drapes Instyle'}</div>
+            <div class="nordic-brand-meta">
+              ${company.companyAddress ? `<div>${company.companyAddress}</div>` : ''}
+              <div>${[company.companyPhone, company.companyEmail].filter(Boolean).join(' · ')}</div>
+              ${company.companyGSTIN ? `<div>GSTIN: <strong>${company.companyGSTIN}</strong></div>` : ''}
+            </div>
+          </div>
+          <div class="nordic-badge-box">
+            <div class="nordic-quote-label">Quotation</div>
+            <div class="nordic-quote-num">#${q.quotationNumber || '-'}${revBadgeNordic}</div>
+            <div style="font-size: 9.5px; color: #64748b; margin-top: 2px;">${q.createdAt ? formatNiceDate(q.createdAt) : '-'}</div>
+            <div style="margin-top: 4px;">
+              <span style="display: inline-block; font-size: 8.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; ${q.status === 'confirmed' ? 'background: #dcfce7; color: #15803d;' : 'background: #e0f2fe; color: #0369a1;'}">
+                ${q.status === 'confirmed' ? '✓ Confirmed' : '● Pending'}
+              </span>
+            </div>
+          </div>
+        </header>
+      `;
+
+      const renderNordicCards = () => `
+        <div class="nordic-cards-grid">
+          <div class="nordic-card">
+            <div class="nordic-card-title">Client Details</div>
+            <div class="nordic-card-main">${customer.name || 'Valued Customer'}</div>
+            <div class="nordic-card-body">
+              ${customer.address ? `<div>${customer.address}</div>` : ''}
+              <div>${[customer.mobile, customer.email].filter(Boolean).join(' · ')}</div>
+              ${customer.gstin ? `<div>GST: <strong>${customer.gstin}</strong></div>` : ''}
+            </div>
+          </div>
+          <div class="nordic-card">
+            <div class="nordic-card-title">Summary</div>
+            <div class="nordic-card-main">₹ ${formatNumber(grandTotal)}</div>
+            <div class="nordic-card-body">
+              <div>Total Specifications: <strong>${items.length} items</strong></div>
+              <div>Estimated Delivery: <strong>Standard Timeline</strong></div>
+              ${q.status === 'pending' ? `<div>Quote Valid For: <strong>4 Days</strong></div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const renderNordicTable = (pageItems, startIdx) => {
+        const rows = pageItems.map((item, idx) => {
+          const p = item.product || {};
+          const name = p.productName || item.productName || 'Item';
+          const category = p.productCategory || '';
+          const code = p.productCode || '';
+          const gstRate = p.gst != null ? p.gst : (item.gst || 0);
+          const gstAmt = (item.amount * gstRate) / 100;
+
+          let dim = '';
+          if (item.width > 0 && item.height > 0) dim = `${item.width}" × ${item.height}"`;
+          if (item.sqft > 0) dim += dim ? ` (${formatNumber(item.sqft)} sqft)` : `${formatNumber(item.sqft)} sqft`;
+          else if (item.runningFeet > 0) dim += dim ? ` (${formatNumber(item.runningFeet)} rft)` : `${formatNumber(item.runningFeet)} rft`;
+
+          return `
+            <tr>
+              <td style="text-align: center; width: 30px; font-weight: 600; color: #94a3b8;">${startIdx + idx + 1}</td>
+              <td>
+                <div style="font-weight: 700; color: #0f172a; font-size: 10.5px;">${name}</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px;">
+                  ${dim ? `<span class="nordic-dim-pill">${dim}</span>` : ''}
+                  ${category ? `<span style="font-size: 8.5px; color: #64748b;">${category}</span>` : ''}
+                  ${code ? `<span style="font-size: 8px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; color: #475569;">#${code}</span>` : ''}
+                </div>
+              </td>
+              <td style="text-align: right; width: 60px; font-weight: 600;">${item.qty || 1} <span style="font-size: 8.5px; color: #94a3b8;">${p.unit || item.unit || 'pcs'}</span></td>
+              <td style="text-align: right; width: 85px; font-weight: 600;">₹ ${formatNumber(item.price)}</td>
+              <td style="text-align: center; width: 75px;">${gstRate > 0 ? `<span style="font-size: 9px; font-weight: 600;">₹ ${formatNumber(gstAmt)}</span><br><small style="color: #64748b; font-size: 8px;">${gstRate}%</small>` : '–'}</td>
+              <td style="text-align: right; width: 95px; font-weight: 800; color: #0f172a;">₹ ${formatNumber(item.amount)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <table class="nordic-table">
+            <thead>
+              <tr>
+                <th style="width: 30px; text-align: center;">#</th>
+                <th style="text-align: left;">Product & Specification</th>
+                <th style="text-align: right; width: 60px;">Qty</th>
+                <th style="text-align: right; width: 85px;">Rate</th>
+                <th style="text-align: center; width: 75px;">GST</th>
+                <th style="text-align: right; width: 95px;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      };
+
+      const renderNordicBottom = () => `
+        <div class="nordic-bottom">
+          <div class="nordic-pay-card">
+            <div style="font-size: 8.5px; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.8px; margin-bottom: 4px;">Bank & Payment Info</div>
+            <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between;">
+              <div style="font-size: 9px; color: #475569; line-height: 1.45;">
+                ${company.bankName ? `<div>Bank: <strong>${company.bankName}</strong></div>` : ''}
+                ${company.accountName ? `<div>A/c Name: <strong>${company.accountName}</strong></div>` : ''}
+                ${company.accountNumber ? `<div>A/c No: <strong>${company.accountNumber}</strong></div>` : ''}
+                ${company.ifsc ? `<div>IFSC: <strong>${company.ifsc}</strong></div>` : ''}
+                ${company.upiId ? `<div>UPI: <strong>${company.upiId}</strong></div>` : ''}
+              </div>
+              ${qrImgHtml}
+            </div>
+          </div>
+          <div class="nordic-totals-box">
+            <table>
+              <tr>
+                <td>Subtotal</td>
+                <td class="val">₹ ${formatNumber(subTotal)}</td>
+              </tr>
+              ${taxAmount > 0 ? `
+                <tr>
+                  <td>Taxes</td>
+                  <td class="val">₹ ${formatNumber(taxAmount)}</td>
+                </tr>` : ''}
+              ${discount > 0 ? `
+                <tr style="color: #f87171;">
+                  <td>${discountLabel}</td>
+                  <td class="val">- ₹ ${formatNumber(discount)}</td>
+                </tr>` : ''}
+              <tr class="grand">
+                <td>Grand Total</td>
+                <td class="val">₹ ${formatNumber(grandTotal)}</td>
+              </tr>
+              ${totalPaid > 0 ? `
+                <tr style="color: #4ade80; font-size: 9px;">
+                  <td>Paid Amount</td>
+                  <td class="val">₹ ${formatNumber(totalPaid)}</td>
+                </tr>
+                <tr style="color: #f87171; font-weight: 800; font-size: 9.5px;">
+                  <td>Balance Due</td>
+                  <td class="val">₹ ${formatNumber(pendingAmount)}</td>
+                </tr>` : ''}
+            </table>
+          </div>
+        </div>
+      `;
+
+      const pagesHtml = [];
+      const NORDIC_MAX_PAGE1 = 7;
+      if (items.length <= NORDIC_MAX_PAGE1) {
+        pagesHtml.push(`
+          <div class="page nordic-page">
+            ${renderNordicHeader()}
+            ${renderNordicCards()}
+            ${renderNordicTable(items, 0)}
+            ${renderNordicBottom()}
+            <footer class="nordic-footer">
+              <span>${company.companyName || 'Decor Drapes Instyle'} · Nordic Studio Series</span>
+              <span>Page 1 of 1</span>
+            </footer>
+          </div>
+        `);
+      } else {
+        const ITEMS_PAGE_1 = 6;
+        const firstPageItems = items.slice(0, ITEMS_PAGE_1);
+        const remainingItems = items.slice(ITEMS_PAGE_1);
+        const SUBPAGE_SIZE = 8;
+        const subPagesCount = Math.ceil(remainingItems.length / SUBPAGE_SIZE);
+        const totalPages = 1 + subPagesCount;
+
+        pagesHtml.push(`
+          <div class="page nordic-page">
+            ${renderNordicHeader()}
+            ${renderNordicCards()}
+            ${renderNordicTable(firstPageItems, 0)}
+            <div style="text-align: center; font-size: 9px; font-weight: 700; color: #0284c7; margin: 10px 0; text-transform: uppercase;">Continued on Page 2 &rarr;</div>
+            <footer class="nordic-footer" style="margin-top: auto;">
+              <span>${company.companyName || 'Decor Drapes Instyle'}</span>
+              <span>Page 1 of ${totalPages}</span>
+            </footer>
+          </div>
+        `);
+
+        for (let p = 0; p < subPagesCount; p++) {
+          const chunk = remainingItems.slice(p * SUBPAGE_SIZE, (p + 1) * SUBPAGE_SIZE);
+          const isLast = p === subPagesCount - 1;
+          pagesHtml.push(`
+            <div class="page page-break nordic-page">
+              <div class="nordic-running-header">
+                <span>${company.companyName || 'Decor Drapes Instyle'}</span>
+                <span>#${q.quotationNumber || ''}${revText} · Page ${p + 2} of ${totalPages}</span>
+              </div>
+              ${renderNordicTable(chunk, ITEMS_PAGE_1 + p * SUBPAGE_SIZE)}
+              ${isLast ? renderNordicBottom() : ''}
+              <footer class="nordic-footer">
+                <span>${company.companyName || ''}</span>
+                <span>Page ${p + 2} of ${totalPages}</span>
+              </footer>
+            </div>
+          `);
+        }
+      }
+
+      if (payments.length) {
+        pagesHtml.push(`<div class="page page-break payment-page">${renderPaymentPage()}</div>`);
+      }
+      return pagesHtml.join('');
+    };
+
+    /* ================================================================
+       3. SWISS COMPACT TEMPLATE RENDERER (DM Sans + JetBrains Mono)
+       ================================================================ */
+    const renderCompactPages = () => {
+      const isSquare = company.headerLogoType === 'square';
+      const logoSrc = isSquare && company.companyLogoSquare ? company.companyLogoSquare : (company.companyLogo || company.companyLogoSquare);
+      const logoHtml = logoSrc
+        ? (isSquare
+            ? `<img src="${imageAttr(logoSrc)}" alt="Logo" style="width: 50px; height: 50px; object-fit: contain; margin-bottom: 2px;" />`
+            : `<img src="${imageAttr(logoSrc)}" alt="Logo" style="max-height: 38px; max-width: 160px; object-fit: contain; margin-bottom: 2px;" />`)
+        : '';
+
+      const qrAmount = pendingAmount > 0 ? pendingAmount : grandTotal;
+      let qrImgHtml = '';
+      if (!isFullyPaid && company.upiId && qrAmount > 0) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(company.upiId)}&am=${qrAmount.toFixed(0)}&cu=INR`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=50x50&margin=1&ecc=M&data=${encodeURIComponent(upiUrl)}`;
+        qrImgHtml = `
+          <div style="text-align: center; flex-shrink: 0;">
+            <div style="background: #ffffff; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; display: inline-block;"><img src="${imageAttr(qrUrl)}" alt="Scan" style="width: 46px; height: 46px; display: block;" /></div>
+            <div style="font-size: 7px; font-weight: 700; color: #0f172a; margin-top: 1px;">SCAN TO PAY</div>
+          </div>
+        `;
+      }
+
+      const renderCompactHeader = () => `
+        <div class="compact-header-3col">
+          <div>
+            ${logoHtml}
+            <div class="compact-brand-name">${company.companyName || 'Decor Drapes Instyle'}</div>
+            <div style="font-size: 8px; color: #64748b; line-height: 1.35; margin-top: 2px;">
+              ${company.companyAddress ? `<div>${company.companyAddress}</div>` : ''}
+              <div>${[company.companyPhone, company.companyEmail].filter(Boolean).join(' · ')}</div>
+              ${company.companyGSTIN ? `<div>GST: ${company.companyGSTIN}</div>` : ''}
+            </div>
+          </div>
+          <div class="compact-client-block">
+            <div style="font-size: 7.5px; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.5px;">Client / Bill To</div>
+            <div style="font-size: 11px; font-weight: 800; color: #0f172a;">${customer.name || 'Customer'}</div>
+            <div style="font-size: 8px; color: #475569; line-height: 1.35; margin-top: 2px;">
+              ${customer.address ? `<div>${customer.address}</div>` : ''}
+              <div>${[customer.mobile, customer.email].filter(Boolean).join(' · ')}</div>
+              ${customer.gstin ? `<div>GST: ${customer.gstin}</div>` : ''}
+            </div>
+          </div>
+          <div class="compact-meta-right">
+            <div style="font-size: 15px; font-weight: 900; color: #0f172a; text-transform: uppercase;">Quotation</div>
+            <div class="mono" style="font-weight: 700; font-size: 11px; color: #0f172a;">#${q.quotationNumber || '-'}${revBadgeCompact}</div>
+            <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Date: ${q.createdAt ? formatNiceDate(q.createdAt) : '-'}</div>
+            <div style="margin-top: 3px;">
+              <span class="mono" style="font-size: 7.5px; font-weight: 700; padding: 1px 6px; border: 1px solid #0f172a; border-radius: 2px; text-transform: uppercase;">
+                ${q.status === 'confirmed' ? 'CONFIRMED' : 'PENDING'}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const renderCompactTable = (pageItems, startIdx) => {
+        const rows = pageItems.map((item, idx) => {
+          const p = item.product || {};
+          const name = p.productName || item.productName || 'Item';
+          const category = p.productCategory || '';
+          const code = p.productCode || '';
+          const gstRate = p.gst != null ? p.gst : (item.gst || 0);
+          const gstAmt = (item.amount * gstRate) / 100;
+
+          let spec = [];
+          if (item.width > 0 && item.height > 0) spec.push(`${item.width}"×${item.height}"`);
+          if (item.sqft > 0) spec.push(`${formatNumber(item.sqft)}sqft`);
+          if (item.runningFeet > 0) spec.push(`${formatNumber(item.runningFeet)}rft`);
+
+          return `
+            <tr>
+              <td class="mono" style="text-align: center; width: 24px; color: #94a3b8;">${startIdx + idx + 1}</td>
+              <td>
+                <span style="font-weight: 700; color: #0f172a;">${name}</span>
+                ${spec.length ? `<span style="margin-left: 6px; font-size: 8px; color: #64748b;">[${spec.join(' ')}]</span>` : ''}
+                ${code ? `<span class="mono" style="margin-left: 4px; font-size: 7.5px; color: #94a3b8;">#${code}</span>` : ''}
+              </td>
+              <td class="mono" style="text-align: right; width: 45px;">${item.qty || 1}</td>
+              <td class="mono" style="text-align: right; width: 70px;">₹${formatNumber(item.price)}</td>
+              <td class="mono" style="text-align: center; width: 65px;">${gstRate > 0 ? `₹${formatNumber(gstAmt)} <span style="font-size: 7px; color: #64748b;">(${gstRate}%)</span>` : '—'}</td>
+              <td class="mono" style="text-align: right; width: 80px; font-weight: 700; color: #0f172a;">₹${formatNumber(item.amount)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <table class="compact-table">
+            <thead>
+              <tr>
+                <th style="width: 24px; text-align: center;">#</th>
+                <th style="text-align: left;">Item Specification</th>
+                <th style="text-align: right; width: 45px;">Qty</th>
+                <th style="text-align: right; width: 70px;">Rate</th>
+                <th style="text-align: center; width: 65px;">GST</th>
+                <th style="text-align: right; width: 80px;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      };
+
+      const renderCompactBottom = () => `
+        <div class="compact-bottom">
+          <div class="compact-pay-box">
+            <div style="font-size: 8px; font-weight: 800; text-transform: uppercase; color: #0f172a; margin-bottom: 2px;">Bank & UPI Details</div>
+            <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+              <div style="font-size: 8px; color: #475569; line-height: 1.35;">
+                ${company.bankName ? `<div>Bank: <strong>${company.bankName}</strong></div>` : ''}
+                ${company.accountName ? `<div>A/c Name: <strong>${company.accountName}</strong></div>` : ''}
+                ${company.accountNumber ? `<div>A/c No: <strong>${company.accountNumber}</strong></div>` : ''}
+                ${company.ifsc ? `<div>IFSC: <strong>${company.ifsc}</strong></div>` : ''}
+                ${company.upiId ? `<div>UPI: <strong>${company.upiId}</strong></div>` : ''}
+              </div>
+              ${qrImgHtml}
+            </div>
+          </div>
+          <div class="compact-totals-box">
+            <table>
+              <tr>
+                <td>Subtotal</td>
+                <td class="val">₹${formatNumber(subTotal)}</td>
+              </tr>
+              ${taxAmount > 0 ? `
+                <tr>
+                  <td>Taxes</td>
+                  <td class="val">₹${formatNumber(taxAmount)}</td>
+                </tr>` : ''}
+              ${discount > 0 ? `
+                <tr style="color: #b91c1c;">
+                  <td>${discountLabel}</td>
+                  <td class="val">- ₹${formatNumber(discount)}</td>
+                </tr>` : ''}
+              <tr class="compact-grand-row">
+                <td>Grand Total</td>
+                <td class="val">₹${formatNumber(grandTotal)}</td>
+              </tr>
+              ${totalPaid > 0 ? `
+                <tr style="color: #166534; font-size: 8px;">
+                  <td>Paid Amount</td>
+                  <td class="val">₹${formatNumber(totalPaid)}</td>
+                </tr>
+                <tr style="color: #b91c1c; font-weight: 800; font-size: 8.5px;">
+                  <td>Balance Due</td>
+                  <td class="val">₹${formatNumber(pendingAmount)}</td>
+                </tr>` : ''}
+            </table>
+          </div>
+        </div>
+      `;
+
+      const pagesHtml = [];
+      const COMPACT_MAX_PAGE1 = 11; // Swiss compact fits up to 11 items on page 1!
+      if (items.length <= COMPACT_MAX_PAGE1) {
+        pagesHtml.push(`
+          <div class="page compact-page">
+            ${renderCompactHeader()}
+            ${renderCompactTable(items, 0)}
+            ${renderCompactBottom()}
+            <footer class="compact-footer">
+              <span>${company.companyName || 'Decor Drapes Instyle'} · Swiss Compact</span>
+              <span>Page 1 of 1</span>
+            </footer>
+          </div>
+        `);
+      } else {
+        const ITEMS_PAGE_1 = 9;
+        const firstPageItems = items.slice(0, ITEMS_PAGE_1);
+        const remainingItems = items.slice(ITEMS_PAGE_1);
+        const SUBPAGE_SIZE = 12;
+        const subPagesCount = Math.ceil(remainingItems.length / SUBPAGE_SIZE);
+        const totalPages = 1 + subPagesCount;
+
+        pagesHtml.push(`
+          <div class="page compact-page">
+            ${renderCompactHeader()}
+            ${renderCompactTable(firstPageItems, 0)}
+            <div class="mono" style="text-align: center; font-size: 8px; color: #64748b; margin: 6px 0;">// CONTINUED ON PAGE 2 &rarr;</div>
+            <footer class="compact-footer" style="margin-top: auto;">
+              <span>${company.companyName || 'Decor Drapes Instyle'}</span>
+              <span>Page 1 of ${totalPages}</span>
+            </footer>
+          </div>
+        `);
+
+        for (let p = 0; p < subPagesCount; p++) {
+          const chunk = remainingItems.slice(p * SUBPAGE_SIZE, (p + 1) * SUBPAGE_SIZE);
+          const isLast = p === subPagesCount - 1;
+          pagesHtml.push(`
+            <div class="page page-break compact-page">
+              <div class="compact-running-header">
+                <span>// ${company.companyName || 'Decor Drapes Instyle'}</span>
+                <span>REF: #${q.quotationNumber || ''}${revText} — PAGE ${p + 2} OF ${totalPages}</span>
+              </div>
+              ${renderCompactTable(chunk, ITEMS_PAGE_1 + p * SUBPAGE_SIZE)}
+              ${isLast ? renderCompactBottom() : ''}
+              <footer class="compact-footer">
+                <span>${company.companyName || ''}</span>
+                <span>Page ${p + 2} of ${totalPages}</span>
+              </footer>
+            </div>
+          `);
+        }
+      }
+
+      if (payments.length) {
+        pagesHtml.push(`<div class="page page-break payment-page">${renderPaymentPage()}</div>`);
+      }
+      return pagesHtml.join('');
+    };
+
+    /* ================================================================
+       CLASSIC ORIGINAL TEMPLATE (untouched original design with smart 1-page fitting)
+       ================================================================ */
+    const renderClassicPages = () => {
+      const pagesHtml = [];
+      const FIRST_PAGE_ITEMS = 5;
+
+      if (!hasDuplicates) {
+        const firstPageItems = items.slice(0, FIRST_PAGE_ITEMS);
+        const showDetailPage = items.length > FIRST_PAGE_ITEMS;
+        const totalPages = 1 + (showDetailPage ? detailPages.length : 0) + (payments.length ? 1 : 0);
+
+        /* --- PAGE 1: FULL DESIGN (untouched original) --- */
+        const firstPageContent = `
+          ${renderHeader()}
+          ${renderCustomerSection()}
+          <div class="detailed-section-title">Detailed Measurements</div>
+          ${buildItemsTable(firstPageItems, 0)}
+          ${showDetailPage ? `<div class="page-break-indicator">Continue on next page</div>` : ''}
+          <div class="page-info">Page 1 of ${totalPages}</div>
+          ${renderFooterSections(true, true)}
+        `;
+        pagesHtml.push(`<div class="page">${firstPageContent}</div>`);
+
+        /* --- PAGE 2: SINGLE AUTO-SCALED DETAIL PAGE (ALL ITEMS) --- */
+        if (showDetailPage) {
+          pagesHtml.push(...renderDetailPages(2, totalPages));
+        }
+
+      } else {
+        /* --- DUPLICATES --- */
+        const consolidatedPages = paginateConsolidatedItems();
+        // SMART 1-PAGE FITTING: For 1-3 repeated items, fit cleanly on Page 1 without appending unnecessary detail page!
+        const showDetailPage = items.length > 3;
+        const totalPages = consolidatedPages.length + (showDetailPage ? detailPages.length : 0) + (payments.length ? 1 : 0);
+
+        consolidatedPages.forEach((page, index) => {
+          if (index === 0) {
+            const content = `
+              ${renderHeader()}
+              ${renderCustomerSection()}
+              ${renderConsolidatedSummary(page)}
+              <div class="page-info">Page 1 of ${totalPages}</div>
+              ${renderFooterSections(true, true)}
+            `;
+            pagesHtml.push(`<div class="page">${content}</div>`);
+          } else {
+            const content = `
+              ${renderMinimalHeader()}
+              ${renderConsolidatedSummary(page)}
+              <footer class="mini-footer">
+                <span>${company.companyName || ''}</span>
+                <span class="page-indicator">${index + 1} / ${totalPages}</span>
+              </footer>
+            `;
+            pagesHtml.push(`<div class="page page-break">${content}</div>`);
+          }
+        });
+
+        if (showDetailPage) {
+          pagesHtml.push(...renderDetailPages(consolidatedPages.length + 1, totalPages));
+        }
+      }
+
+      /* --- PAYMENT PAGE --- */
+      if (payments.length) {
+        pagesHtml.push(`<div class="page page-break payment-page">${renderPaymentPage()}</div>`);
+      }
+
+      return pagesHtml.join("");
+    };
+
+    /* ================================================================
+       TEMPLATE ROUTER
+       ================================================================ */
+    const renderPages = () => {
+      const template = (company.quotationTemplate || q.quotationTemplate || 'classic').toLowerCase();
+      if (template === 'luxe' || template === 'minimal') {
+        return renderLuxePages();
+      }
+      if (template === 'nordic' || template === 'modern') {
+        return renderNordicPages();
+      }
+      if (template === 'compact') {
+        return renderCompactPages();
+      }
+      return renderClassicPages();
+    };
+
+    document.getElementById("pagesContainer").innerHTML = renderPages();
+  </script>
+</body>
+
+</html>
