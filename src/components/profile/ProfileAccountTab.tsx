@@ -36,7 +36,7 @@ import {
   type BrowserNotificationPermission,
   getNotificationPermission,
   isDesktopAlertsEnabled,
-  requestBrowserNotificationPermission,
+  PORTAL_NOTIF_STATE_EVENT,
   setDesktopAlertsEnabled,
   showBrowserNotification,
 } from "../../utils/browserNotifications";
@@ -51,43 +51,42 @@ const LazySettingsTab = lazy(() => import("./SettingsTab"));
 /* Browser Notification Permission Control inside Profile              */
 /* ------------------------------------------------------------------ */
 
-const BrowserNotificationsCard = () => {
+const BrowserNotificationsCard = ({
+  restricted = false,
+  onGoHome,
+}: {
+  restricted?: boolean;
+  onGoHome?: () => void;
+}) => {
   const [permission, setPermission] = useState<BrowserNotificationPermission>(
     () => getNotificationPermission()
   );
   const [enabled, setEnabled] = useState<boolean>(() =>
     isDesktopAlertsEnabled()
   );
-  const [requesting, setRequesting] = useState(false);
 
-  const handleEnable = async () => {
-    setRequesting(true);
-    try {
-      const next = await requestBrowserNotificationPermission();
-      setPermission(next);
-      if (next === "granted") {
-        setEnabled(true);
-        toast.success("Browser notifications enabled");
-        void showBrowserNotification({
-          title: "Notifications enabled",
-          body: "You'll be alerted when a new quotation is created or its status changes.",
-          tag: "portal-notif-enabled",
-          routePath: "/profile/account",
-        });
-      } else if (next === "denied") {
-        toast.error("Notifications blocked in your browser settings");
-      }
-    } finally {
-      setRequesting(false);
-    }
-  };
+  useEffect(() => {
+    const syncState = () => {
+      setPermission(getNotificationPermission());
+      setEnabled(isDesktopAlertsEnabled());
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncState();
+    };
+    window.addEventListener(PORTAL_NOTIF_STATE_EVENT, syncState);
+    window.addEventListener("storage", syncState);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener(PORTAL_NOTIF_STATE_EVENT, syncState);
+      window.removeEventListener("storage", syncState);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   const handleToggle = (checked: boolean) => {
     setDesktopAlertsEnabled(checked);
     setEnabled(checked);
-    toast(checked ? "Alerts turned on" : "Alerts paused", {
-      icon: checked ? "🔔" : "🔕",
-    });
+    toast(checked ? "Alerts resumed" : "Alerts paused");
   };
 
   const handleTest = async () => {
@@ -95,7 +94,7 @@ const BrowserNotificationsCard = () => {
       title: "Test notification",
       body: "Decor Drapes alerts are working on this device.",
       tag: `portal-test-${Date.now()}`,
-      routePath: "/profile/quotations",
+      routePath: restricted ? "/profile" : "/profile/quotations",
     });
     if (!ok) {
       toast.error("Could not show notification. Check browser permissions.");
@@ -161,28 +160,29 @@ const BrowserNotificationsCard = () => {
               {permission === "unsupported"
                 ? "This browser does not support desktop or push alerts."
                 : permission === "denied"
-                ? "Blocked by your browser. Allow notifications in site settings to receive quotation alerts."
+                ? restricted
+                  ? "Blocked by your browser. Allow notifications in site settings for warranty and portal alerts."
+                  : "Blocked by your browser. Allow notifications in site settings for price list and quotation alerts."
                 : permission === "granted"
-                ? "Get real-time alerts for new quotations, status changes, and order request updates."
-                : "Enable alerts to know immediately when a new quotation is created or its status changes."}
+                ? restricted
+                  ? "Pause or resume browser alerts for warranty updates and portal notices."
+                  : "Pause or resume browser alerts for price list updates, new quotations, status changes, and order updates."
+                : restricted
+                ? "Turn on notifications from Home to receive alerts. You can pause them here anytime once allowed."
+                : "Turn on notifications from Home so you never miss price list or quotation updates. You can pause them here anytime."}
             </p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-          {permission === "default" && (
+          {permission === "default" && onGoHome && (
             <Button
               type="button"
+              variant="outline"
               size="sm"
-              disabled={requesting}
-              onClick={handleEnable}
+              onClick={onGoHome}
             >
-              {requesting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Bell className="h-3.5 w-3.5" />
-              )}
-              Enable alerts
+              Go to Home
             </Button>
           )}
           {permission === "granted" && (
@@ -198,7 +198,7 @@ const BrowserNotificationsCard = () => {
               <Switch
                 checked={enabled}
                 onCheckedChange={handleToggle}
-                aria-label="Toggle browser notifications"
+                aria-label="Pause or resume browser notifications"
               />
             </>
           )}
@@ -1056,7 +1056,12 @@ export const ProfileTab = ({
                 onSaveBranding={onSaveBranding}
                 theme={theme}
                 setTheme={setTheme}
-                notificationsSlot={<BrowserNotificationsCard />}
+                notificationsSlot={
+                  <BrowserNotificationsCard
+                    restricted={false}
+                    onGoHome={onGoHome}
+                  />
+                }
               />
             </Suspense>
           </section>
@@ -1065,7 +1070,10 @@ export const ProfileTab = ({
             <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
               Preferences
             </p>
-            <BrowserNotificationsCard />
+            <BrowserNotificationsCard
+              restricted={true}
+              onGoHome={onGoHome}
+            />
             <div className="px-0.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-neutral-400">
                 <button

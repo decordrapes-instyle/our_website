@@ -60,48 +60,48 @@ const SCENE_CSS = `
 .hs-tc{transform-origin:50% 50%}
 
 .hs-roller{animation:hs-roller 6s ease-in-out infinite}
-@keyframes hs-roller{0%,8%{transform:scaleY(.06)}40%,66%{transform:scaleY(1)}92%,100%{transform:scaleY(.06)}}
+@keyframes hs-roller{0%,8%{transform:scaleY(.08)}40%,66%{transform:scaleY(1)}92%,100%{transform:scaleY(.08)}}
 .hs-roman{animation:hs-roman 6s ease-in-out infinite}
 @keyframes hs-roman{0%,8%{transform:scaleY(.34)}40%,66%{transform:scaleY(1)}92%,100%{transform:scaleY(.34)}}
 .hs-honey{animation:hs-honey 6s ease-in-out infinite}
 @keyframes hs-honey{0%,8%{transform:scaleY(.26)}40%,66%{transform:scaleY(1)}92%,100%{transform:scaleY(.26)}}
 
 .hs-tilt{animation:hs-tilt 6s ease-in-out infinite}
-@keyframes hs-tilt{0%,10%{transform:scaleY(1)}35%,60%{transform:scaleY(.14)}85%,100%{transform:scaleY(1)}}
+@keyframes hs-tilt{0%,10%{transform:scaleY(1)}35%,60%{transform:scaleY(.16)}85%,100%{transform:scaleY(1)}}
 .hs-vane{animation:hs-vane 6s ease-in-out infinite}
-@keyframes hs-vane{0%,10%{transform:scaleX(1)}35%,60%{transform:scaleX(.18)}85%,100%{transform:scaleX(1)}}
+@keyframes hs-vane{0%,10%{transform:scaleX(1)}35%,60%{transform:scaleX(.2)}85%,100%{transform:scaleX(1)}}
 
 .hs-zebra{animation:hs-zebra 6s ease-in-out infinite}
 @keyframes hs-zebra{0%,12%{transform:translateY(0)}40%,64%{transform:translateY(15.5px)}92%,100%{transform:translateY(0)}}
 
 .hs-skyshade{animation:hs-skyshade 6s ease-in-out infinite}
-@keyframes hs-skyshade{0%,8%{transform:translateY(-170px)}42%,66%{transform:translateY(0)}94%,100%{transform:translateY(-170px)}}
+@keyframes hs-skyshade{0%,8%{transform:translateY(-150px)}42%,66%{transform:translateY(0)}94%,100%{transform:translateY(-150px)}}
 .hs-beam{animation:hs-beam 6s ease-in-out infinite}
-@keyframes hs-beam{0%,8%{opacity:1}42%,66%{opacity:.12}94%,100%{opacity:1}}
+@keyframes hs-beam{0%,8%{opacity:.95}42%,66%{opacity:.12}94%,100%{opacity:.95}}
 
 .hs-fly{animation:hs-fly 6s ease-in-out infinite}
 @keyframes hs-fly{
-  0%{transform:translate(-80px,46px)}14%{transform:translate(-56px,6px)}
-  28%{transform:translate(-30px,34px)}40%{transform:translate(-8px,6px)}
-  46%{transform:translate(0,0)}52%{transform:translate(-10px,-4px)}
-  58%{transform:translate(0,0)}72%{transform:translate(-44px,-24px)}
-  88%{transform:translate(-72px,30px)}100%{transform:translate(-80px,46px)}}
+  0%{transform:translate(-72px,42px)}14%{transform:translate(-50px,8px)}
+  28%{transform:translate(-26px,30px)}40%{transform:translate(-6px,4px)}
+  46%{transform:translate(0,0)}52%{transform:translate(-8px,-3px)}
+  58%{transform:translate(0,0)}72%{transform:translate(-40px,-22px)}
+  88%{transform:translate(-68px,26px)}100%{transform:translate(-72px,42px)}}
 .hs-ring{transform-origin:50% 50%;opacity:0;animation:hs-ring 6s ease-out infinite}
-@keyframes hs-ring{0%,44%{opacity:0;transform:scale(.2)}48%{opacity:.95;transform:scale(.4)}66%,100%{opacity:0;transform:scale(1.5)}}
+@keyframes hs-ring{0%,44%{opacity:0;transform:scale(.2)}48%{opacity:.7;transform:scale(.45)}66%,100%{opacity:0;transform:scale(1.45)}}
 .hs-flap{transform-origin:50% 100%;animation:hs-flap .14s linear infinite alternate}
 @keyframes hs-flap{from{transform:scaleY(1)}to{transform:scaleY(.25)}}
 
-.hs-drop{opacity:0;animation:hs-drop 2.4s ease-in infinite}
-@keyframes hs-drop{0%{transform:translateY(0);opacity:0}10%{opacity:1}85%{opacity:.9}100%{transform:translateY(166px);opacity:0}}
+.hs-drop{opacity:0;animation:hs-drop 2.6s ease-in infinite}
+@keyframes hs-drop{0%{transform:translateY(0);opacity:0}12%{opacity:.85}86%{opacity:.7}100%{transform:translateY(164px);opacity:0}}
 
 .hs-knob{animation:hs-knob 6s ease-in-out infinite}
-@keyframes hs-knob{0%,8%{transform:translateY(0)}40%,66%{transform:translateY(54px)}92%,100%{transform:translateY(0)}}
+@keyframes hs-knob{0%,8%{transform:translateY(0)}40%,66%{transform:translateY(56px)}92%,100%{transform:translateY(0)}}
 .hs-say1{opacity:0;animation:hs-say1 6s ease-in-out infinite}
-@keyframes hs-say1{0%{opacity:0}4%,30%{opacity:1}38%,100%{opacity:0}}
+@keyframes hs-say1{0%{opacity:0}6%,30%{opacity:1}38%,100%{opacity:0}}
 .hs-say2{opacity:0;animation:hs-say2 6s ease-in-out infinite}
-@keyframes hs-say2{0%,58%{opacity:0}64%,86%{opacity:1}94%,100%{opacity:0}}
-.hs-led{animation:hs-led 1.6s ease-in-out infinite}
-@keyframes hs-led{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes hs-say2{0%,56%{opacity:0}62%,88%{opacity:1}95%,100%{opacity:0}}
+.hs-led{animation:hs-led 1.8s ease-in-out infinite}
+@keyframes hs-led{0%,100%{opacity:1}50%{opacity:.28}}
 
 .hs-draw{stroke-dasharray:100;animation:hs-draw 6s ease-in-out infinite}
 @keyframes hs-draw{0%,4%{stroke-dashoffset:100;opacity:1}28%,88%{stroke-dashoffset:0;opacity:1}96%,100%{stroke-dashoffset:0;opacity:0}}
@@ -117,20 +117,36 @@ const SCENE_CSS = `
 }
 `;
 
-/* ---------- shared window ---------- */
+/* ---------- shared architectural window elevation ---------- */
 
 const Sky: React.FC = () => (
   <>
+    {/* Soft overcast morning daylight exterior */}
     <rect x={GX} y={GY} width={GW} height={GH} fill="url(#hs-sky)" />
-    <circle cx={250} cy={74} r={22} fill="#fff6c8" opacity={0.35} />
-    <circle cx={250} cy={74} r={13} fill="#fff3b0" />
-    <g fill="#fff" opacity={0.92}>
-      <ellipse cx={160} cy={104} rx={24} ry={7} />
-      <ellipse cx={176} cy={98} rx={14} ry={8} />
-    </g>
-    <path d="M120 188 Q165 164 210 182 T280 172 V218 H120 Z" fill="#9fd1a0" />
-    <path d="M120 202 Q170 186 225 198 T280 192 V218 H120 Z" fill="#7fbf8a" />
-    <polygon points="168,32 190,32 140,218 118,218" fill="#fff" opacity={0.18} />
+    {/* Subtle distant skyline silhouettes (desaturated architectural tone) */}
+    <path
+      d="M120 176 H138 V162 H158 V172 H174 V148 H194 V168 H212 V156 H232 V170 H252 V144 H270 V164 H280 V218 H120 Z"
+      fill="#c2ccd4"
+      opacity={0.55}
+    />
+    <path
+      d="M120 186 H148 V174 H172 V184 H196 V168 H222 V182 H248 V172 H280 V218 H120 Z"
+      fill="#adb8c1"
+      opacity={0.5}
+    />
+    {/* Quiet muted distant tree canopy line */}
+    <path
+      d="M120 202 Q138 190 156 198 Q174 188 194 196 Q216 186 236 198 Q258 189 280 197 V218 H120 Z"
+      fill="#9aa9a0"
+      opacity={0.62}
+    />
+    <rect x={120} y={208} width={160} height={10} fill="#8a9890" opacity={0.4} />
+    {/* Architectural window mullion behind the blind (shows real 2-pane glass) */}
+    <rect x={198.5} y={GY} width={3} height={GH} fill="#2d3338" opacity={0.55} />
+    <rect x={199} y={GY} width={0.8} height={GH} fill="#ffffff" opacity={0.22} />
+    {/* Crisp laminated glass daylight reflection */}
+    <polygon points="134,32 162,32 120,164 120,118" fill="#ffffff" opacity={0.14} />
+    <polygon points="212,32 230,32 168,218 150,218" fill="#ffffff" opacity={0.09} />
   </>
 );
 
@@ -158,70 +174,152 @@ const WindowFrame: React.FC<FrameProps> = ({
   >
     <defs>
       <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#9fd3ff" />
-        <stop offset="1" stopColor="#eaf6ff" />
+        <stop offset="0" stopColor="#c7d5e0" />
+        <stop offset="0.58" stopColor="#e2e8ec" />
+        <stop offset="1" stopColor="#ede8e0" />
       </linearGradient>
-      <radialGradient id="hs-floor">
-        <stop offset="0" stopColor="#0f172a" stopOpacity="0.34" />
+      <linearGradient id="hs-sill-shadow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#0f172a" stopOpacity="0.22" />
         <stop offset="1" stopColor="#0f172a" stopOpacity="0" />
-      </radialGradient>
+      </linearGradient>
+      <linearGradient id="hs-wall-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#f5f3ef" />
+        <stop offset="1" stopColor="#e7e3dc" />
+      </linearGradient>
+      <linearGradient id="hs-alum-rail" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#eef0f2" />
+        <stop offset="0.45" stopColor="#cfd4d9" />
+        <stop offset="1" stopColor="#9aa3ab" />
+      </linearGradient>
+      <pattern id="hs-linen" width="6" height="6" patternUnits="userSpaceOnUse">
+        <path d="M0 3 H6 M3 0 V6" stroke="#8a7e6c" strokeWidth="0.3" opacity="0.09" />
+      </pattern>
       <clipPath id="hs-glass">
         <rect x={GX} y={GY} width={GW} height={GH} />
       </clipPath>
     </defs>
     <g transform={`translate(${dx} 0)`}>
-      <ellipse cx={200} cy={247} rx={124} ry={9} fill="url(#hs-floor)" />
-      <rect x={110} y={22} width={180} height={206} rx={4} fill="#f4f0e8" stroke="#d6cdbb" strokeWidth={1.2} />
+      {/* Soft architectural ambient shadow below window sill */}
+      <polygon points="104,237 296,237 288,255 112,255" fill="url(#hs-sill-shadow)" />
+
+      {/* Recessed matte plaster aperture surround */}
+      <rect
+        x={104}
+        y={16}
+        width={192}
+        height={214}
+        rx={2}
+        fill="url(#hs-wall-grad)"
+        stroke="#d5cfc6"
+        strokeWidth={1}
+      />
+
+      {/* 3D recessed drywall reveal jambs (inner depth shadows) */}
+      <polygon points="104,16 120,32 120,218 104,230" fill="#dcd7cf" />
+      <polygon points="104,16 296,16 280,32 120,32" fill="#d3cdc4" />
+      <polygon points="296,16 280,32 280,218 296,230" fill="#eae6df" />
+
+      {/* Matte charcoal aluminum outer frame */}
+      <rect x={GX - 3} y={GY - 3} width={GW + 6} height={GH + 6} fill="#2d3237" />
+
+      {/* Glass + animated blind content */}
       <g clipPath="url(#hs-glass)">
         <Sky />
         {children}
+        {/* Subtle inner reveal cast shadow from top headrail & left jamb */}
+        <rect x={GX} y={GY} width={GW} height={7} fill="#000" opacity={0.14} />
+        <rect x={GX} y={GY} width={4} height={GH} fill="#000" opacity={0.07} />
       </g>
-      <rect x={GX} y={GY} width={GW} height={GH} fill="none" stroke="#cfc7b8" strokeWidth={2} />
+
+      {/* Crisp thin glazing gasket */}
+      <rect x={GX} y={GY} width={GW} height={GH} fill="none" stroke="#1f2328" strokeWidth={1.1} />
+
       {overlay}
-      <rect x={98} y={228} width={204} height={9} rx={2} fill="#faf7f1" stroke="#d6cdbb" strokeWidth={1} />
-      <rect x={106} y={237} width={188} height={5} fill="#000" opacity={0.25} />
+
+      {/* Chamfered stone/timber window sill with subtle top light lip */}
+      <rect x={96} y={224} width={208} height={6} rx={1} fill="#f7f4ef" stroke="#d1cbc1" strokeWidth={0.8} />
+      <rect x={96} y={230} width={208} height={7} rx={1} fill="#dad3c8" stroke="#c7bfb3" strokeWidth={0.7} />
+      <rect x={100} y={237} width={200} height={2.5} fill="#0f172a" opacity={0.14} />
     </g>
   </svg>
 );
 
-const Headrail: React.FC<{ fill: string }> = ({ fill }) => (
-  <rect x={GX - 4} y={GY - 6} width={GW + 8} height={10} rx={2} fill={fill} />
+const Headrail: React.FC<{ fill: string; highlight?: string }> = ({
+  fill,
+  highlight = "#ffffff",
+}) => (
+  <g>
+    <rect x={GX - 5} y={GY - 7} width={GW + 10} height={11} rx={1.5} fill={fill} />
+    <rect x={GX - 5} y={GY - 7} width={GW + 10} height={2.2} rx={1} fill={highlight} opacity={0.28} />
+    <rect x={GX - 5} y={GY + 2} width={GW + 10} height={2} fill="#000" opacity={0.22} />
+    {/* Minimal anodized side end-caps */}
+    <rect x={GX - 5.5} y={GY - 7} width={3} height={11} rx={0.8} fill="#1f2429" opacity={0.35} />
+    <rect x={GX + GW + 2.5} y={GY - 7} width={3} height={11} rx={0.8} fill="#1f2429" opacity={0.35} />
+  </g>
 );
 
 /* ---------- scenes ---------- */
 
 const RomanScene: React.FC = () => (
-  <WindowFrame label="Roman blind illustration" overlay={<Headrail fill="#7a5f45" />}>
+  <WindowFrame label="Roman blind studio mockup" overlay={<Headrail fill="#d9d2c7" />}>
     <defs>
       <linearGradient id="hs-fold" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#f3e7cf" />
-        <stop offset="0.6" stopColor="#e4d0ae" />
-        <stop offset="1" stopColor="#c7ad86" />
+        <stop offset="0" stopColor="#efe9de" />
+        <stop offset="0.72" stopColor="#dfd5c4" />
+        <stop offset="0.92" stopColor="#cbbca4" />
+        <stop offset="1" stopColor="#b5a388" />
       </linearGradient>
     </defs>
     <g className="hs-a hs-t0 hs-roman">
-      {Array.from({ length: 6 }, (_, i) => (
-        <rect key={i} x={GX} y={GY + i * 31} width={GW} height={31} fill="url(#hs-fold)" />
-      ))}
-      <rect x={GX} y={GY + GH - 5} width={GW} height={5} fill="#a68a63" />
+      {Array.from({ length: 6 }, (_, i) => {
+        const fy = GY + i * 31;
+        return (
+          <g key={i}>
+            <rect x={GX} y={fy} width={GW} height={31} fill="url(#hs-fold)" />
+            <rect x={GX} y={fy} width={GW} height={31} fill="url(#hs-linen)" />
+            {/* Stitched fiberglass batten pocket seam */}
+            <line x1={GX} y1={fy + 28.5} x2={GX + GW} y2={fy + 28.5} stroke="#9c8a6e" strokeWidth={0.7} strokeDasharray="3 2" opacity={0.55} />
+            <line x1={GX} y1={fy + 30.8} x2={GX + GW} y2={fy + 30.8} stroke="#6b5c46" strokeWidth={0.8} opacity={0.35} />
+          </g>
+        );
+      })}
+      {/* Weighted tailored hem bar */}
+      <rect x={GX} y={GY + GH - 6} width={GW} height={6} fill="#c2b39b" />
+      <line x1={GX} y1={GY + GH - 6} x2={GX + GW} y2={GY + GH - 6} stroke="#8f7f65" strokeWidth={0.7} opacity={0.6} />
     </g>
   </WindowFrame>
 );
 
 const RollerScene: React.FC = () => (
   <WindowFrame
-    label="Roller blind illustration"
+    label="Roller blind studio mockup"
     overlay={
       <>
-        <rect x={GX - 5} y={GY - 8} width={GW + 10} height={13} rx={6.5} fill="#d6d0c2" />
-        <rect x={GX - 5} y={GY - 8} width={GW + 10} height={4} rx={2} fill="#fff" opacity={0.5} />
-        <line x1={GX + GW + 18} y1={GY - 2} x2={GX + GW + 18} y2={GY + 76} stroke="#9aa5ae" strokeWidth={2} strokeDasharray="2 3" />
+        {/* Mounting brackets left & right */}
+        <rect x={GX - 9} y={GY - 10} width={5} height={15} rx={1} fill="#3a4047" />
+        <rect x={GX + GW + 4} y={GY - 10} width={5} height={15} rx={1} fill="#3a4047" />
+        {/* Cylindrical fabric roll tube */}
+        <rect x={GX - 4} y={GY - 9} width={GW + 8} height={14} rx={7} fill="url(#hs-alum-rail)" />
+        <rect x={GX - 4} y={GY - 9} width={GW + 8} height={4.5} rx={2.2} fill="#fff" opacity={0.42} />
+        {/* Fabric roll edge ring */}
+        <ellipse cx={GX + 1} cy={GY - 2} rx={2.2} ry={5.5} fill="#88929b" opacity={0.5} />
+        {/* Stainless beaded clutch chain + wall safety tensioner */}
+        <line x1={GX + GW + 11} y1={GY + 2} x2={GX + GW + 11} y2={GY + 118} stroke="#64748b" strokeWidth={1.3} strokeDasharray="1.6 2.8" />
+        <line x1={GX + GW + 14.5} y1={GY + 2} x2={GX + GW + 14.5} y2={GY + 118} stroke="#64748b" strokeWidth={1.3} strokeDasharray="1.6 2.8" />
+        <rect x={GX + GW + 9.5} y={GY + 116} width={6.5} height={11} rx={2} fill="#d7dce0" stroke="#7c8791" strokeWidth={0.8} />
       </>
     }
   >
     <g className="hs-a hs-t0 hs-roller">
-      <rect x={GX} y={GY} width={GW} height={GH} fill="#f3f1ea" />
-      <rect x={GX} y={GY + GH - 7} width={GW} height={7} fill="#d4cfc2" />
+      <rect x={GX} y={GY} width={GW} height={GH} fill="#efece6" />
+      <rect x={GX} y={GY} width={GW} height={GH} fill="url(#hs-linen)" />
+      {/* Subtle vertical edge light leak gradient */}
+      <rect x={GX} y={GY} width={4} height={GH} fill="#fff" opacity={0.28} />
+      <rect x={GX + GW - 4} y={GY} width={4} height={GH} fill="#fff" opacity={0.28} />
+      {/* Extruded teardrop aluminum weighted bottom rail */}
+      <rect x={GX} y={GY + GH - 8} width={GW} height={8} fill="#cfd4d9" />
+      <rect x={GX} y={GY + GH - 8} width={GW} height={1.8} fill="#ffffff" opacity={0.6} />
+      <rect x={GX} y={GY + GH - 1.5} width={GW} height={1.5} fill="#5c6670" opacity={0.5} />
     </g>
   </WindowFrame>
 );
@@ -229,63 +327,116 @@ const RollerScene: React.FC = () => (
 const Mosquito: React.FC = () => (
   <g>
     <g className="hs-a hs-flap">
-      <ellipse cx={-1} cy={-3.4} rx={4.2} ry={1.7} fill="#fff" opacity={0.8} />
+      <ellipse cx={-1} cy={-3.4} rx={4.2} ry={1.5} fill="#e2e8f0" opacity={0.75} />
     </g>
-    <ellipse cx={0} cy={0} rx={5} ry={1.9} fill="#1f2937" />
-    <circle cx={6} cy={0} r={1.7} fill="#1f2937" />
-    <line x1={7.4} y1={0.2} x2={11.5} y2={1.8} stroke="#1f2937" strokeWidth={0.6} />
-    <path d="M-2 1.6 L-4.5 5 M0 1.8 L0 5.6 M2 1.6 L4.5 5" stroke="#1f2937" strokeWidth={0.5} fill="none" />
+    <ellipse cx={0} cy={0} rx={5} ry={1.8} fill="#1f2937" />
+    <circle cx={6} cy={0} r={1.6} fill="#1f2937" />
+    <line x1={7.2} y1={0.2} x2={11} y2={1.7} stroke="#1f2937" strokeWidth={0.6} />
+    <path d="M-2 1.6 L-4.5 4.8 M0 1.8 L0 5.4 M2 1.6 L4.5 4.8" stroke="#1f2937" strokeWidth={0.5} fill="none" />
   </g>
 );
 
 const MeshScene: React.FC = () => (
   <WindowFrame
-    label="Mosquito net illustration"
+    label="Pleated mosquito mesh studio mockup"
     overlay={
       <>
-        <rect x={GX} y={GY} width={GW} height={GH} fill="none" stroke="#8d949c" strokeWidth={5} />
-        <rect x={GX + GW / 2 - 9} y={GY + GH - 4} width={18} height={4} rx={2} fill="#5b636b" />
+        <rect x={GX - 2} y={GY - 2} width={GW + 4} height={GH + 4} fill="none" stroke="#363c42" strokeWidth={4} />
+        {/* Magnetic center meeting pull stile + recessed D-handle */}
+        <rect x={GX + GW - 10} y={GY} width={8} height={GH} fill="#2d3237" />
+        <line x1={GX + GW - 6} y1={GY + 80} x2={GX + GW - 6} y2={GY + 106} stroke="#cfd4d9" strokeWidth={2} strokeLinecap="round" />
       </>
     }
   >
     <defs>
-      <pattern id="hs-mesh" width="4" height="4" patternUnits="userSpaceOnUse">
-        <path d="M4 0H0V4" fill="none" stroke="#1f2937" strokeWidth="0.6" opacity="0.5" />
+      <pattern id="hs-mesh" width="3.5" height="3.5" patternUnits="userSpaceOnUse">
+        <path d="M3.5 0H0V3.5" fill="none" stroke="#1f2937" strokeWidth="0.48" opacity="0.44" />
       </pattern>
     </defs>
     <g className="hs-fly">
-      <g transform="translate(212 104) scale(1.8)">
+      <g transform="translate(208 108) scale(1.65)">
         <Mosquito />
       </g>
     </g>
+    {/* Fine micro-grid mesh + delicate pleat crease lines */}
     <rect x={GX} y={GY} width={GW} height={GH} fill="url(#hs-mesh)" />
-    <circle className="hs-a hs-ring" cx={212} cy={104} r={16} fill="none" stroke="#34d399" strokeWidth={2} />
+    {Array.from({ length: 10 }, (_, i) => (
+      <rect
+        key={i}
+        x={GX + i * 15}
+        y={GY}
+        width={7.5}
+        height={GH}
+        fill="#0f172a"
+        opacity={0.04}
+      />
+    ))}
+    {/* Kevlar horizontal tension guide cords */}
+    <line x1={GX} y1={GY + 46} x2={GX + GW} y2={GY + 46} stroke="#1f2937" strokeWidth={0.5} opacity={0.4} strokeDasharray="3 2" />
+    <line x1={GX} y1={GY + 93} x2={GX + GW} y2={GY + 93} stroke="#1f2937" strokeWidth={0.5} opacity={0.4} strokeDasharray="3 2" />
+    <line x1={GX} y1={GY + 140} x2={GX + GW} y2={GY + 140} stroke="#1f2937" strokeWidth={0.5} opacity={0.4} strokeDasharray="3 2" />
+    <circle className="hs-a hs-ring" cx={208} cy={108} r={14} fill="none" stroke="#475569" strokeWidth={1.3} />
   </WindowFrame>
 );
 
 const VerticalScene: React.FC = () => (
-  <WindowFrame label="Vertical blind illustration" overlay={<Headrail fill="#5c5870" />}>
+  <WindowFrame
+    label="Vertical blind studio mockup"
+    overlay={
+      <>
+        <Headrail fill="url(#hs-alum-rail)" />
+        {/* Acrylic tilt control wand on right */}
+        <line x1={GX + GW + 8} y1={GY + 2} x2={GX + GW + 8} y2={GY + 112} stroke="#cbd5e1" strokeWidth={2.2} />
+        <line x1={GX + GW + 7.5} y1={GY + 2} x2={GX + GW + 7.5} y2={GY + 112} stroke="#ffffff" strokeWidth={0.8} opacity={0.7} />
+        <rect x={GX + GW + 6} y={GY + 110} width={4} height={9} rx={1.5} fill="#94a3b8" />
+      </>
+    }
+  >
     <defs>
       <linearGradient id="hs-vanefill" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#cdc7e4" />
-        <stop offset="0.5" stopColor="#f6f4ff" />
-        <stop offset="1" stopColor="#bbb5d6" />
+        <stop offset="0" stopColor="#d3d0c8" />
+        <stop offset="0.22" stopColor="#eeece7" />
+        <stop offset="0.82" stopColor="#e2dfd8" />
+        <stop offset="1" stopColor="#b8b4ab" />
       </linearGradient>
     </defs>
     {Array.from({ length: 8 }, (_, i) => (
-      <rect
+      <g
         key={i}
         className="hs-a hs-t0 hs-vane"
-        style={{ animationDelay: `${i * 0.07}s` }}
-        x={GX + i * 20 + 1}
-        y={GY - 2}
-        width={18}
-        height={GH - 4}
-        rx={1}
-        fill="url(#hs-vanefill)"
-      />
+        style={{ animationDelay: `${i * 0.06}s` }}
+      >
+        <rect
+          x={GX + i * 20 + 0.8}
+          y={GY}
+          width={18.2}
+          height={GH - 3}
+          rx={0.5}
+          fill="url(#hs-vanefill)"
+          stroke="#aba69c"
+          strokeWidth={0.45}
+        />
+        {/* Sealed internal bottom pocket weight seam */}
+        <line
+          x1={GX + i * 20 + 1.5}
+          y1={GY + GH - 15}
+          x2={GX + i * 20 + 18.2}
+          y2={GY + GH - 15}
+          stroke="#9c968b"
+          strokeWidth={0.6}
+          opacity={0.55}
+        />
+      </g>
     ))}
-    <line x1={GX} y1={GY + GH - 10} x2={GX + GW} y2={GY + GH - 10} stroke="#8d86a8" strokeWidth={1.2} strokeDasharray="3 2" />
+    {/* Stabilizer bead chain linking vane bottoms */}
+    <path
+      d={`M${GX + 6} ${GY + GH - 11} Q${GX + 20} ${GY + GH - 7} ${GX + 32} ${GY + GH - 11} Q${GX + 48} ${GY + GH - 7} ${GX + 64} ${GY + GH - 11} Q${GX + 80} ${GY + GH - 7} ${GX + 96} ${GY + GH - 11} Q${GX + 112} ${GY + GH - 7} ${GX + 128} ${GY + GH - 11} Q${GX + 144} ${GY + GH - 7} ${GX + 154} ${GY + GH - 11}`}
+      fill="none"
+      stroke="#64748b"
+      strokeWidth={0.9}
+      strokeDasharray="1.5 2"
+      opacity={0.75}
+    />
   </WindowFrame>
 );
 
@@ -293,33 +444,45 @@ const PvcScene: React.FC = () => {
   const N = 14;
   const P = GH / N;
   return (
-    <WindowFrame label="PVC blind illustration" overlay={<Headrail fill="#b4c0c6" />}>
+    <WindowFrame label="Waterproof PVC blind studio mockup" overlay={<Headrail fill="#c9d0d6" />}>
       <defs>
         <linearGradient id="hs-pvc" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#d3e0e6" />
+          <stop offset="0.35" stopColor="#eff3f6" />
+          <stop offset="1" stopColor="#cbd5de" />
         </linearGradient>
       </defs>
       {Array.from({ length: N }, (_, i) => (
-        <rect
-          key={i}
-          className="hs-a hs-tc hs-tilt"
-          x={GX}
-          y={GY + i * P + 0.8}
-          width={GW}
-          height={P - 1.6}
-          rx={1.5}
-          fill="url(#hs-pvc)"
-          stroke="#c4d2d8"
-          strokeWidth={0.6}
-        />
+        <g key={i} className="hs-a hs-tc hs-tilt">
+          <rect
+            x={GX}
+            y={GY + i * P + 0.9}
+            width={GW}
+            height={P - 1.8}
+            rx={0.8}
+            fill="url(#hs-pvc)"
+            stroke="#b5c2cc"
+            strokeWidth={0.5}
+          />
+          <line
+            x1={GX}
+            y1={GY + i * P + 1.9}
+            x2={GX + GW}
+            y2={GY + i * P + 1.9}
+            stroke="#ffffff"
+            strokeWidth={0.9}
+            opacity={0.85}
+          />
+        </g>
       ))}
-      <line x1={GX + 26} y1={GY} x2={GX + 26} y2={GY + GH} stroke="#aebdc4" strokeWidth={1.2} />
-      <line x1={GX + GW - 26} y1={GY} x2={GX + GW - 26} y2={GY + GH} stroke="#aebdc4" strokeWidth={1.2} />
+      {/* Twin woven ladder cords */}
+      <line x1={GX + 26} y1={GY} x2={GX + 26} y2={GY + GH} stroke="#94a3b8" strokeWidth={1.3} />
+      <line x1={GX + GW - 26} y1={GY} x2={GX + GW - 26} y2={GY + GH} stroke="#94a3b8" strokeWidth={1.3} />
+      {/* Subtle clear moisture droplets */}
       {[
-        { x: GX + 30, d: 0 },
-        { x: GX + 92, d: 0.9 },
-        { x: GX + 132, d: 1.7 },
+        { x: GX + 36, d: 0 },
+        { x: GX + 96, d: 1.0 },
+        { x: GX + 128, d: 1.85 },
       ].map((drop) => (
         <ellipse
           key={drop.x}
@@ -327,11 +490,11 @@ const PvcScene: React.FC = () => {
           style={{ animationDelay: `${drop.d}s` }}
           cx={drop.x}
           cy={GY + 8}
-          rx={2.2}
-          ry={3.2}
-          fill="#7dd3fc"
-          stroke="#fff"
-          strokeWidth={0.8}
+          rx={1.8}
+          ry={2.8}
+          fill="#bae6fd"
+          stroke="#7dd3fc"
+          strokeWidth={0.6}
         />
       ))}
     </WindowFrame>
@@ -340,44 +503,60 @@ const PvcScene: React.FC = () => {
 
 const HoneycombScene: React.FC = () => (
   <WindowFrame
-    label="Honeycomb blind illustration"
+    label="Honeycomb cellular blind studio mockup"
     overlay={
       <>
-        <Headrail fill="#8a7358" />
+        <Headrail fill="#b5aca0" />
+        {/* Clean architectural technical callout inset showing true hex cells */}
         <defs>
           <clipPath id="hs-loupe">
-            <circle cx={300} cy={176} r={32} />
+            <circle cx={302} cy={172} r={29} />
           </clipPath>
         </defs>
-        <circle cx={300} cy={176} r={32} fill="#bba983" />
+        <line x1={274} y1={148} x2={284} y2={156} stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" />
+        <circle cx={302} cy={172} r={29} fill="#f4f1ec" />
         <g clipPath="url(#hs-loupe)">
           {[-2, -1, 0, 1, 2].map((k) => (
             <polygon
               key={k}
-              transform={`translate(300 ${176 + 24 * k})`}
-              points="-22,0 -11,-12 11,-12 22,0 11,12 -11,12"
-              fill="#eadfc8"
-              stroke="#a8956f"
-              strokeWidth={2.5}
+              transform={`translate(302 ${172 + 21 * k})`}
+              points="-21,0 -10.5,-10.5 10.5,-10.5 21,0 10.5,10.5 -10.5,10.5"
+              fill="#eae3d6"
+              stroke="#9a8d79"
+              strokeWidth={1.6}
             />
           ))}
         </g>
-        <circle cx={300} cy={176} r={32} fill="none" stroke="#8a7358" strokeWidth={3.5} />
-        <line x1={323} y1={199} x2={339} y2={215} stroke="#8a7358" strokeWidth={5} strokeLinecap="round" />
+        <circle cx={302} cy={172} r={29} fill="none" stroke="#475569" strokeWidth={1.4} />
+        <text x={302} y={211} textAnchor="middle" fontSize={7} fontWeight={600} fill="#64748b" letterSpacing="0.06em">
+          CELL SECTION
+        </text>
       </>
     }
   >
     <defs>
       <linearGradient id="hs-cell" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#f2e9d5" />
-        <stop offset="1" stopColor="#d9c9a8" />
+        <stop offset="0" stopColor="#f3eee4" />
+        <stop offset="0.55" stopColor="#e5dccb" />
+        <stop offset="1" stopColor="#d1c4ae" />
       </linearGradient>
     </defs>
     <g className="hs-a hs-t0 hs-honey">
-      {Array.from({ length: 9 }, (_, i) => (
-        <rect key={i} x={GX} y={GY + i * 20.67} width={GW} height={20.67} fill="url(#hs-cell)" stroke="#b9a785" strokeWidth={0.8} />
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect
+          key={i}
+          x={GX}
+          y={GY + i * 18.6}
+          width={GW}
+          height={18.6}
+          fill="url(#hs-cell)"
+          stroke="#b8ab95"
+          strokeWidth={0.55}
+        />
       ))}
-      <rect x={GX} y={GY + GH - 5} width={GW} height={5} fill="#a8956f" />
+      <rect x={GX} y={GY + GH - 6} width={GW} height={6} fill="#a89b87" />
+      {/* Translucent cordless grip handle */}
+      <rect x={GX + GW / 2 - 9} y={GY + GH - 5} width={18} height={3.5} rx={1.5} fill="#ffffff" opacity={0.72} />
     </g>
   </WindowFrame>
 );
@@ -386,45 +565,46 @@ const SkylightScene: React.FC = () => (
   <svg
     viewBox="30 0 340 270"
     role="img"
-    aria-label="Skylight blind illustration"
+    aria-label="Skylight tension blind studio mockup"
     className="h-full w-full"
     preserveAspectRatio="xMidYMid meet"
   >
     <defs>
       <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#8fcbff" />
-        <stop offset="1" stopColor="#eaf6ff" />
+        <stop offset="0" stopColor="#bccbd8" />
+        <stop offset="1" stopColor="#e8edf0" />
       </linearGradient>
       <linearGradient id="hs-beamg" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#fbbf24" stopOpacity="0.4" />
-        <stop offset="1" stopColor="#fbbf24" stopOpacity="0" />
+        <stop offset="0" stopColor="#fef3c7" stopOpacity="0.34" />
+        <stop offset="1" stopColor="#fef3c7" stopOpacity="0" />
       </linearGradient>
-      <pattern id="hs-pleat" width="4" height="9" patternUnits="userSpaceOnUse">
-        <rect width="4" height="9" fill="#efe7d6" />
-        <rect y="7" width="4" height="2" fill="#d6c9ae" />
+      <pattern id="hs-pleat" width="4" height="8" patternUnits="userSpaceOnUse">
+        <rect width="4" height="8" fill="#eee9df" />
+        <rect y="6" width="4" height="2" fill="#d3cab9" />
       </pattern>
       <clipPath id="hs-skyglass">
         <polygon points="132,44 268,44 300,200 100,200" />
       </clipPath>
     </defs>
-    <polygon className="hs-beam" points="78,214 322,214 392,270 8,270" fill="url(#hs-beamg)" />
-    <polygon points="118,30 282,30 322,214 78,214" fill="#efeadf" stroke="#d6cdbb" strokeWidth={1.2} />
+    {/* Soft natural daylight beam wash */}
+    <polygon className="hs-beam" points="78,214 322,214 388,268 12,268" fill="url(#hs-beamg)" />
+    {/* Recessed plaster skylight shaft well */}
+    <polygon points="116,28 284,28 324,214 76,214" fill="#ece8e1" stroke="#cec8be" strokeWidth={1.1} />
+    <polygon points="116,28 132,44 100,200 76,214" fill="#dcd6cc" />
+    <polygon points="284,28 268,44 300,200 324,214" fill="#f3f0ea" />
     <g clipPath="url(#hs-skyglass)">
       <rect x={90} y={40} width={220} height={170} fill="url(#hs-sky)" />
-      <circle cx={224} cy={84} r={22} fill="#fff6c8" opacity={0.4} />
-      <circle cx={224} cy={84} r={13} fill="#fff3b0" />
-      <g fill="#fff" opacity={0.92}>
-        <ellipse cx={156} cy={116} rx={24} ry={7} />
-        <ellipse cx={172} cy={110} rx={14} ry={8} />
-      </g>
+      {/* Subtle cross skylight glazing bar */}
+      <line x1={200} y1={40} x2={200} y2={205} stroke="#363c42" strokeWidth={2.5} opacity={0.45} />
       <g className="hs-skyshade">
-        <rect x={90} y={44} width={220} height={160} fill="url(#hs-pleat)" />
-        <rect x={90} y={198} width={220} height={6} fill="#bfae8c" />
+        <rect x={90} y={44} width={220} height={156} fill="url(#hs-pleat)" />
+        <rect x={90} y={196} width={220} height={7} fill="#a89e8e" />
       </g>
     </g>
-    <polygon points="132,44 268,44 300,200 100,200" fill="none" stroke="#cfc7b8" strokeWidth={2} />
-    <polyline points="132,44 100,200" fill="none" stroke="#8c97a4" strokeWidth={2.5} />
-    <polyline points="268,44 300,200" fill="none" stroke="#8c97a4" strokeWidth={2.5} />
+    <polygon points="132,44 268,44 300,200 100,200" fill="none" stroke="#2d3237" strokeWidth={2.4} />
+    {/* Parallel braided steel tension guide cables */}
+    <polyline points="136,44 106,200" fill="none" stroke="#64748b" strokeWidth={1.6} />
+    <polyline points="264,44 294,200" fill="none" stroke="#64748b" strokeWidth={1.6} />
   </svg>
 );
 
@@ -432,11 +612,24 @@ const WoodenScene: React.FC = () => {
   const N = 12;
   const P = GH / N;
   return (
-    <WindowFrame label="Wooden blind illustration" overlay={<Headrail fill="#5d3f27" />}>
+    <WindowFrame
+      label="Wooden Venetian blind studio mockup"
+      overlay={
+        <>
+          <Headrail fill="#5a3b24" highlight="#c89468" />
+          {/* Right-side braided cords + timber acorn tassels */}
+          <line x1={GX + GW + 9} y1={GY + 2} x2={GX + GW + 9} y2={GY + 62} stroke="#8f7254" strokeWidth={0.9} />
+          <line x1={GX + GW + 13} y1={GY + 2} x2={GX + GW + 13} y2={GY + 70} stroke="#8f7254" strokeWidth={0.9} />
+          <path d={`M${GX + GW + 7} ${GY + 62} h4 l-0.6 7 h-2.8 z`} fill="#6b4428" />
+          <path d={`M${GX + GW + 11} ${GY + 70} h4 l-0.6 7 h-2.8 z`} fill="#6b4428" />
+        </>
+      }
+    >
       <defs>
         <linearGradient id="hs-wood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#cb925e" />
-          <stop offset="1" stopColor="#8f5d36" />
+          <stop offset="0" stopColor="#a66f41" />
+          <stop offset="0.45" stopColor="#85532c" />
+          <stop offset="1" stopColor="#5e3a1e" />
         </linearGradient>
       </defs>
       {Array.from({ length: N }, (_, i) => {
@@ -445,113 +638,156 @@ const WoodenScene: React.FC = () => {
           <g
             key={i}
             className="hs-a hs-tc hs-tilt"
-            style={{ animationDelay: `${i * 0.05}s` }}
+            style={{ animationDelay: `${i * 0.045}s` }}
           >
-            <rect x={GX} y={y} width={GW} height={P - 2} rx={1} fill="url(#hs-wood)" />
-            <rect x={GX} y={y} width={GW} height={1.6} fill="#e6bb8c" />
+            <rect x={GX} y={y} width={GW} height={P - 2} rx={0.6} fill="url(#hs-wood)" />
+            <rect x={GX} y={y} width={GW} height={1.4} fill="#d7a77c" opacity={0.7} />
             <path
-              d={`M${GX + 8 + ((i * 37) % 70)} ${y + 6} h${30 + ((i * 13) % 40)} M${GX + 20 + ((i * 53) % 80)} ${y + 10} h${24 + ((i * 7) % 30)}`}
-              stroke="#7b4f2d"
-              strokeOpacity={0.4}
-              strokeWidth={0.8}
+              d={`M${GX + 8 + ((i * 37) % 68)} ${y + 5.5} h${32 + ((i * 13) % 36)} M${GX + 22 + ((i * 53) % 74)} ${y + 9.2} h${26 + ((i * 7) % 28)}`}
+              stroke="#3f2511"
+              strokeOpacity={0.38}
+              strokeWidth={0.7}
               fill="none"
             />
           </g>
         );
       })}
-      <line x1={GX + 30} y1={GY} x2={GX + 30} y2={GY + GH} stroke="#f0e2c8" strokeWidth={1.4} />
-      <line x1={GX + GW - 30} y1={GY} x2={GX + GW - 30} y2={GY + GH} stroke="#f0e2c8" strokeWidth={1.4} />
+      {/* Iconic wide woven linen cloth ladder tapes */}
+      <rect x={GX + 26} y={GY} width={7} height={GH} fill="#ece4d6" opacity={0.94} stroke="#cfc2ae" strokeWidth={0.5} />
+      <rect x={GX + GW - 33} y={GY} width={7} height={GH} fill="#ece4d6" opacity={0.94} stroke="#cfc2ae" strokeWidth={0.5} />
     </WindowFrame>
   );
 };
 
 const ZebraScene: React.FC = () => (
-  <WindowFrame label="Zebra blind illustration" overlay={<Headrail fill="#b8ae9c" />}>
-    {/* back layer: opaque bands that slide behind the sheer front bands */}
+  <WindowFrame
+    label="Zebra day-night blind studio mockup"
+    overlay={
+      <>
+        {/* Curved brushed aluminum rounded cassette */}
+        <path
+          d={`M${GX - 5} ${GY + 3} Q${GX - 5} ${GY - 8} ${GX + 6} ${GY - 8} H${GX + GW - 6} Q${GX + GW + 5} ${GY - 8} ${GX + GW + 5} ${GY + 3} V${GY + 5} H${GX - 5} Z`}
+          fill="url(#hs-alum-rail)"
+          stroke="#9aa3ab"
+          strokeWidth={0.6}
+        />
+        <line x1={GX + 2} y1={GY - 4} x2={GX + GW - 2} y2={GY - 4} stroke="#ffffff" strokeWidth={1} opacity={0.55} />
+        {/* Beaded loop chain */}
+        <line x1={GX + GW + 11} y1={GY + 4} x2={GX + GW + 11} y2={GY + 118} stroke="#64748b" strokeWidth={1.3} strokeDasharray="1.6 2.8" />
+        <line x1={GX + GW + 14.5} y1={GY + 4} x2={GX + GW + 14.5} y2={GY + 118} stroke="#64748b" strokeWidth={1.3} strokeDasharray="1.6 2.8" />
+      </>
+    }
+  >
+    <defs>
+      <pattern id="hs-voile" width="3" height="10" patternUnits="userSpaceOnUse">
+        <line x1="1.5" y1="0" x2="1.5" y2="10" stroke="#9ca3af" strokeWidth="0.4" opacity="0.4" />
+      </pattern>
+    </defs>
+    {/* Rear sliding opaque woven bands */}
     <g className="hs-zebra">
       {[0, 2, 4, 6, 8, 10].map((i) => (
-        <rect key={i} x={GX} y={GY + i * 15.5} width={GW} height={15.5} fill="#d8cfbe" />
+        <g key={i}>
+          <rect x={GX} y={GY + i * 15.5} width={GW} height={15.5} fill="#d7d1c6" />
+          <rect x={GX} y={GY + i * 15.5} width={GW} height={15.5} fill="url(#hs-linen)" />
+        </g>
       ))}
     </g>
-    {/* front layer: alternating opaque + sheer */}
+    {/* Front alternating opaque weave + sheer voile bands */}
     {Array.from({ length: 12 }, (_, i) => (
-      <rect
-        key={i}
-        x={GX}
-        y={GY + i * 15.5}
-        width={GW}
-        height={15.5}
-        fill={i % 2 === 0 ? "#efe9dd" : "#ffffff"}
-        fillOpacity={i % 2 === 0 ? 1 : 0.4}
-      />
+      <g key={i}>
+        <rect
+          x={GX}
+          y={GY + i * 15.5}
+          width={GW}
+          height={15.5}
+          fill={i % 2 === 0 ? "#ede8df" : "url(#hs-voile)"}
+          fillOpacity={i % 2 === 0 ? 1 : 0.72}
+        />
+        {i % 2 === 0 && (
+          <line x1={GX} y1={GY + (i + 1) * 15.5} x2={GX + GW} y2={GY + (i + 1) * 15.5} stroke="#a39b8e" strokeWidth={0.5} opacity={0.6} />
+        )}
+      </g>
     ))}
+    {/* Curved double-layer weighted bottom bar */}
+    <path
+      d={`M${GX} ${GY + GH - 9} H${GX + GW} V${GY + GH - 3} Q${GX + GW} ${GY + GH} ${GX + GW - 5} ${GY + GH} H${GX + 5} Q${GX} ${GY + GH} ${GX} ${GY + GH - 3} Z`}
+      fill="url(#hs-alum-rail)"
+    />
   </WindowFrame>
 );
 
 const MotorScene: React.FC = () => (
   <WindowFrame
-    dx={-44}
-    viewBox="46 0 304 270"
-    label="Motorised blind illustration"
+    dx={-42}
+    viewBox="46 0 306 270"
+    label="Motorised smart blind studio mockup"
     overlay={
       <>
-        <rect x={GX - 5} y={GY - 8} width={GW + 10} height={13} rx={6.5} fill="#cfd5e1" />
-        <rect x={GX + GW + 5} y={GY - 8} width={12} height={13} rx={3} fill="#1e293b" />
-        <circle className="hs-led" cx={GX + GW + 11} cy={GY - 1.5} r={1.8} fill="#5eead4" />
+        {/* Brushed aluminum tubular motor cassette */}
+        <rect x={GX - 5} y={GY - 8} width={GW + 10} height={13} rx={6.5} fill="url(#hs-alum-rail)" />
+        <rect x={GX + GW + 3} y={GY - 8} width={12} height={13} rx={3} fill="#1f2429" />
+        <circle className="hs-led" cx={GX + GW + 9} cy={GY - 1.5} r={1.6} fill="#38bdf8" />
 
-        {/* voice bubbles */}
+        {/* Clean minimal status chip (centered neatly over phone) */}
         <g className="hs-say1">
-          <rect x={300} y={26} width={92} height={22} rx={11} fill="#fff" stroke="#cbd5e1" strokeWidth={1} />
-          <polygon points="344,48 352,48 348,55" fill="#fff" />
-          <text x={346} y={40.5} fontSize={8.5} fontWeight={600} fill="#0f172a" textAnchor="middle">
-            Close the blinds
+          <rect x={304} y={34} width={80} height={20} rx={10} fill="#18181b" />
+          <circle cx={315} cy={44} r={2.2} fill="#38bdf8" />
+          <text x={349} y={47} fontSize={7.4} fontWeight={600} fill="#fafafa" textAnchor="middle">
+            Closing…
           </text>
         </g>
         <g className="hs-say2">
-          <rect x={300} y={26} width={92} height={22} rx={11} fill="#fff" stroke="#cbd5e1" strokeWidth={1} />
-          <polygon points="344,48 352,48 348,55" fill="#fff" />
-          <text x={346} y={40.5} fontSize={8.5} fontWeight={600} fill="#0f172a" textAnchor="middle">
-            Open the blinds
+          <rect x={304} y={34} width={80} height={20} rx={10} fill="#18181b" />
+          <circle cx={315} cy={44} r={2.2} fill="#22c55e" />
+          <text x={349} y={47} fontSize={7.4} fontWeight={600} fill="#fafafa" textAnchor="middle">
+            Opening…
           </text>
         </g>
 
-        {/* phone */}
-        <rect x={314} y={64} width={72} height={138} rx={12} fill="#0b1220" stroke="#475569" strokeWidth={2} />
-        <rect x={320} y={72} width={60} height={122} rx={8} fill="#14213a" />
-        <text x={350} y={87} fontSize={7.5} fontWeight={600} fill="#a5b4d0" textAnchor="middle">
+        {/* Sleek minimalist smartphone controller */}
+        <rect x={308} y={62} width={72} height={140} rx={14} fill="#18181b" stroke="#52525b" strokeWidth={1.6} />
+        <rect x={313} y={67} width={62} height={130} rx={10} fill="#0f172a" />
+        {/* Dynamic island notch */}
+        <rect x={334} y={71} width={20} height={4.5} rx={2.25} fill="#020617" />
+        <text x={344} y={88} fontSize={7.2} fontWeight={600} fill="#cbd5e1" textAnchor="middle">
           Living room
         </text>
-        <rect x={345} y={96} width={10} height={64} rx={5} fill="#26364f" />
-        <rect className="hs-a hs-t0 hs-roller" x={345} y={96} width={10} height={64} rx={5} fill="#5eead4" />
-        <circle className="hs-a hs-knob" cx={350} cy={100} r={6.5} fill="#fff" />
-        <rect x={328} y={168} width={44} height={14} rx={7} fill="#0f766e" />
-        <text x={350} y={177.8} fontSize={7} fontWeight={600} fill="#fff" textAnchor="middle">
-          7:00 AM
+        <text x={344} y={96} fontSize={5.8} fill="#64748b" textAnchor="middle">
+          Blackout roller
+        </text>
+        <rect x={339} y={104} width={10} height={60} rx={5} fill="#1e293b" />
+        <rect className="hs-a hs-t0 hs-roller" x={339} y={104} width={10} height={60} rx={5} fill="#38bdf8" />
+        <circle className="hs-a hs-knob" cx={344} cy={106} r={5.8} fill="#f8fafc" />
+        <rect x={322} y={173} width={44} height={14} rx={7} fill="#1e293b" stroke="#334155" strokeWidth={0.7} />
+        <text x={344} y={182.5} fontSize={6.5} fontWeight={600} fill="#e2e8f0" textAnchor="middle">
+          07:00 AM
         </text>
       </>
     }
   >
     <g className="hs-a hs-t0 hs-roller">
-      <rect x={GX} y={GY} width={GW} height={GH} fill="#e9edf5" />
-      <rect x={GX} y={GY + GH - 7} width={GW} height={7} fill="#c3cad9" />
+      <rect x={GX} y={GY} width={GW} height={GH} fill="#e7eaee" />
+      <rect x={GX} y={GY} width={GW} height={GH} fill="url(#hs-linen)" />
+      <rect x={GX} y={GY + GH - 8} width={GW} height={8} fill="#b8c0c9" />
     </g>
   </WindowFrame>
 );
 
 const MeasureScene: React.FC = () => (
   <WindowFrame
-    label="Window measurement illustration"
+    label="Architectural window measurement elevation"
     overlay={
-      <g className="text-amber-600 dark:text-amber-300" stroke="currentColor" fill="none" strokeWidth={1.4}>
-        <path className="hs-draw" pathLength={100} d="M110 14 H290" />
-        <path className="hs-draw" pathLength={100} d="M312 22 V228" />
-        <g className="hs-fade" strokeWidth={1}>
-          <path d="M110 8 V24 M290 8 V24 M290 22 H318 M302 228 H318" />
-          <path d="M110 14 l6 -3 v6 z M290 14 l-6 -3 v6 z M312 22 l-3 6 h6 z M312 228 l-3 -6 h6 z" fill="currentColor" />
+      <g className="text-neutral-800 dark:text-neutral-200" stroke="currentColor" fill="none" strokeWidth={1.1}>
+        <path className="hs-draw" pathLength={100} d="M110 10 H290" />
+        <path className="hs-draw" pathLength={100} d="M312 16 V230" />
+        {/* Architectural 45° tick slashes & extension lines */}
+        <g className="hs-fade" strokeWidth={0.9}>
+          <path d="M110 4 V16 M290 4 V16 M302 16 H318 M302 230 H318" opacity={0.65} />
+          <path d="M107 13 L113 7 M287 13 L293 7 M309 19 L315 13 M309 233 L315 227" strokeWidth={1.3} />
         </g>
-        <g className="hs-fade" fill="currentColor" stroke="none" fontSize={10} fontWeight={600}>
-          <text x={200} y={9} textAnchor="middle">1200 mm</text>
-          <text x={329} y={125} textAnchor="middle" transform="rotate(90 329 125)">1500 mm</text>
+        <g className="hs-fade" fill="currentColor" stroke="none" fontSize={9} fontWeight={600} fontFamily="JetBrains Mono, ui-monospace, monospace">
+          <text x={200} y={7} textAnchor="middle">1200 mm</text>
+          <text x={327} y={124} textAnchor="middle" transform="rotate(90 327 124)">1500 mm</text>
         </g>
       </g>
     }

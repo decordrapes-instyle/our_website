@@ -1,22 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Bell,
+  BellOff,
   ChevronRight,
   CircleUserRound,
+  ClipboardList,
+  FileText,
+  History,
+  Loader2,
   Moon,
   MoreHorizontal,
   Plus,
   Send,
   ShieldCheck,
   Sun,
+  Tag,
   User,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import type { OrderRequest, ProfileUser, Quotation } from "../../types/proposal";
 import type { WarrantyRecord } from "../../types/warranty";
+import {
+  type BrowserNotificationPermission,
+  getNotificationPermission,
+  isDesktopAlertsEnabled,
+  PORTAL_NOTIF_STATE_EVENT,
+  requestBrowserNotificationPermission,
+  setDesktopAlertsEnabled,
+  showBrowserNotification,
+} from "../../utils/browserNotifications";
 import {
   formatINR,
   getQuotationStatusGroup,
@@ -40,6 +57,26 @@ import {
   ORDER_STATUS_META,
 } from "./portalShared";
 
+function summarizeRequestItems(req: OrderRequest): string {
+  const items = req.items || [];
+  if (!items.length) return "Empty request";
+  const labels = Array.from(
+    new Set(
+      items
+        .map((item) =>
+          (item.label || item.fabricProductName || item.fabricCode || "").trim()
+        )
+        .filter(Boolean)
+    )
+  );
+  if (!labels.length) {
+    return `${items.length} item${items.length === 1 ? "" : "s"}`;
+  }
+  const preview = labels.slice(0, 2).join(", ");
+  const extra = labels.length - 2;
+  return extra > 0 ? `${preview} +${extra}` : preview;
+}
+
 export const HomeTab = ({
   user,
   restricted = false,
@@ -62,6 +99,7 @@ export const HomeTab = ({
   onOpenProfile,
   onOpenSettings,
   onOpenProposals,
+  onOpenPricelist,
   onOpenHistory,
 }: {
   user: ProfileUser;
@@ -85,10 +123,72 @@ export const HomeTab = ({
   onOpenProfile: () => void;
   onOpenSettings: () => void;
   onOpenProposals: () => void;
+  onOpenPricelist: () => void;
   onOpenHistory: () => void;
 }) => {
   const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [notifPromptDismissed, setNotifPromptDismissed] = useState(false);
+  const [notifPermission, setNotifPermission] =
+    useState<BrowserNotificationPermission>(() => getNotificationPermission());
+  const [notifEnabled, setNotifEnabled] = useState<boolean>(() =>
+    isDesktopAlertsEnabled()
+  );
+  const [notifRequesting, setNotifRequesting] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const syncNotifState = () => {
+      setNotifPermission(getNotificationPermission());
+      setNotifEnabled(isDesktopAlertsEnabled());
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncNotifState();
+    };
+    window.addEventListener(PORTAL_NOTIF_STATE_EVENT, syncNotifState);
+    window.addEventListener("storage", syncNotifState);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener(PORTAL_NOTIF_STATE_EVENT, syncNotifState);
+      window.removeEventListener("storage", syncNotifState);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    setNotifRequesting(true);
+    try {
+      const next = await requestBrowserNotificationPermission();
+      setNotifPermission(next);
+      if (next === "granted") {
+        setNotifEnabled(true);
+        toast.success("Notifications turned on");
+        void showBrowserNotification({
+          title: "Notifications enabled",
+          body: restricted
+            ? "You'll be alerted for warranty updates and important portal notices."
+            : "You'll be alerted for price list updates, new quotations, and order status changes.",
+          tag: "portal-notif-enabled",
+          routePath: "/profile",
+        });
+      } else if (next === "denied") {
+        toast.error("Notifications blocked in your browser settings");
+      }
+    } finally {
+      setNotifRequesting(false);
+    }
+  };
+
+  const handleResumeNotifications = () => {
+    setDesktopAlertsEnabled(true);
+    setNotifEnabled(true);
+    toast.success("Notifications resumed");
+  };
+
+  const showNotifPrompt =
+    !notifPromptDismissed &&
+    (notifPermission === "default" ||
+      notifPermission === "denied" ||
+      (notifPermission === "granted" && !notifEnabled));
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 8);
@@ -99,18 +199,111 @@ export const HomeTab = ({
 
   const firstName =
     user.displayName?.trim().split(/\s+/)[0] || user.displayName || "there";
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      }),
+    []
+  );
+
   const openRequestsCount = orderRequests.filter(
     (r) => r.status !== "prepared"
+  ).length;
+  const unreviewedCount = orderRequests.filter(
+    (r) => r.status === "not-reviewed"
   ).length;
   const totalQuoteValue = quotations.reduce(
     (sum, q) => sum + Number(q.grandTotal || 0),
     0
   );
-  const recentQuotations = quotations.slice(0, 6);
-  const recentRequests = orderRequests.slice(0, 6);
+  const pendingQuotesCount = quotations.filter(
+    (q) => getQuotationStatusGroup(q.status) === "pending"
+  ).length;
+  const confirmedQuotesCount = quotations.filter(
+    (q) => getQuotationStatusGroup(q.status) === "confirmed"
+  ).length;
+
+  const recentQuotations = quotations.slice(0, 5);
+  const recentRequests = orderRequests.slice(0, 5);
   const activeWarrantiesCount = warranties.filter(
     (w) => getWarrantyStatusSummary(w).tone !== "expired"
   ).length;
+
+  const warrantySection = (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-3 px-0.5">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Warranty certificates
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+            {warranties.length > 0
+              ? `${activeWarrantiesCount} active of ${warranties.length} linked certificate${warranties.length === 1 ? "" : "s"}.`
+              : "View or link your official product guarantee."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenWarranty()}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-neutral-300 dark:hover:text-white"
+        >
+          {warranties.length > 0 ? "Manage" : "Link certificate"}
+          <ArrowRight className="h-3 w-3" />
+        </button>
+      </div>
+
+      {warrantiesLoading ? (
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="skeleton h-40 rounded-[22px] border border-slate-200/80 dark:border-neutral-800"
+            />
+          ))}
+        </div>
+      ) : warranties.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => onOpenWarranty()}
+          className={`flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-slate-300 bg-white px-5 text-left transition hover:border-slate-400 hover:bg-slate-50/70 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-600 dark:hover:bg-neutral-800/40 ${
+            restricted ? "py-6" : "py-4"
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                No certificates linked yet
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                Enter your warranty or order number to keep your certificate handy.
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
+      ) : (
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {warranties.slice(0, 6).map((w) => {
+            const key = getWarrantyKey(w);
+            return (
+              <WarrantyCertificateCard
+                key={key}
+                warranty={w}
+                onClick={() => onOpenWarranty(key)}
+              />
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div className="space-y-6">
@@ -139,33 +332,48 @@ export const HomeTab = ({
               <p className="text-[11px] font-medium text-slate-400 md:hidden">
                 Hi,
               </p>
-              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 md:text-[22px] dark:text-white">
+              <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900 sm:text-xl md:text-[22px] dark:text-white">
                 <span className="hidden md:inline">Good to see you, </span>
                 {firstName}
               </h1>
+              <p className="mt-0.5 hidden text-xs text-slate-500 md:block dark:text-neutral-400">
+                {todayLabel} · {restricted ? "Customer account" : "Partner dashboard"}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {!restricted && (
-              <>
-                <button
-                  type="button"
-                  onClick={onOpenProposals}
-                  className="hidden h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 md:inline-flex dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Proposals</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onNewOrder}
-                  className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 md:inline-flex dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>New request</span>
-                </button>
-              </>
+            {/* Desktop unread pill (quiet when 0) */}
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                className="hidden h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 md:inline-flex dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                <Bell className="h-3.5 w-3.5 text-slate-500" />
+                <span className="tabular-nums">{unreadCount}</span>
+                <span>unread</span>
+              </button>
+            )}
+
+            {restricted ? (
+              <button
+                type="button"
+                onClick={() => onOpenWarranty()}
+                className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 md:inline-flex dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Link certificate</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onNewOrder}
+                className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 md:inline-flex dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>New request</span>
+              </button>
             )}
 
             {/* Mobile controls */}
@@ -227,54 +435,138 @@ export const HomeTab = ({
         </div>
       </header>
 
-      {/* Quiet, human single-line reminder (partner accounts only) */}
-      {!restricted && !brandingStatus.isComplete && !noticeDismissed && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs dark:border-neutral-800 dark:bg-neutral-900">
-          <p className="min-w-0 leading-relaxed text-slate-600 dark:text-neutral-300">
-            <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-amber-500 align-middle" />
-            Sending quotes to your own clients? Add your logo and contact details once so they go out with your name.
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="whitespace-nowrap font-semibold text-slate-900 underline-offset-4 hover:underline dark:text-white"
-            >
-              Add details
-            </button>
-            <button
-              type="button"
-              onClick={() => setNoticeDismissed(true)}
-              aria-label="Dismiss"
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+      {/* Attention stack: compact notification enabler + quiet branding line */}
+      {(showNotifPrompt || (!restricted && !brandingStatus.isComplete && !noticeDismissed)) && (
+        <div className="space-y-2">
+          {showNotifPrompt && (
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800 dark:bg-neutral-900">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-neutral-200">
+                  {notifPermission === "granted" ? (
+                    <BellOff className="h-4 w-4" />
+                  ) : (
+                    <Bell className="h-4 w-4" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    {notifPermission === "granted"
+                      ? "Notifications are paused"
+                      : notifPermission === "denied"
+                      ? "Notifications are blocked"
+                      : "Never miss a portal update"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-neutral-400">
+                    {notifPermission === "granted"
+                      ? restricted
+                        ? "Resume alerts for warranty updates and portal notices."
+                        : "Resume alerts for price list updates, new quotations, and status changes."
+                      : notifPermission === "denied"
+                      ? restricted
+                        ? "Allow notifications in browser site settings for warranty alerts."
+                        : "Allow notifications in browser site settings for price list and quotation alerts."
+                      : restricted
+                      ? "Allow browser notifications for warranty updates and portal notices."
+                      : "Allow browser notifications for price list changes, new quotations, and order updates."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                {notifPermission === "default" && (
+                  <button
+                    type="button"
+                    disabled={notifRequesting}
+                    onClick={handleEnableNotifications}
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  >
+                    {notifRequesting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Bell className="h-3.5 w-3.5" />
+                    )}
+                    Allow notifications
+                  </button>
+                )}
+                {notifPermission === "granted" && !notifEnabled && (
+                  <button
+                    type="button"
+                    onClick={handleResumeNotifications}
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                    Resume
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotifPromptDismissed(true)}
+                  aria-label="Dismiss notification prompt"
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!restricted && !brandingStatus.isComplete && !noticeDismissed && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/90 px-4 py-2.5 text-xs dark:border-neutral-800/80 dark:bg-neutral-900/60">
+              <p className="min-w-0 truncate text-slate-600 dark:text-neutral-300">
+                <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-slate-400 align-middle dark:bg-neutral-500" />
+                Sending quotes to clients? Add your logo &amp; details once ({brandingStatus.percent}% complete).
+              </p>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="whitespace-nowrap font-semibold text-slate-900 underline-offset-4 hover:underline dark:text-white"
+                >
+                  Add details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNoticeDismissed(true)}
+                  aria-label="Dismiss"
+                  className="rounded p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Partner overview strip */}
-      {!restricted && (
+      {/* Partner Dashboard */}
+      {!restricted ? (
         <>
+          {/* KPI strip */}
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard
+              icon={ClipboardList}
               label="Open requests"
               value={String(openRequestsCount)}
-              meta={`${orderRequests.length} total`}
+              meta={
+                unreviewedCount > 0
+                  ? `${unreviewedCount} waiting review`
+                  : `${orderRequests.length} total`
+              }
               onClick={onViewAllRequests}
             />
             <MetricCard
+              icon={FileText}
               label="Quotations"
               value={String(quotations.length)}
               meta={
                 totalQuoteValue > 0
-                  ? formatINR(totalQuoteValue, 0)
+                  ? `${formatINR(totalQuoteValue, 0)} total`
                   : "No quotes yet"
               }
               onClick={onOpenHistory}
             />
             <MetricCard
+              icon={Send}
               label="Proposals"
               value={String(proposalsCount)}
               meta={
@@ -285,6 +577,7 @@ export const HomeTab = ({
               onClick={onOpenProposals}
             />
             <MetricCard
+              icon={ShieldCheck}
               label="Warranties"
               value={warrantiesLoading ? "—" : String(warranties.length)}
               meta={
@@ -298,242 +591,297 @@ export const HomeTab = ({
             />
           </section>
 
-          {/* Mobile quick create action */}
-          <div className="flex gap-2 md:hidden">
-            <button
-              type="button"
+          {/* Compact quick actions strip (desktop + mobile) */}
+          <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <QuickAction
+              icon={Plus}
+              label="New request"
+              hint="Send measurements"
+              primary
               onClick={onNewOrder}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition active:scale-[0.98] dark:bg-white dark:text-neutral-900"
-            >
-              <Plus className="h-4 w-4" />
-              New request
-            </button>
-            <button
-              type="button"
-              onClick={onViewAllRequests}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
-            >
-              Requests
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* Minimal Warranty Certificates section directly on Home */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3 px-0.5">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Warranty certificates
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-              {warranties.length > 0
-                ? `${warranties.length} certificate${warranties.length === 1 ? "" : "s"} linked to your account.`
-                : "View or link your official product guarantee."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenWarranty()}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-neutral-300 dark:hover:text-white"
-          >
-            {warranties.length > 0 ? "Manage" : "Link certificate"}
-            <ArrowRight className="h-3 w-3" />
-          </button>
-        </div>
-
-        {warrantiesLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="skeleton h-28 rounded-2xl border border-slate-200/80 dark:border-neutral-800"
-              />
-            ))}
-          </div>
-        ) : warranties.length === 0 ? (
-          <button
-            type="button"
-            onClick={() => onOpenWarranty()}
-            className="flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-5 text-left transition hover:border-slate-400 hover:bg-slate-50/70 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-600 dark:hover:bg-neutral-800/40"
-          >
-            <div className="flex items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">
-                <ShieldCheck className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  No certificates linked yet
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                  Enter your warranty or order number to save it here.
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-        ) : (
-          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-            {warranties.slice(0, 6).map((w) => {
-              const key = getWarrantyKey(w);
-              return (
-                <WarrantyCertificateCard
-                  key={key}
-                  warranty={w}
-                  onClick={() => onOpenWarranty(key)}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Partner 2-column feed: Recent Quotations + Order Requests */}
-      {!restricted && (
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-          {/* Recent Quotations */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Recent quotations
-              </h2>
-              <button
-                type="button"
-                onClick={onOpenHistory}
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white"
-              >
-                View all
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            {recentQuotations.length === 0 ? (
-              <div className="px-5 py-12 text-center text-xs text-slate-400 dark:text-neutral-500">
-                Your quotations will show up here once ready.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-neutral-800/80">
-                {recentQuotations.map((q) => {
-                  const grp = getQuotationStatusGroup(q.status);
-                  const meta = QUOTATION_STATUS_META[grp];
-                  const isForwarded = forwardedSet.has(q.quotationNumber);
-                  return (
-                    <button
-                      key={q.quotationNumber}
-                      type="button"
-                      onClick={() => onOpenQuotation(q.quotationNumber)}
-                      className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 active:bg-slate-100/70 dark:hover:bg-neutral-800/40"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                            {q.quotationNumber}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
-                            />
-                            {meta.label}
-                          </span>
-                          {isForwarded && (
-                            <span className="text-[10px] font-medium text-sky-600 dark:text-sky-400">
-                              Forwarded
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-slate-400 dark:text-neutral-500">
-                          {formatShortDate(q.createdAt)} · {q.items?.length || 0}{" "}
-                          item{(q.items?.length || 0) === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                          {formatINR(q.grandTotal, 0)}
-                        </span>
-                        <ChevronRight className="h-4 w-4 text-slate-300 dark:text-neutral-600" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            />
+            <QuickAction
+              icon={Tag}
+              label="Price list"
+              hint="Live dealer rates"
+              onClick={onOpenPricelist}
+            />
+            <QuickAction
+              icon={Send}
+              label="Proposals"
+              hint="Forward with branding"
+              className="hidden sm:flex"
+              onClick={onOpenProposals}
+            />
+            <QuickAction
+              icon={History}
+              label="Quotations"
+              hint="View past quotes"
+              className="flex sm:hidden"
+              onClick={onOpenHistory}
+            />
+            <QuickAction
+              icon={ShieldCheck}
+              label="Warranties"
+              hint="Link or download"
+              onClick={() => onOpenWarranty()}
+            />
           </section>
 
-          {/* Recent Order Requests */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Order requests
-              </h2>
-              <button
-                type="button"
-                onClick={onViewAllRequests}
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white"
-              >
-                See all
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            {recentRequests.length === 0 ? (
-              <div className="px-5 py-12 text-center">
-                <p className="text-xs text-slate-400 dark:text-neutral-500">
-                  No measurement requests yet.
-                </p>
+          {/* Primary 2-column workspace feed */}
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+            {/* Recent Quotations */}
+            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Recent quotations
+                  </h2>
+                  {quotations.length > 0 && (
+                    <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">
+                      {quotations.length}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
-                  onClick={onNewOrder}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-900 underline-offset-4 hover:underline dark:text-white"
+                  onClick={onOpenHistory}
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Send your first request
+                  View all
+                  <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-neutral-800/80">
-                {recentRequests.map((req) => {
-                  const meta = ORDER_STATUS_META[req.status];
-                  const quoteNo = getQuotationNumber(req);
-                  const itemCount = req.items?.length || 0;
-                  return (
-                    <button
-                      key={req.id}
-                      type="button"
-                      onClick={() =>
-                        quoteNo
-                          ? onOpenQuotation(quoteNo)
-                          : onOpenRequest(req.id)
-                      }
-                      className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 active:bg-slate-100/70 dark:hover:bg-neutral-800/40"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                            {itemCount} item{itemCount === 1 ? "" : "s"}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${meta?.className}`}
-                          >
+
+              {(pendingQuotesCount > 0 || confirmedQuotesCount > 0) && (
+                <div className="flex items-center gap-3 border-b border-slate-100/80 bg-slate-50/50 px-5 py-2 text-[11px] text-slate-500 dark:border-neutral-800/70 dark:bg-neutral-950/40 dark:text-neutral-400">
+                  {pendingQuotesCount > 0 && (
+                    <span className="tabular-nums">
+                      {pendingQuotesCount} pending
+                    </span>
+                  )}
+                  {pendingQuotesCount > 0 && confirmedQuotesCount > 0 && (
+                    <span aria-hidden="true">·</span>
+                  )}
+                  {confirmedQuotesCount > 0 && (
+                    <span className="tabular-nums">
+                      {confirmedQuotesCount} confirmed
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {recentQuotations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-neutral-800 dark:text-neutral-500">
+                    <FileText className="h-5 w-5" />
+                  </span>
+                  <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-neutral-200">
+                    No quotations yet
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-slate-400 dark:text-neutral-500">
+                    Once your measurement request is priced, the quote will appear here.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onNewOrder}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Request a quote
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-neutral-800/80">
+                  {recentQuotations.map((q) => {
+                    const grp = getQuotationStatusGroup(q.status);
+                    const meta = QUOTATION_STATUS_META[grp];
+                    const isForwarded = forwardedSet.has(q.quotationNumber);
+                    const clientLabel = q.customer?.name?.trim();
+                    return (
+                      <button
+                        key={q.quotationNumber}
+                        type="button"
+                        onClick={() => onOpenQuotation(q.quotationNumber)}
+                        className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 active:bg-slate-100/70 dark:hover:bg-neutral-800/40"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="truncate font-mono text-[13px] font-semibold text-slate-900 dark:text-white">
+                              {q.quotationNumber}
+                            </span>
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${meta?.dot}`}
-                            />
-                            {meta?.label || req.status}
-                          </span>
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
+                              />
+                              {meta.label}
+                            </span>
+                            {isForwarded && (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">
+                                Forwarded
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-neutral-500">
+                            {formatShortDate(q.createdAt)} · {q.items?.length || 0}{" "}
+                            item{(q.items?.length || 0) === 1 ? "" : "s"}
+                            {clientLabel ? ` · ${clientLabel}` : ""}
+                          </p>
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-neutral-500">
-                          {formatShortDate(req.createdAt)}
-                          {quoteNo ? ` · Linked to ${quoteNo}` : ""}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-neutral-600" />
-                    </button>
-                  );
-                })}
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                            {formatINR(q.grandTotal, 0)}
+                          </span>
+                          <ChevronRight className="h-4 w-4 text-slate-300 dark:text-neutral-600" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Recent Order Requests */}
+            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Order requests
+                  </h2>
+                  {orderRequests.length > 0 && (
+                    <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-neutral-800 dark:text-neutral-300">
+                      {orderRequests.length}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={onViewAllRequests}
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white"
+                >
+                  See all
+                  <ArrowRight className="h-3 w-3" />
+                </button>
               </div>
-            )}
+
+              {openRequestsCount > 0 && (
+                <div className="flex items-center gap-3 border-b border-slate-100/80 bg-slate-50/50 px-5 py-2 text-[11px] text-slate-500 dark:border-neutral-800/70 dark:bg-neutral-950/40 dark:text-neutral-400">
+                  <span className="tabular-nums">
+                    {openRequestsCount} open
+                  </span>
+                  {unreviewedCount > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {unreviewedCount} waiting review
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {recentRequests.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-neutral-800 dark:text-neutral-500">
+                    <ClipboardList className="h-5 w-5" />
+                  </span>
+                  <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-neutral-200">
+                    No measurement requests
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-slate-400 dark:text-neutral-500">
+                    Submit window sizes and fabric codes to get a quote prepared quickly.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onNewOrder}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Send your first request
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-neutral-800/80">
+                  {recentRequests.map((req) => {
+                    const meta = ORDER_STATUS_META[req.status];
+                    const quoteNo = getQuotationNumber(req);
+                    const itemCount = req.items?.length || 0;
+                    return (
+                      <button
+                        key={req.id}
+                        type="button"
+                        onClick={() =>
+                          quoteNo
+                            ? onOpenQuotation(quoteNo)
+                            : onOpenRequest(req.id)
+                        }
+                        className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 active:bg-slate-100/70 dark:hover:bg-neutral-800/40"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                              {summarizeRequestItems(req)}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${meta?.className}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${meta?.dot}`}
+                              />
+                              {meta?.label || req.status}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-neutral-500">
+                            {formatShortDate(req.createdAt)} · {itemCount} item
+                            {itemCount === 1 ? "" : "s"}
+                            {quoteNo ? ` · Linked to ${quoteNo}` : ""}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-neutral-600" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Partner warranty cards cleanly below the primary feed */}
+          {warrantySection}
+        </>
+      ) : (
+        /* Normal customer Home: calm warranty-first layout */
+        <div className="space-y-6">
+          {warrantySection}
+
+          <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                Need help with a product or account?
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                Update your contact details in Profile or reach our Mission Road team anytime.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                <CircleUserRound className="h-3.5 w-3.5" />
+                Profile
+              </button>
+              <Link
+                to="/contact"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                Contact us
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
           </section>
         </div>
       )}
@@ -542,11 +890,13 @@ export const HomeTab = ({
 };
 
 const MetricCard = ({
+  icon: Icon,
   label,
   value,
   meta,
   onClick,
 }: {
+  icon: React.ElementType;
   label: string;
   value: string;
   meta: string;
@@ -555,17 +905,73 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="group rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-left transition-colors hover:border-slate-300 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+    className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 text-left transition-colors hover:border-slate-300 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
   >
-    <p className="text-[11px] font-medium text-slate-400 dark:text-neutral-500">
-      {label}
-    </p>
-    <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
-      {value}
-    </p>
-    <p className="mt-0.5 truncate text-[11px] text-slate-500 group-hover:text-slate-700 dark:text-neutral-400 dark:group-hover:text-neutral-200">
+    <div className="flex w-full items-start justify-between gap-2">
+      <p className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+        {label}
+      </p>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-900 group-hover:text-white dark:bg-neutral-800 dark:text-neutral-400 dark:group-hover:bg-white dark:group-hover:text-neutral-900">
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+    </div>
+    <div className="mt-2 flex items-baseline justify-between gap-2">
+      <p className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
+        {value}
+      </p>
+      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-600 dark:text-neutral-600 dark:group-hover:text-neutral-300" />
+    </div>
+    <p className="mt-1 truncate text-[11px] text-slate-400 group-hover:text-slate-600 dark:text-neutral-500 dark:group-hover:text-neutral-300">
       {meta}
     </p>
+  </button>
+);
+
+const QuickAction = ({
+  icon: Icon,
+  label,
+  hint,
+  primary = false,
+  className = "flex",
+  onClick,
+}: {
+  icon: React.ElementType;
+  label: string;
+  hint: string;
+  primary?: boolean;
+  className?: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`group items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+      primary
+        ? "border-slate-900 bg-slate-900 text-white hover:bg-slate-800 dark:border-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100"
+        : "border-slate-200/80 bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50/70 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:hover:border-neutral-700"
+    } ${className}`}
+  >
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+        primary
+          ? "bg-white/15 text-white dark:bg-neutral-900/10 dark:text-neutral-900"
+          : "bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300"
+      }`}
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-xs font-semibold">{label}</span>
+      <span
+        className={`block truncate text-[10px] ${
+          primary
+            ? "text-white/75 dark:text-neutral-600"
+            : "text-slate-400 dark:text-neutral-500"
+        }`}
+      >
+        {hint}
+      </span>
+    </span>
   </button>
 );
 

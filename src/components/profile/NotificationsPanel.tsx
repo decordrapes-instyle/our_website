@@ -10,11 +10,13 @@ import {
   Megaphone,
   Package,
   Send,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
 
 export type NotificationTone =
+  | "pricelist"
   | "order"
   | "quote"
   | "proposal"
@@ -53,6 +55,12 @@ const TONE_STYLES: Record<
   NotificationTone,
   { icon: React.ElementType; wrapClass: string; badgeLabel: string }
 > = {
+  pricelist: {
+    icon: Tag,
+    wrapClass:
+      "bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-200/70 dark:bg-teal-950/40 dark:text-teal-300 dark:ring-teal-900/50",
+    badgeLabel: "Price list",
+  },
   order: {
     icon: Package,
     wrapClass:
@@ -311,7 +319,7 @@ export const NotificationsPanel: React.FC<{
                   : "All quiet for now"}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-slate-400 dark:text-neutral-500">
-                We&apos;ll show quotation updates, status changes, and messages here.
+                We&apos;ll show price list changes, quotation updates, status changes, and messages here.
               </p>
             </div>
           </div>

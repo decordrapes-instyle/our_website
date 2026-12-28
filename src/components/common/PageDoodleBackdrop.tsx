@@ -43,8 +43,8 @@ export const PageDoodleBackdrop: React.FC<PageDoodleBackdropProps> = ({
 
   const inkClass =
     intensity === "soft"
-      ? "text-neutral-900/[0.13] dark:text-white/[0.11]"
-      : "text-neutral-900/[0.17] dark:text-white/[0.15]";
+      ? "text-neutral-900/[0.075] dark:text-white/[0.065]"
+      : "text-neutral-900/[0.105] dark:text-white/[0.09]";
 
   return (
     <div
@@ -735,7 +735,7 @@ export const PageDoodleBackdrop: React.FC<PageDoodleBackdropProps> = ({
 
       {softCenter && (
         <div
-          className="absolute inset-0 bg-[radial-gradient(ellipse_74%_68%_at_50%_42%,rgba(255,255,255,0.42)_0%,rgba(255,255,255,0.12)_66%,transparent_100%)] dark:bg-[radial-gradient(ellipse_74%_68%_at_50%_42%,rgba(10,10,10,0.38)_0%,rgba(10,10,10,0.12)_66%,transparent_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_74%_68%_at_50%_42%,rgba(255,255,255,0.56)_0%,rgba(255,255,255,0.18)_66%,transparent_100%)] dark:bg-[radial-gradient(ellipse_74%_68%_at_50%_42%,rgba(10,10,10,0.52)_0%,rgba(10,10,10,0.18)_66%,transparent_100%)]"
         />
       )}
     </div>

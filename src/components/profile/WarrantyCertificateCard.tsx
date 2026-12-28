@@ -139,7 +139,7 @@ export const WarrantyCertificateCard: React.FC<
           Registered to
         </p>
         <h3
-          className="mt-1 truncate text-xl font-bold tracking-tight sm:text-[22px]"
+          className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-[22px]"
           style={{ color: isDark ? "#ffffff" : "#0f172a" }}
         >
           {holderName}

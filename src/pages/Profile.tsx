@@ -60,9 +60,19 @@ import type {
   Quotation,
 } from "../types/proposal";
 import {
+  claimAlertSlot,
   initBrowserNotifications,
   showBrowserNotification,
 } from "../utils/browserNotifications";
+import {
+  buildPriceSnapshot,
+  diffPriceSnapshots,
+  loadStoredPricelistEvents,
+  loadStoredPriceSnapshot,
+  type PricelistChangeEvent,
+  savePricelistEvents,
+  savePriceSnapshot,
+} from "../utils/pricelistChanges";
 import {
   createDefaultBranding,
   getBrandingCompleteness,
@@ -310,6 +320,9 @@ const Profile: React.FC = () => {
     []
   );
   const [announcements, setAnnouncements] = useState<RemoteNotice[]>([]);
+  const [pricelistChanges, setPricelistChanges] = useState<
+    PricelistChangeEvent[]
+  >(() => loadStoredPricelistEvents());
 
   const orderStatusMapRef = useRef<Map<string, string>>(new Map());
   const orderInitRef = useRef(false);
@@ -317,6 +330,18 @@ const Profile: React.FC = () => {
   const quoteInitRef = useRef(false);
   const noticeIdsRef = useRef<Set<string>>(new Set());
   const noticeInitRef = useRef(false);
+  const applyRouteRef = useRef<
+    | ((
+        nextTab: Tab,
+        category?: string | null,
+        quotation?: string | null,
+        replace?: boolean,
+        proposalId?: string | null,
+        nextProfileSection?: ProfileSection,
+        warrantyId?: string | null
+      ) => void)
+    | null
+  >(null);
 
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [warranties, setWarranties] = useState<WarrantyRecord[]>([]);
@@ -465,6 +490,8 @@ const Profile: React.FC = () => {
     [location.pathname, location.hash, navigate]
   );
 
+  applyRouteRef.current = applyRoute;
+
   const openTab = useCallback(
     (nextTab: Tab) => applyRoute(nextTab),
     [applyRoute]
@@ -477,12 +504,16 @@ const Profile: React.FC = () => {
     [applyRoute]
   );
 
+  const openQuotationRef = useRef<((quotationNumber: string) => void) | null>(
+    null
+  );
   const openQuotation = useCallback(
     (quotationNumber: string) => {
       applyRoute("quotations", null, quotationNumber);
     },
     [applyRoute]
   );
+  openQuotationRef.current = openQuotation;
 
   // Load matched warranty certificates for Home cards (both partners and customers)
   useEffect(() => {
@@ -575,7 +606,8 @@ const Profile: React.FC = () => {
         if (noticeInitRef.current) {
           for (const n of parsed) {
             if (!noticeIdsRef.current.has(n.id)) {
-              toast(n.title, { icon: "🔔" });
+              if (!claimAlertSlot(`event:${n.id}`, 15000)) continue;
+              toast(n.title);
               void showBrowserNotification({
                 title: n.title,
                 body: n.detail || "New portal update",
@@ -630,24 +662,28 @@ const Profile: React.FC = () => {
           const totalText = `₹${Math.round(Number(q.grandTotal || 0)).toLocaleString("en-IN")}`;
 
           if (prevStatus !== undefined && prevStatus !== nextStatus) {
+            const eventTag = `quote-${q.quotationNumber}-${nextStatus}`;
+            if (!claimAlertSlot(`event:${eventTag}`, 15000)) continue;
             const prevLabel =
               QUOTATION_STATUS_META[getQuotationStatusGroup(prevStatus)].label;
-            toast(`Quotation ${q.quotationNumber} · ${label}`, { icon: "🧾" });
+            toast(`Quotation ${q.quotationNumber} · ${label}`);
             void showBrowserNotification({
               title: `Quotation ${q.quotationNumber} · ${label}`,
               body: `Status changed from ${prevLabel} to ${label} (${totalText})`,
-              tag: `quote-${q.quotationNumber}-${nextStatus}`,
+              tag: eventTag,
               routePath: `/profile/quotations/${encodeURIComponent(q.quotationNumber)}`,
-              onClick: () => openQuotation(q.quotationNumber),
+              onClick: () => openQuotationRef.current?.(q.quotationNumber),
             });
           } else if (prevStatus === undefined) {
-            toast(`New quotation ${q.quotationNumber}`, { icon: "🧾" });
+            const eventTag = `quote-new-${q.quotationNumber}`;
+            if (!claimAlertSlot(`event:${eventTag}`, 15000)) continue;
+            toast(`New quotation ${q.quotationNumber}`);
             void showBrowserNotification({
               title: `New quotation ${q.quotationNumber}`,
               body: `${label} · ${totalText}`,
-              tag: `quote-new-${q.quotationNumber}`,
+              tag: eventTag,
               routePath: `/profile/quotations/${encodeURIComponent(q.quotationNumber)}`,
-              onClick: () => openQuotation(q.quotationNumber),
+              onClick: () => openQuotationRef.current?.(q.quotationNumber),
             });
           }
         }
@@ -659,7 +695,7 @@ const Profile: React.FC = () => {
       quoteInitRef.current = true;
       setQuotations(sorted);
     });
-  }, [user?.email, canView, openQuotation]);
+  }, [user?.email, canView]);
 
   // Order requests listener (gated on canView) + real OS/browser notifications
   useEffect(() => {
@@ -680,16 +716,18 @@ const Profile: React.FC = () => {
           if (!req.id) continue;
           const prevStatus = orderStatusMapRef.current.get(req.id);
           if (prevStatus !== undefined && prevStatus !== req.status) {
+            const eventTag = `order-${req.id}-${req.status}`;
+            if (!claimAlertSlot(`event:${eventTag}`, 15000)) continue;
             const meta = ORDER_STATUS_META[req.status];
             const label = meta?.label || req.status;
             const quoteNo = getQuotationNumber(req);
-            toast(`Order request updated · ${label}`, { icon: "📦" });
+            toast(`Order request updated · ${label}`);
             void showBrowserNotification({
               title: `Order request · ${label}`,
               body: quoteNo
                 ? `Quotation ${quoteNo} is now linked to your request.`
                 : meta?.note || "Your order request status changed.",
-              tag: `order-${req.id}-${req.status}`,
+              tag: eventTag,
               routePath: quoteNo
                 ? `/profile/quotations/${encodeURIComponent(quoteNo)}`
                 : `/profile/request/${encodeURIComponent(req.id)}`,
@@ -708,16 +746,56 @@ const Profile: React.FC = () => {
     });
   }, [user?.email, canView]);
 
-  // Pricelist listener (viewer/admin only)
+  // Pricelist listener (viewer/admin only) + price change notifications
   useEffect(() => {
     if (!canView) {
       setPriceList({});
       setPricelistTerms([]);
       return;
     }
-    const unsubList = onValue(ref(database, "pricelist"), (snapshot) =>
-      setPriceList(snapshot.val() || {})
-    );
+    const unsubList = onValue(ref(database, "pricelist"), (snapshot) => {
+      const nextList = (snapshot.val() || {}) as Record<string, Category>;
+      setPriceList(nextList);
+
+      const nextSnapshot = buildPriceSnapshot(nextList);
+      if (Object.keys(nextSnapshot).length === 0) return;
+
+      const prevSnapshot = loadStoredPriceSnapshot();
+      if (!prevSnapshot) {
+        // First visit on this device: establish baseline silently without spamming alerts
+        savePriceSnapshot(nextSnapshot);
+        return;
+      }
+
+      const detected = diffPriceSnapshots(prevSnapshot, nextSnapshot);
+      savePriceSnapshot(nextSnapshot);
+      if (detected.length === 0) return;
+
+      setPricelistChanges((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const fresh = detected.filter((item) => !seen.has(item.id));
+        if (!fresh.length) return prev;
+        const merged = [...fresh, ...prev].slice(0, 15);
+        savePricelistEvents(merged);
+        return merged;
+      });
+
+      for (const change of detected) {
+        if (!claimAlertSlot(`event:${change.id}`, 15000)) continue;
+        toast(change.title);
+        const routePath = change.category
+          ? `/profile/pricelist/category/${encodeURIComponent(change.category)}`
+          : "/profile/pricelist";
+        void showBrowserNotification({
+          title: change.title,
+          body: change.detail,
+          tag: change.id,
+          routePath,
+          onClick: () =>
+            applyRouteRef.current?.("pricelist", change.category || null),
+        });
+      }
+    });
     const unsubTerms = onValue(
       ref(database, "quotations/meta/termsAndConditions"),
       (snapshot) => {
@@ -985,6 +1063,17 @@ const Profile: React.FC = () => {
     const list: NotificationItem[] = [];
 
     if (canView) {
+      pricelistChanges.slice(0, 10).forEach((change) => {
+        list.push({
+          id: change.id,
+          title: change.title,
+          detail: change.detail,
+          time: change.time,
+          tone: "pricelist",
+          onClick: () => applyRoute("pricelist", change.category || null),
+        });
+      });
+
       orderRequests.slice(0, 12).forEach((request) => {
         const meta = ORDER_STATUS_META[request.status];
         const quotationNumber = getQuotationNumber(request);
@@ -1067,6 +1156,7 @@ const Profile: React.FC = () => {
       .sort((a, b) => b.time - a.time);
   }, [
     canView,
+    pricelistChanges,
     orderRequests,
     quotations,
     proposals,
@@ -1348,6 +1438,7 @@ const Profile: React.FC = () => {
                 onOpenProfile={() => openTab("profile")}
                 onOpenSettings={openSettings}
                 onOpenProposals={() => openTab("proposals")}
+                onOpenPricelist={() => openTab("pricelist")}
                 onOpenHistory={() => openTab("quotations")}
               />
             )}

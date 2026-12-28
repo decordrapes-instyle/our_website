@@ -1,6 +1,49 @@
 const BROWSER_NOTIF_ENABLED_KEY = "portal-browser-notifications-enabled";
+const ALERT_DEDUP_KEY = "portal-alert-dedup-v1";
+export const PORTAL_NOTIF_STATE_EVENT = "portal-notif-state-change";
 const DEFAULT_ICON = "/assets/image/android-chrome-192x192.png";
 const DEFAULT_BADGE = "/assets/image/logo-minified.png";
+
+const memoryAlertClaims = new Map<string, number>();
+
+/**
+ * Claims a short-lived deduplication slot (in-memory + cross-tab localStorage)
+ * so duplicate StrictMode mounts, RTDB echoes, or multiple open tabs never
+ * emit the same alert twice.
+ */
+export function claimAlertSlot(key: string, ttlMs = 15000): boolean {
+  const now = Date.now();
+  const prevMem = memoryAlertClaims.get(key);
+  if (prevMem && prevMem > now) return false;
+
+  try {
+    const raw = window.localStorage.getItem(ALERT_DEDUP_KEY);
+    const map: Record<string, number> = raw ? JSON.parse(raw) : {};
+    // Prune expired keys
+    for (const k of Object.keys(map)) {
+      if (typeof map[k] !== "number" || map[k] <= now) {
+        delete map[k];
+      }
+    }
+    if (map[key] && map[key] > now) {
+      memoryAlertClaims.set(key, map[key]);
+      return false;
+    }
+    const expiresAt = now + ttlMs;
+    map[key] = expiresAt;
+    memoryAlertClaims.set(key, expiresAt);
+    window.localStorage.setItem(ALERT_DEDUP_KEY, JSON.stringify(map));
+  } catch {
+    memoryAlertClaims.set(key, now + ttlMs);
+  }
+  return true;
+}
+
+function emitNotificationStateChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PORTAL_NOTIF_STATE_EVENT));
+  }
+}
 
 export type BrowserNotificationPermission =
   | NotificationPermission
@@ -34,22 +77,37 @@ export function setDesktopAlertsEnabled(enabled: boolean): void {
   } catch {
     /* ignore storage errors */
   }
+  emitNotificationStateChange();
 }
+
+let cachedSwReg: ServiceWorkerRegistration | null = null;
+let swRegisterPromise: Promise<ServiceWorkerRegistration | null> | null = null;
 
 async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
     return null;
   }
-  try {
-    const existing = await navigator.serviceWorker.getRegistration("/sw.js");
-    if (existing) return existing;
-    const registered = await navigator.serviceWorker.register("/sw.js", {
-      scope: "/",
-    });
-    return registered;
-  } catch {
-    return null;
-  }
+  if (cachedSwReg?.active) return cachedSwReg;
+  if (swRegisterPromise) return swRegisterPromise;
+  swRegisterPromise = (async () => {
+    try {
+      const existing = await navigator.serviceWorker.getRegistration("/sw.js");
+      if (existing) {
+        cachedSwReg = existing;
+        return existing;
+      }
+      const registered = await navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+      });
+      cachedSwReg = registered;
+      return registered;
+    } catch {
+      return null;
+    } finally {
+      swRegisterPromise = null;
+    }
+  })();
+  return swRegisterPromise;
 }
 
 /**
@@ -58,7 +116,7 @@ async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration |
 export async function initBrowserNotifications(): Promise<void> {
   if (!isBrowserNotificationSupported()) return;
   if (Notification.permission === "granted") {
-    await getOrRegisterServiceWorker();
+    void getOrRegisterServiceWorker();
   }
 }
 
@@ -71,7 +129,9 @@ export async function requestBrowserNotificationPermission(): Promise<BrowserNot
     const result = await Notification.requestPermission();
     if (result === "granted") {
       setDesktopAlertsEnabled(true);
-      await getOrRegisterServiceWorker();
+      void getOrRegisterServiceWorker();
+    } else {
+      emitNotificationStateChange();
     }
     return result;
   } catch {
@@ -90,7 +150,8 @@ export interface BrowserNotificationPayload {
 }
 
 /**
- * Sends a real OS/browser notification if supported, granted, and enabled in Profile.
+ * Sends a real OS/browser notification immediately if supported, granted, and enabled.
+ * Never blocks foreground alerts on slow Service Worker registration.
  */
 export async function showBrowserNotification(
   payload: BrowserNotificationPayload
@@ -98,6 +159,10 @@ export async function showBrowserNotification(
   if (!isBrowserNotificationSupported()) return false;
   if (Notification.permission !== "granted") return false;
   if (!isDesktopAlertsEnabled()) return false;
+
+  // Cross-tab + SW-vs-Window dedup so identical alerts never show twice
+  const dedupKey = `browser:${payload.tag || `${payload.title}|${payload.body}`}`;
+  if (!claimAlertSlot(dedupKey, 15000)) return false;
 
   const targetUrl = payload.routePath
     ? payload.routePath.startsWith("/profile")
@@ -115,15 +180,18 @@ export async function showBrowserNotification(
     data: { url: targetUrl },
   };
 
-  try {
-    const reg = await getOrRegisterServiceWorker();
-    if (reg && typeof reg.showNotification === "function") {
-      await reg.showNotification(payload.title, options);
+  // Prefer an already-active Service Worker (instant OS delivery + background click handling)
+  if (cachedSwReg?.active && typeof cachedSwReg.showNotification === "function") {
+    try {
+      await cachedSwReg.showNotification(payload.title, options);
       return true;
+    } catch {
+      /* fall through to direct Notification API */
     }
-  } catch {
-    /* fallback to direct Notification API */
   }
+
+  // Warm the SW in the background without blocking this notification
+  void getOrRegisterServiceWorker();
 
   try {
     const notification = new Notification(payload.title, options);
@@ -145,6 +213,16 @@ export async function showBrowserNotification(
     };
     return true;
   } catch {
+    // Fallback for mobile browsers that require ServiceWorkerRegistration.showNotification
+    try {
+      const reg = await getOrRegisterServiceWorker();
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(payload.title, options);
+        return true;
+      }
+    } catch {
+      /* ignore */
+    }
     return false;
   }
 }
