@@ -171,7 +171,7 @@ function App() {
             <Route path="/auth" element={<AuthHandler />} />
 
             <Route
-              path="/profile"
+              path="/profile/*"
               element={
                 <ProtectedRoute>
                   <Profile />

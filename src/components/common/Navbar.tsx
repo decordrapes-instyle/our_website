@@ -15,6 +15,8 @@ import {
   ChevronRight,
   ChevronDown,
   Star,
+  LayoutGrid,
+  MapPin,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { ref, onValue } from "../../config/firebase";
@@ -330,11 +332,11 @@ const Navbar: React.FC = () => {
                         onMouseEnter={handleAboutMouseEnter}
                         onMouseLeave={handleAboutMouseLeave}
                       >
-                        <Link
+                          <Link
                           to="/about"
                           className={`flex items-center space-x-1.5 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-full ${
                             isAboutActive
-                              ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white"
+                              ? "bg-[#058dd0]/10 dark:bg-[#058dd0]/20 text-[#0373ab] dark:text-[#4db8ee]"
                               : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 hover:text-neutral-900 dark:hover:text-white"
                           }`}
                         >
@@ -343,35 +345,116 @@ const Navbar: React.FC = () => {
                           <ChevronDown
                             size={12}
                             className={`transition-transform duration-300 ease-out ${
-                              aboutMenuOpen ? "rotate-180 text-emerald-600 dark:text-emerald-400" : ""
+                              aboutMenuOpen ? "rotate-180 text-[#058dd0] dark:text-[#4db8ee]" : ""
                             }`}
                           />
                         </Link>
 
-                        {/* Minimal About Dropdown */}
+                        {/* Minimal Categorized About Mega Popover */}
                         {aboutMenuOpen && (
                           <div
-                            className="absolute top-full left-0 pt-2 z-50"
+                            className="absolute top-full left-0 pt-2.5 z-50"
                             onMouseEnter={handleAboutMouseEnter}
                             onMouseLeave={handleAboutMouseLeave}
                           >
-                            <div className="w-52 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg p-1.5 space-y-0.5 animate-fadeIn">
-                              {[
-                                { label: "Our Work", to: "/our-work", icon: <Star size={14} className="text-amber-500" /> },
-                                { label: "Catalogue", to: "/catalogue", icon: <BookOpen size={14} className="text-[#058dd0]" /> },
-                                { label: "Warranty", to: "/warranty", icon: <ShieldCheck size={14} className="text-emerald-500" /> },
-                                { label: "About Us", to: "/about", icon: <Info size={14} className="text-neutral-500 dark:text-neutral-400" /> },
-                              ].map((entry) => (
-                                <Link
-                                  key={entry.to}
-                                  to={entry.to}
-                                  onClick={closeAboutMenu}
-                                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white transition-colors"
-                                >
-                                  {entry.icon}
-                                  <span>{entry.label}</span>
-                                </Link>
-                              ))}
+                            <div className="w-[430px] overflow-hidden rounded-2xl bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl ring-1 ring-slate-900/[0.07] dark:ring-white/[0.08] shadow-[0_22px_54px_-16px_rgba(15,23,42,0.24)] dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.8)] animate-fadeIn">
+                              <div className="grid grid-cols-2 gap-1 p-2.5">
+                                <div className="space-y-0.5">
+                                  <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-400 dark:text-neutral-500">
+                                    Company
+                                  </p>
+                                  {[
+                                    {
+                                      label: "About Us",
+                                      desc: "Workshop & team",
+                                      to: "/about",
+                                      icon: Info,
+                                    },
+                                    {
+                                      label: "Our Work",
+                                      desc: "Completed projects",
+                                      to: "/our-work",
+                                      icon: Star,
+                                    },
+                                  ].map((entry) => {
+                                    const Icon = entry.icon;
+                                    return (
+                                      <Link
+                                        key={entry.to}
+                                        to={entry.to}
+                                        onClick={closeAboutMenu}
+                                        className="group flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-neutral-100/90 dark:hover:bg-neutral-800/80"
+                                      >
+                                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#058dd0]/10 text-[#0373ab] transition-colors group-hover:bg-[#058dd0] group-hover:text-white dark:bg-[#058dd0]/15 dark:text-[#4db8ee] dark:group-hover:bg-[#058dd0] dark:group-hover:text-white">
+                                          <Icon size={15} />
+                                        </span>
+                                        <span className="min-w-0">
+                                          <span className="block text-[13px] font-semibold text-neutral-900 dark:text-white leading-tight">
+                                            {entry.label}
+                                          </span>
+                                          <span className="mt-0.5 block text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+                                            {entry.desc}
+                                          </span>
+                                        </span>
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="space-y-0.5">
+                                  <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-400 dark:text-neutral-500">
+                                    Resources
+                                  </p>
+                                  {[
+                                    {
+                                      label: "Catalogue",
+                                      desc: "Printable A4 series",
+                                      to: "/catalogue",
+                                      icon: BookOpen,
+                                    },
+                                    {
+                                      label: "Warranty",
+                                      desc: "Verify coverage",
+                                      to: "/warranty",
+                                      icon: ShieldCheck,
+                                    },
+                                  ].map((entry) => {
+                                    const Icon = entry.icon;
+                                    return (
+                                      <Link
+                                        key={entry.to}
+                                        to={entry.to}
+                                        onClick={closeAboutMenu}
+                                        className="group flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-neutral-100/90 dark:hover:bg-neutral-800/80"
+                                      >
+                                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#058dd0]/10 text-[#0373ab] transition-colors group-hover:bg-[#058dd0] group-hover:text-white dark:bg-[#058dd0]/15 dark:text-[#4db8ee] dark:group-hover:bg-[#058dd0] dark:group-hover:text-white">
+                                          <Icon size={15} />
+                                        </span>
+                                        <span className="min-w-0">
+                                          <span className="block text-[13px] font-semibold text-neutral-900 dark:text-white leading-tight">
+                                            {entry.label}
+                                          </span>
+                                          <span className="mt-0.5 block text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+                                            {entry.desc}
+                                          </span>
+                                        </span>
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              <Link
+                                to="/contact#map"
+                                onClick={closeAboutMenu}
+                                className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/75 px-4 py-2.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-100/90 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950/50 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-white"
+                              >
+                                <span className="inline-flex items-center gap-2">
+                                  <MapPin size={13} className="text-[#f59e0b]" />
+                                  <span>Mission Road showroom · Bengaluru</span>
+                                </span>
+                                <ChevronRight size={13} className="text-neutral-400" />
+                              </Link>
                             </div>
                           </div>
                         )}
@@ -385,7 +468,7 @@ const Navbar: React.FC = () => {
                       to={item.to || "#"}
                       className={`flex items-center space-x-1.5 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-full ${
                         location.pathname === item.to
-                          ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white"
+                          ? "bg-[#058dd0]/10 dark:bg-[#058dd0]/20 text-[#0373ab] dark:text-[#4db8ee]"
                           : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 hover:text-neutral-900 dark:hover:text-white"
                       }`}
                     >
@@ -430,55 +513,61 @@ const Navbar: React.FC = () => {
                     )}
                   </button>
 
-                  {/* Profile Card */}
+                  {/* Minimal Profile Popover: Dashboard, Account, Logout */}
                   {profileMenuOpen && (
                     <div
                       ref={profileMenuRef}
-                      className="absolute right-0 mt-2 w-64 bg-white dark:bg-neutral-800 rounded-xl shadow-2xl border border-neutral-200 dark:border-neutral-700 z-50 animate-fadeIn overflow-hidden"
+                      className="absolute right-0 mt-2.5 w-60 overflow-hidden rounded-2xl bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl ring-1 ring-slate-900/[0.07] dark:ring-white/[0.08] shadow-[0_22px_54px_-16px_rgba(15,23,42,0.26)] dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.82)] z-50 animate-fadeIn"
                     >
-                      {/* Profile Header */}
-                      <div className="bg-neutral-50 dark:bg-neutral-900/50 p-4 border-b border-neutral-200 dark:border-neutral-700">
-                        <div className="space-y-1">
-                          <h3 className="font-bold text-neutral-900 dark:text-white text-sm">
+                      <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 dark:border-neutral-800">
+                        {currentUser.profileImage ? (
+                          <img
+                            src={currentUser.profileImage}
+                            alt=""
+                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-neutral-700"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400">
+                            <UserIcon size={16} />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold text-neutral-900 dark:text-white leading-tight">
                             {displayName}
-                          </h3>
-                          <p className="text-xs text-neutral-600 dark:text-neutral-400 truncate">
-                            {userEmail}
                           </p>
-                          <p className="text-xs text-neutral-500 dark:text-neutral-500 capitalize font-medium">
-                            {currentUser.role || "Member"} Account
+                          <p className="mt-0.5 truncate text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+                            {userEmail}
                           </p>
                         </div>
                       </div>
 
-                      {/* Menu Items */}
-                      <div className="py-2">
+                      <div className="p-1.5 space-y-0.5">
                         <button
-                          onClick={() =>
-                            handleProfileMenuNavigation("/profile")
-                          }
-                          className="flex items-center space-x-3 w-full px-4 py-3 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors duration-200 font-medium border-b border-neutral-100 dark:border-neutral-700"
+                          type="button"
+                          onClick={() => handleProfileMenuNavigation("/profile")}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-neutral-700 dark:text-neutral-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
                         >
-                          <UserIcon size={14} className="text-neutral-500" />
-                          <span>My Profile</span>
+                          <LayoutGrid size={15} className="text-neutral-400 dark:text-neutral-500" />
+                          <span>Dashboard</span>
                         </button>
-
-                        {shouldShowDashboard() && (
-                          <button
-                            onClick={handleDashboardClick}
-                            className="flex items-center space-x-3 w-full px-4 py-3 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors duration-200 font-medium border-b border-neutral-100 dark:border-neutral-700"
-                          >
-                            <Users size={14} className="text-neutral-500" />
-                            <span>{getDashboardLabel()}</span>
-                          </button>
-                        )}
-
                         <button
-                          onClick={handleLogout}
-                          className="flex items-center space-x-3 w-full px-4 py-3 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors duration-200 font-medium"
+                          type="button"
+                          onClick={() => handleProfileMenuNavigation("/profile/account")}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-neutral-700 dark:text-neutral-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
                         >
-                          <LogOut size={14} />
-                          <span>Sign Out</span>
+                          <UserIcon size={15} className="text-neutral-400 dark:text-neutral-500" />
+                          <span>Account</span>
+                        </button>
+                      </div>
+
+                      <div className="border-t border-neutral-100 dark:border-neutral-800 p-1.5">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        >
+                          <LogOut size={15} />
+                          <span>Logout</span>
                         </button>
                       </div>
                     </div>

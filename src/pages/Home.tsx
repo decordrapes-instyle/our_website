@@ -20,6 +20,8 @@ import {
   Building2,
   Check,
   CheckCircle,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Columns3,
   EyeOff,
@@ -154,14 +156,11 @@ const CONTAINER = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
 /* -------------------------------------------------------------------------- */
 
 const HOME_STYLES = `
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&display=swap");
-
 .hm-root {
   --hm-amber: #f59e0b;
   --hm-blue: #058dd0;
   --hm-ink: #062a3d;
-  /* Falls back to your existing display font if Google Fonts is blocked. */
-  --hm-display: "Bricolage Grotesque", var(--font-display, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --hm-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
 }
 
 .hm-display {
@@ -256,6 +255,15 @@ const HOME_STYLES = `
     rgb(255 255 255 / .032) 72px);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
           mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+}
+
+/* ---- Clean hidden scrollbar for horizontal product reel --------------- */
+.hm-noscroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hm-noscroll::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -398,6 +406,11 @@ const Home: React.FC = () => {
 
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingWork, setLoadingWork] = useState(true);
+  const productStripRef = useRef<HTMLDivElement>(null);
+
+  const scrollProducts = (dir: -1 | 1) => {
+    productStripRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  };
 
   useEffect(() => {
     // Testimonials — three random approved ones
@@ -564,7 +577,7 @@ const Home: React.FC = () => {
                 </Link>
                 <Link
                   to="/catalogue"
-                  className="hm-focus inline-flex items-center gap-2 rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200 transition-colors duration-200 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                  className="hm-focus inline-flex items-center gap-2 rounded-full border border-[#058dd0]/45 px-4 py-2 text-sm font-semibold text-[#0373ab] transition-colors duration-200 hover:border-[#058dd0] hover:bg-[#058dd0] hover:text-white dark:border-[#4db8ee]/40 dark:text-[#4db8ee] dark:hover:bg-[#058dd0] dark:hover:text-white"
                 >
                   <BookOpen className="h-4 w-4" />
                   Browse Catalogue
@@ -634,15 +647,38 @@ const Home: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-3">
-                  {products.map((p) => (
-                    <div key={p.id} className="shrink-0 snap-start flex">
-                      <ProductCard
-                        product={p}
-                        onViewDetails={() => setSelectedProduct(p)}
-                      />
-                    </div>
-                  ))}
+                <div className="relative">
+                  <div className="hidden sm:flex items-center justify-end gap-1.5 mb-3">
+                    <button
+                      type="button"
+                      onClick={() => scrollProducts(-1)}
+                      aria-label="Scroll previous products"
+                      className="hm-focus flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:border-[#058dd0] hover:text-[#058dd0] transition-colors"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollProducts(1)}
+                      aria-label="Scroll next products"
+                      className="hm-focus flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:border-[#058dd0] hover:text-[#058dd0] transition-colors"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div
+                    ref={productStripRef}
+                    className="hm-noscroll flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2"
+                  >
+                    {products.map((p) => (
+                      <div key={p.id} className="shrink-0 snap-start flex">
+                        <ProductCard
+                          product={p}
+                          onViewDetails={() => setSelectedProduct(p)}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )
             ) : (
@@ -702,11 +738,15 @@ const Home: React.FC = () => {
       {/* CTA */}
       <section className={SECTION}>
         <div className={CONTAINER}>
-          <div className="relative overflow-hidden rounded-3xl bg-[#0e222e] p-8 text-white sm:p-12 lg:p-16">
+          <div className="relative overflow-hidden rounded-3xl bg-[#062a3d] p-8 text-white sm:p-12 lg:p-16">
             <div aria-hidden className="hm-pleats pointer-events-none absolute inset-0" />
 
             <div className="relative grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-7">
+                <div className="mb-5 flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-1.5 w-8 rounded-full bg-[#058dd0]" />
+                  <span className="h-1.5 w-3 rounded-full bg-[#f59e0b]" />
+                </div>
                 <h2 className="hm-display text-4xl font-semibold leading-[1.04] sm:text-5xl">
                   Let’s take a look at your windows.
                 </h2>
@@ -717,7 +757,7 @@ const Home: React.FC = () => {
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Link
                     to="/contact"
-                    className="hm-focus inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 text-sm sm:text-base font-semibold text-[#0e222e] transition-colors duration-200 hover:bg-neutral-100 active:translate-y-px"
+                    className="hm-focus inline-flex items-center justify-center rounded-full bg-[#f59e0b] px-7 py-3.5 text-sm sm:text-base font-semibold text-[#062a3d] transition-colors duration-200 hover:bg-[#fbb53a] active:translate-y-px"
                   >
                     Book a free home visit
                   </Link>
@@ -741,8 +781,8 @@ const Home: React.FC = () => {
                     <span
                       className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                         i === VISIT_STEPS.length - 1
-                          ? "bg-white text-[#0e222e]"
-                          : "bg-[#0e222e] text-white/85 ring-1 ring-white/25"
+                          ? "bg-[#f59e0b] text-[#062a3d]"
+                          : "bg-[#062a3d] text-[#4db8ee] ring-1 ring-[#058dd0]/60"
                       }`}
                     >
                       {i + 1}

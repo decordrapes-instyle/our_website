@@ -18,6 +18,7 @@ import { ref, get, database } from '../config/firebase';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { useAuth } from '../context/AuthContext';
 import { WarrantyRecord, WarrantyProductItem } from '../types/warranty';
+import PageDoodleBackdrop from '../components/common/PageDoodleBackdrop';
 
 const DAILY_SEARCH_LIMIT = 10;
 
@@ -980,14 +981,15 @@ export default function Warranty() {
       {/* 1. HOME STATE: "SEARCH AND NOTHING" - CLEAN MINIMAL UI                    */}
       {/* ========================================================================= */}
       {!isVerifying && !submittedQuery && (
-        <main className="min-h-screen flex flex-col items-center justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="w-full max-w-2xl mx-auto text-center space-y-8">
+        <main className="relative min-h-screen flex flex-col items-center justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 overflow-hidden">
+          <PageDoodleBackdrop animate fade="both" className="absolute inset-0 z-0" />
+          <div className="relative z-10 w-full max-w-2xl mx-auto text-center space-y-8">
             {/* Minimal Brand Header & Subheader - No boxed card */}
             <div className="space-y-3">
               <span className="text-xs uppercase tracking-[0.25em] font-medium text-neutral-400 dark:text-neutral-500 block">
                 {storeName}
               </span>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight text-neutral-900 dark:text-white font-display">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display">
                 Warranty Verification
               </h1>
               <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 max-w-md mx-auto leading-relaxed">
@@ -1084,7 +1086,7 @@ export default function Warranty() {
                 <span className="text-[10px] font-mono tracking-widest text-neutral-400 dark:text-neutral-500 uppercase block print:text-[8px]">
                   {storeName}
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white font-display print:text-xl">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display print:text-xl">
                   Warranty Certificate
                 </h1>
                 <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400 print:text-[10px]">

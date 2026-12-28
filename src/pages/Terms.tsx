@@ -3,6 +3,7 @@ import { ref, onValue } from "../config/firebase";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { database } from "../config/firebase";
+import PageDoodleBackdrop from "../components/common/PageDoodleBackdrop";
 
 interface SiteSettingsData {
   [key: string]: {
@@ -30,10 +31,11 @@ export default function TermsPage() {
   }, []);
 
   return (
-    <main className="min-h-screen  transition-colors duration-200 text-neutral-800 max-w-7xl mx-auto dark:text-neutral-300">
+    <main className="min-h-screen transition-colors duration-200 text-neutral-800 dark:text-neutral-300">
       {/* Header */}
-      <section className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
-        <div className="max-w-7xl mx-auto px-6 py-12">
+      <section className="relative overflow-hidden bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+        <PageDoodleBackdrop intensity="soft" className="absolute inset-0 z-0" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="mb-8">
             <Link
               to="/"
@@ -52,7 +54,7 @@ export default function TermsPage() {
       </section>
 
       {/* Content */}
-      <section className="max-w-7xl mx-auto px-6 py-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid gap-6">
           {/* Scope */}
           <article className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-sm">

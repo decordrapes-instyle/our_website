@@ -88,7 +88,7 @@ export const MotorizedShowcase: React.FC<{ compact?: boolean }> = ({
             <Zap className="w-3.5 h-3.5 text-amber-500" />
             <span>Smart Window Automation</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white font-display">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display">
             Motorised Solutions &amp; Motor Brands
           </h2>
           <p className="mt-2.5 text-sm sm:text-base text-neutral-600 dark:text-neutral-400">

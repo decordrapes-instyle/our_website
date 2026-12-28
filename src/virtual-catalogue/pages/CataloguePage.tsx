@@ -4,6 +4,7 @@ import { A4Sheet } from '../components/catalogue/A4Sheet';
 import { updateOgMetadata } from '../utils/seo';
 import { buildCataloguePath, buildDynamicOgImageUrl } from '../utils/routing';
 import { useToast } from '../context/ToastContext';
+import PageDoodleBackdrop from '../../components/common/PageDoodleBackdrop';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -274,10 +275,19 @@ export const CataloguePage: React.FC<CataloguePageProps> = ({
         </button>
       </div>
 
+      {/* Monochrome doodles across the desk background outside A4 sheets */}
+      <PageDoodleBackdrop
+        fade="none"
+        softCenter={false}
+        intensity="soft"
+        className="fixed inset-0 z-0"
+      />
+
       {/* Catalogue Sheets Container */}
       <div
         id="catalogue"
         ref={catalogueRef}
+        className="relative z-10"
         style={{ '--sheet-zoom': zoomScale } as React.CSSProperties}
       >
         {sheets.length > 0 ? (

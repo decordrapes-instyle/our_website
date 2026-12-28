@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SiteSettings } from '../types';
+import PageDoodleBackdrop from '../components/common/PageDoodleBackdrop';
 
 type Tone = 'sky' | 'gold';
 
@@ -347,6 +348,7 @@ const Contact: React.FC = () => {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors duration-300">
       <div className="relative overflow-hidden">
+        <PageDoodleBackdrop className="absolute inset-x-0 top-0 z-0 h-[420px] sm:h-[480px]" />
         <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] rounded-full bg-sky-400/5 blur-3xl" />
         <div className="pointer-events-none absolute top-40 right-0 w-[300px] h-[300px] rounded-full bg-amber-400/5 blur-3xl" />
 
@@ -356,9 +358,9 @@ const Contact: React.FC = () => {
               <BrandMark />
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-neutral-950 dark:text-white">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-neutral-950 dark:text-white">
               Contact{' '}
-              <span className="font-normal bg-gradient-to-r from-sky-500 to-sky-600 dark:from-sky-400 dark:to-sky-300 bg-clip-text text-transparent">
+              <span className="text-[#058dd0] dark:text-[#4db8ee]">
                 {storeName}
               </span>
             </h1>
@@ -368,15 +370,15 @@ const Contact: React.FC = () => {
             </p>
           </header>
 
-          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-6 lg:gap-8 items-start">
-            <Surface className="p-6 sm:p-8 lg:p-10">
+          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-6 lg:gap-8 items-stretch">
+            <Surface className="p-6 sm:p-8 lg:p-10 flex flex-col h-full">
               <div className="flex items-start justify-between gap-4 mb-8">
                 <div>
                   <p className="text-xs uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400 mb-2">
                     Get in touch
                   </p>
 
-                  <h2 className="text-2xl font-light text-neutral-950 dark:text-white">
+                  <h2 className="text-2xl font-semibold text-neutral-950 dark:text-white">
                     Send a Message
                   </h2>
 
@@ -390,7 +392,7 @@ const Contact: React.FC = () => {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <form onSubmit={handleSubmit} className="flex flex-1 flex-col space-y-5" noValidate>
                 <div className="grid md:grid-cols-2 gap-5">
                   <div className="relative">
                     <input
@@ -477,7 +479,7 @@ const Contact: React.FC = () => {
                   )}
                 </div>
 
-                <div className="relative">
+                <div className="relative flex flex-1 flex-col">
                   <textarea
                     id="message"
                     name="message"
@@ -487,7 +489,7 @@ const Contact: React.FC = () => {
                     onChange={handleInputChange}
                     className={`${inputBase} ${
                       errors.message ? inputError : inputNormal
-                    } resize-none`}
+                    } flex-1 min-h-[160px] resize-none`}
                     placeholder=" "
                   />
 
@@ -552,14 +554,14 @@ const Contact: React.FC = () => {
               </form>
             </Surface>
 
-            <div className="space-y-6">
-              <Surface className="p-6 sm:p-8">
+            <div className="flex flex-col gap-5 h-full">
+              <Surface className="p-6 sm:p-8 flex-1">
                 <div className="mb-8">
                   <p className="text-xs uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400 mb-2">
                     Contact details
                   </p>
 
-                  <h2 className="text-2xl font-light text-neutral-950 dark:text-white">
+                  <h2 className="text-2xl font-semibold text-neutral-950 dark:text-white">
                     Contact Information
                   </h2>
                 </div>
@@ -699,7 +701,7 @@ const Contact: React.FC = () => {
                 <p className="text-xs uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400 mb-2">
                   Showroom &amp; Studio
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-light text-neutral-950 dark:text-white">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-neutral-950 dark:text-white">
                   Find Us in Bengaluru
                 </h2>
                 <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400 max-w-2xl">

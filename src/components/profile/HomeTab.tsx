@@ -6,12 +6,10 @@ import {
   Bell,
   ChevronRight,
   CircleUserRound,
-  History,
   Moon,
   MoreHorizontal,
   Plus,
   Send,
-  Settings,
   ShieldCheck,
   Sun,
   User,
@@ -33,7 +31,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
@@ -196,39 +193,32 @@ export const HomeTab = ({
                   <MoreHorizontal className="h-5 w-5" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel>Portal</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => onOpenWarranty()}>
-                  <ShieldCheck />
-                  Warranty certificates
+              <DropdownMenuContent align="end" className="w-48 rounded-2xl p-1.5">
+                <DropdownMenuItem
+                  onClick={onOpenProfile}
+                  className="gap-2.5 rounded-xl py-2"
+                >
+                  <CircleUserRound className="h-4 w-4 text-slate-500" />
+                  <span className="text-xs font-medium">Profile</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onOpenProfile}>
-                  <CircleUserRound />
-                  Profile
-                </DropdownMenuItem>
-                {!restricted && (
-                  <>
-                    <DropdownMenuItem onClick={onOpenSettings}>
-                      <Settings />
-                      Forwarding &amp; PDF
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={onOpenHistory}>
-                      <History />
-                      Quotation history
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                  className="gap-2.5 rounded-xl py-2"
                 >
-                  {theme === "dark" ? <Sun /> : <Moon />}
-                  {theme === "dark" ? "Light mode" : "Dark mode"}
+                  {theme === "dark" ? (
+                    <Sun className="h-4 w-4 text-slate-500" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-slate-500" />
+                  )}
+                  <span className="text-xs font-medium">
+                    {theme === "dark" ? "Light mode" : "Dark mode"}
+                  </span>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="gap-2.5 rounded-xl py-2">
                   <Link to="/">
-                    <ArrowLeft />
-                    Back to website
+                    <ArrowLeft className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs font-medium">Back to website</span>
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -17,7 +17,6 @@ import {
   Pencil,
   Phone,
   Save,
-  Settings,
   ShieldCheck,
   Sun,
   User,
@@ -43,7 +42,6 @@ import {
 } from "../../utils/browserNotifications";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import TabHeader from "./TabHeader";
 import { AdminContactCard } from "./portalShared";
 
@@ -74,7 +72,7 @@ const BrowserNotificationsCard = () => {
           title: "Notifications enabled",
           body: "You'll be alerted when a new quotation is created or its status changes.",
           tag: "portal-notif-enabled",
-          routeHash: "#profile",
+          routePath: "/profile/account",
         });
       } else if (next === "denied") {
         toast.error("Notifications blocked in your browser settings");
@@ -97,7 +95,7 @@ const BrowserNotificationsCard = () => {
       title: "Test notification",
       body: "Decor Drapes alerts are working on this device.",
       tag: `portal-test-${Date.now()}`,
-      routeHash: "#quotations",
+      routePath: "/profile/quotations",
     });
     if (!ok) {
       toast.error("Could not show notification. Check browser permissions.");
@@ -661,14 +659,27 @@ export const ProfileTab = ({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const settingsAnchorRef = useRef<HTMLElement>(null);
   const [showContact, setShowContact] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const hasCompany = !!user.company?.trim();
 
   useEffect(() => {
-    setEditing(editIntent && section !== "list");
+    setEditing(editIntent && section !== "list" && section !== "settings");
     if (editIntent) onEditIntentHandled();
   }, [section, editIntent, onEditIntentHandled]);
+
+  useEffect(() => {
+    if (section === "settings" && !restricted) {
+      const timer = window.setTimeout(() => {
+        settingsAnchorRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+  }, [section, restricted]);
 
   const goBack = () => {
     resetForm();
@@ -823,74 +834,83 @@ export const ProfileTab = ({
           },
         ];
 
-    const activeProfileTab =
-      !restricted && section === "settings" ? "settings" : "account";
+    return (
+      <div className="space-y-8">
+        <TabHeader
+          eyebrow=""
+          title="Profile"
+          onBack={restricted ? undefined : onGoHome}
+          extra={profileHeaderExtra}
+        />
 
-    const accountContent = (
-      <div className="grid gap-10 lg:grid-cols-[280px_1fr] lg:items-start lg:gap-14">
-        <section className="flex flex-col items-center pt-2 text-center lg:sticky lg:top-24">
-          <div className="relative">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleImageSelect}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadingImage}
-              aria-label="Change profile photo"
-              className="group relative block h-28 w-28 overflow-hidden rounded-full ring-4 ring-slate-100 dark:ring-neutral-800"
-            >
-              {user.profileImage ? (
-                <img
-                  src={user.profileImage}
-                  alt="Profile"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center bg-slate-100 dark:bg-neutral-800">
-                  <User className="h-11 w-11 text-slate-400 dark:text-neutral-500" />
+        {/* Compact Identity Header */}
+        <section className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative shrink-0">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingImage}
+                aria-label="Change profile photo"
+                className="group relative block h-16 w-16 overflow-hidden rounded-full ring-2 ring-slate-100 sm:h-20 sm:w-20 dark:ring-neutral-800"
+              >
+                {user.profileImage ? (
+                  <img
+                    src={user.profileImage}
+                    alt="Profile"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-slate-100 dark:bg-neutral-800">
+                    <User className="h-7 w-7 text-slate-400 dark:text-neutral-500" />
+                  </span>
+                )}
+                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/45 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Camera className="h-4 w-4" />
                 </span>
-              )}
-              <span className="absolute inset-0 flex items-center justify-center bg-slate-900/45 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-                <Camera className="h-5 w-5" />
+              </button>
+              <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white ring-2 ring-white dark:bg-white dark:text-slate-900 dark:ring-neutral-900">
+                {uploadingImage ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Camera className="h-3 w-3" />
+                )}
               </span>
-            </button>
-            <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white shadow-sm ring-2 ring-white dark:bg-white dark:text-slate-900 dark:ring-neutral-900">
-              {uploadingImage ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Camera className="h-3.5 w-3.5" />
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="truncate text-lg font-semibold text-slate-900 sm:text-xl dark:text-white">
+                {user.displayName || "User"}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-slate-500 sm:text-sm dark:text-neutral-400">
+                {user.email}
+              </p>
+              {user.company && (
+                <p className="mt-0.5 truncate text-xs text-slate-400 dark:text-neutral-500">
+                  {user.company}
+                </p>
               )}
-            </span>
+              {uploadError && (
+                <p className="mt-1 text-xs font-medium text-red-500">
+                  {uploadError}
+                </p>
+              )}
+            </div>
           </div>
 
-          {uploadError && (
-            <p className="mt-2 text-xs font-medium text-red-500">
-              {uploadError}
-            </p>
-          )}
-
-          <h3 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">
-            {user.displayName || "User"}
-          </h3>
-          <p className="mt-1 break-all text-sm text-slate-500 dark:text-neutral-400">
-            {user.email}
-          </p>
-          {user.company && (
-            <p className="mt-1 text-xs font-medium text-slate-400 dark:text-neutral-500">
-              {user.company}
-            </p>
-          )}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
                 restricted
                   ? "bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300"
-                  : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  : "bg-slate-900 text-white dark:bg-white dark:text-neutral-900"
               }`}
             >
               <ShieldCheck className="h-3 w-3" />
@@ -898,7 +918,7 @@ export const ProfileTab = ({
                 ? "Customer"
                 : role === "admin"
                 ? "Admin"
-                : "Partner access"}
+                : "Partner"}
             </span>
             <span
               title={
@@ -906,105 +926,147 @@ export const ProfileTab = ({
                   ? "Profile complete"
                   : `Profile ${completeness}% complete`
               }
-              className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold ${
-                completeness === 100
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300"
-              }`}
+              className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-neutral-800 dark:text-neutral-300"
             >
               {completeness}%
             </span>
           </div>
         </section>
 
-        <div className="space-y-7">
-          {restricted ? (
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                    <ShieldCheck className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Warranty certificates
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                      Access registered guarantees, validity dates, and link new
-                      certificates.
-                    </p>
-                  </div>
+        {/* Overview KPIs or Warranty highlight */}
+        {restricted ? (
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-neutral-200">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Warranty certificates
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                    Access registered guarantees, validity dates, and link new
+                    certificates.
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onOpenWarranty) onOpenWarranty();
-                  }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
-                >
-                  Open warranties
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
               </div>
-            </section>
-          ) : (
-            <section className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                  Quotations
-                </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                  {quotationsCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                  Proposals
-                </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                  {proposalsCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                  Branding
-                </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                  {brandingStatus.percent}%
-                </p>
-              </div>
-            </section>
-          )}
-
-          {/* Real Browser Notification Permission Card */}
-          <BrowserNotificationsCard />
-
-          <section>
-            <div className="px-0.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
-                Account &amp; details
-              </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
-                {restricted
-                  ? "Manage your personal details and warranty certificates."
-                  : "Manage your identity, business profile, and warranty access."}
-              </p>
-            </div>
-            <div className="mt-2 divide-y divide-slate-100 dark:divide-neutral-800">
-              {menuItems.map((item) => (
-                <MenuItem
-                  key={item.key}
-                  icon={item.icon}
-                  title={item.title}
-                  description={item.description}
-                  onClick={item.onClick}
-                />
-              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenWarranty) onOpenWarranty();
+                }}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                Open warranties
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </section>
+        ) : (
+          <section className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Quotations
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+                {quotationsCount}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Proposals
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+                {proposalsCount}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Branding
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+                {brandingStatus.percent}%
+              </p>
+            </div>
+          </section>
+        )}
 
-          {restricted && (
-            <section className="px-0.5 pt-1">
+        {/* Identity, Business & Records */}
+        <section className="grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
+              Identity &amp; business
+            </p>
+            <div className="mt-1.5 divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white px-4 dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+              {menuItems
+                .filter((item) => item.key === "personal" || item.key === "company")
+                .map((item) => (
+                  <MenuItem
+                    key={item.key}
+                    icon={item.icon}
+                    title={item.title}
+                    description={item.description}
+                    onClick={item.onClick}
+                  />
+                ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
+              Records
+            </p>
+            <div className="mt-1.5 divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white px-4 dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+              {menuItems
+                .filter((item) => item.key === "warranty")
+                .map((item) => (
+                  <MenuItem
+                    key={item.key}
+                    icon={item.icon}
+                    title={item.title}
+                    description={item.description}
+                    onClick={item.onClick}
+                  />
+                ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Merged Settings & Forwarding directly inline — no tabs */}
+        {!restricted ? (
+          <section
+            ref={settingsAnchorRef}
+            id="settings-forwarding"
+            className="scroll-mt-24 space-y-3"
+          >
+            <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
+              Settings &amp; forwarding
+            </p>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-16 text-xs text-slate-500 dark:border-neutral-800 dark:bg-neutral-900">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Loading settings &amp; forwarding…
+                </div>
+              }
+            >
+              <LazySettingsTab
+                branding={branding}
+                onSaveBranding={onSaveBranding}
+                theme={theme}
+                setTheme={setTheme}
+                notificationsSlot={<BrowserNotificationsCard />}
+              />
+            </Suspense>
+          </section>
+        ) : (
+          <section className="space-y-3">
+            <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-neutral-500">
+              Preferences
+            </p>
+            <BrowserNotificationsCard />
+            <div className="px-0.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-neutral-400">
                 <button
                   type="button"
@@ -1046,88 +1108,30 @@ export const ProfileTab = ({
                   </div>
                 </div>
               )}
-            </section>
-          )}
-
-          <section className="border-t border-slate-100 pt-7 dark:border-neutral-800">
-            <div className="flex items-center justify-between gap-4 px-0.5">
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  Sign out
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                  End your current portal session.
-                </p>
-              </div>
-              <button
-                onClick={logout}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Log out
-              </button>
             </div>
           </section>
-        </div>
-      </div>
-    );
-
-    return (
-      <div className="space-y-6">
-        <TabHeader
-          eyebrow=""
-          title="Profile"
-          onBack={restricted ? undefined : onGoHome}
-          extra={profileHeaderExtra}
-        />
-
-        {restricted ? (
-          accountContent
-        ) : (
-          <Tabs
-            value={activeProfileTab}
-            onValueChange={(value) =>
-              setSection(value === "settings" ? "settings" : "list")
-            }
-            className="space-y-5"
-          >
-            <TabsList>
-              <TabsTrigger value="account" className="gap-1.5 px-4">
-                <User className="h-3.5 w-3.5" />
-                Account
-              </TabsTrigger>
-              <TabsTrigger value="settings" className="gap-1.5 px-4">
-                <Settings className="h-3.5 w-3.5" />
-                Forwarding &amp; PDF
-                {!brandingStatus.isComplete && (
-                  <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" />
-                )}
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="account" className="mt-0">
-              {accountContent}
-            </TabsContent>
-
-            <TabsContent value="settings" className="mt-0">
-              <Suspense
-                fallback={
-                  <div className="flex items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-16 text-xs text-slate-500 dark:border-neutral-800 dark:bg-neutral-900">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Loading branding editor…
-                  </div>
-                }
-              >
-                <LazySettingsTab
-                  branding={branding}
-                  onSaveBranding={onSaveBranding}
-                  theme={theme}
-                  setTheme={setTheme}
-                />
-              </Suspense>
-            </TabsContent>
-          </Tabs>
         )}
+
+        {/* Session */}
+        <section className="border-t border-slate-200/80 pt-6 dark:border-neutral-800">
+          <div className="flex items-center justify-between gap-4 px-0.5">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                Sign out
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                End your current portal session.
+              </p>
+            </div>
+            <button
+              onClick={logout}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Log out
+            </button>
+          </div>
+        </section>
 
         {cropFile && (
           <AvatarCropModal

@@ -29,44 +29,46 @@ interface CatalogueItem {
   active?: boolean;
 }
 
-const STATIC_ROUTE_META: Record<string, { title: string; description: string }> = {
+const STATIC_ROUTE_META: Record<string, { title: string; description: string; image: string }> = {
   '/products': {
-    title: 'Monsoon Blinds, Zebra Blinds, Curtains & Mosquito Mesh | Decor Drapes Instyle',
+    title: 'Offerings | Curtains, Blinds, Mesh & Automation | Decor Drapes Instyle',
     description:
-      'Explore custom monsoon blinds for balconies, zip screens, zebra blinds, roller blinds, PVC strip curtains, wooden blinds, pleated mosquito mesh, and motorised tracks in Bangalore.',
+      'Custom curtains, zebra & roller blinds, PVC & wooden Venetians, monsoon blinds, zip screens, mosquito mesh, and motorised tracks in Bengaluru.',
+    image: '/assets/og/products.png',
   },
   '/about': {
     title: 'About Decor Drapes Instyle & Bangalore Curtains | Mission Road, Bengaluru',
     description:
-      'Learn about Decor Drapes Instyle in Bengaluru — crafting custom curtains, monsoon blinds, zebra shades, mosquito mesh, and motorised window automation since day one.',
+      'Learn about Decor Drapes Instyle in Bengaluru: crafting custom curtains, monsoon blinds, zebra shades, mosquito mesh, and motorised window automation.',
+    image: '/assets/og/about.png',
   },
   '/contact': {
     title: 'Contact & Showroom Map | Mission Road, Bangalore | Decor Drapes Instyle',
     description:
       'Visit our Mission Road showroom in Bengaluru or book a free home measurement visit for curtains, monsoon blinds, zip screens, and window blinds.',
+    image: '/assets/og/contact.png',
   },
   '/our-work': {
     title: 'Completed Curtain & Blind Installations in Bangalore | Decor Drapes Instyle',
     description:
-      'Browse real residential and commercial installations across Bengaluru — balcony monsoon blinds, zebra blinds, sheer curtains, and motorised tracks.',
-  },
-  '/estimate': {
-    title: 'Free Measurement & Cost Estimate Guide | Decor Drapes Instyle Bangalore',
-    description:
-      'See how transparent window measurements, fabric selection, and custom blind pricing work with Decor Drapes Instyle in Bengaluru.',
+      'Browse real residential and commercial installations across Bengaluru: balcony monsoon blinds, zebra blinds, sheer curtains, and motorised tracks.',
+    image: '/assets/og/our-work.png',
   },
   '/warranty': {
     title: 'Warranty Verification | Decor Drapes Instyle',
     description:
       'Verify official product and motor warranty coverage for your Decor Drapes Instyle blinds, curtains, and hardware installations.',
+    image: '/assets/og/warranty.png',
   },
   '/terms': {
     title: 'Terms & Conditions | Decor Drapes Instyle',
     description: 'Terms and conditions for custom orders, measurement visits, and warranty coverage at Decor Drapes Instyle.',
+    image: '/assets/og/terms.png',
   },
   '/privacy': {
     title: 'Privacy Policy | Decor Drapes Instyle',
     description: 'Privacy policy explaining how Decor Drapes Instyle handles customer inquiries and portal data.',
+    image: '/assets/og/privacy.png',
   },
 };
 
@@ -227,7 +229,7 @@ export default async function handler(
     ? url.origin
     : 'https://www.decordrapesinstyle.com';
 
-  // 1. Standard static SPA routes (/products, /about, /contact, /our-work, /estimate, etc.)
+  // 1. Standard static SPA routes (/products, /about, /contact, /our-work, /warranty, /terms, /privacy)
   if (!cleanPath.startsWith('/catalogue')) {
     const routeMeta = STATIC_ROUTE_META[cleanPath.toLowerCase()];
     if (!routeMeta) {
@@ -235,6 +237,7 @@ export default async function handler(
     }
 
     const canonicalUrl = `${origin}${cleanPath.toLowerCase()}`;
+    const ogImageUrl = `${origin}${routeMeta.image}`;
     let html = await response.text();
     html = replaceTitleTag(html, routeMeta.title);
     html = replaceCanonicalTag(html, canonicalUrl);
@@ -243,9 +246,15 @@ export default async function handler(
     html = upsertMetaTag(html, 'property', 'og:url', canonicalUrl);
     html = upsertMetaTag(html, 'property', 'og:title', routeMeta.title);
     html = upsertMetaTag(html, 'property', 'og:description', routeMeta.description);
+    html = upsertMetaTag(html, 'property', 'og:image', ogImageUrl);
+    html = upsertMetaTag(html, 'property', 'og:image:secure_url', ogImageUrl);
+    html = upsertMetaTag(html, 'property', 'og:image:type', 'image/png');
+    html = upsertMetaTag(html, 'property', 'og:image:width', '1200');
+    html = upsertMetaTag(html, 'property', 'og:image:height', '630');
     html = upsertMetaTag(html, 'name', 'twitter:url', canonicalUrl);
     html = upsertMetaTag(html, 'name', 'twitter:title', routeMeta.title);
     html = upsertMetaTag(html, 'name', 'twitter:description', routeMeta.description);
+    html = upsertMetaTag(html, 'name', 'twitter:image', ogImageUrl);
 
     const headers = new Headers(response.headers);
     headers.delete('content-length');
@@ -338,7 +347,7 @@ export default async function handler(
     const displayCode = matchedVariant?.code || matchedProduct.primaryCode || code || '';
     const displayName = matchedProduct.name || displayCode || 'Series';
 
-    pageTitle = `${displayName}${displayCode ? ` (${displayCode})` : ''}${parentCat?.title ? ` — ${parentCat.title}` : ''} | ${brandName}`;
+    pageTitle = `${displayName}${displayCode ? ` (${displayCode})` : ''}${parentCat?.title ? ` | ${parentCat.title}` : ''} | ${brandName}`;
     pageDesc =
       matchedProduct.summary ||
       matchedProduct.description ||
@@ -348,7 +357,7 @@ export default async function handler(
   } else if (matchedCatalogue) {
     const brandName = matchedCatalogue.brand || 'Decor Drapes Instyle';
     pageTitle = `${matchedCatalogue.title || 'Collection'} | ${brandName}`;
-    pageDesc = `${matchedCatalogue.subtitle || 'Curated architectural window solutions'} — Explore ${categoryProducts.length} series in printable A4 format.`;
+    pageDesc = `${matchedCatalogue.subtitle || 'Curated architectural window solutions'} - Explore ${categoryProducts.length} series in printable A4 format.`;
     canonicalUrl = `${origin}/catalogue/${encodeURIComponent(matchedCatalogue.slug || slug || '')}`;
     imageAlt = `${matchedCatalogue.title || 'Collection'} series preview by ${brandName}`;
   } else if (slug) {

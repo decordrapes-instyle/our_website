@@ -5,6 +5,8 @@ import { updateOgMetadata } from '../utils/seo';
 import { buildCataloguePath, buildDynamicOgImageUrl } from '../utils/routing';
 import { getOptimizedImageUrl } from '../utils/image';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
+import PageDoodleBackdrop from '../../components/common/PageDoodleBackdrop';
 
 const CATALOGUE_USE_CASES = [
   'View Catalogue.',
@@ -74,19 +76,21 @@ export const IndexPage: React.FC<IndexPageProps> = ({
         }
       `}</style>
 
-      {/* Subtle dot pattern matching website Hero */}
-      <div className="pointer-events-none absolute inset-0 z-0 opacity-5 dark:opacity-[0.03]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.1)_1px,transparent_0)] bg-[size:40px_40px]" />
-      </div>
+      {/* Smooth-fading WhatsApp-style curtains & blinds doodle backdrop */}
+      <PageDoodleBackdrop
+        animate
+        intensity="normal"
+        className="absolute inset-x-0 top-0 z-0 h-[420px] sm:h-[480px]"
+      />
 
       {/* Hero / Header Section matching website Hero & Navbar aesthetic */}
-      <header className="pt-6 sm:pt-10 pb-5 sm:pb-7 px-4 text-center select-none flex flex-col items-center relative z-10">
+      <header className="pt-10 sm:pt-14 pb-7 sm:pb-10 px-4 text-center select-none flex flex-col items-center relative z-10">
         {/* Heading with rotating micro-interaction phrase */}
-        <h1 className="text-[2rem] sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.03em] text-neutral-900 dark:text-white max-w-2xl leading-[1.14]">
+        <h1 className="text-[2rem] sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.03em] text-neutral-900 dark:text-white max-w-2xl leading-[1.14]">
           <span className="block font-display">Architectural Series.</span>
           <span
             key={useCaseIdx}
-            className="inline-block font-serif font-normal italic tracking-[-0.015em] leading-[1.22] pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#058dd0] via-neutral-800 to-[#c78d2e] dark:from-[#4db8ee] dark:via-neutral-200 dark:to-[#f59e0b] vc-word-swap"
+            className="inline-block font-display font-semibold tracking-[-0.025em] leading-[1.18] pb-1.5 text-[#058dd0] dark:text-[#4db8ee] vc-word-swap"
           >
             {CATALOGUE_USE_CASES[useCaseIdx]}
           </span>
@@ -101,7 +105,7 @@ export const IndexPage: React.FC<IndexPageProps> = ({
       </header>
 
       {/* Main Content: Clean Mobile-Friendly Category Cards */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-12 sm:pb-20 relative z-10">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-20 relative z-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
           {catalogueGroups.map(({ catalogue: cat, totalCount }, idx) => (
             <CatalogueCard
@@ -163,6 +167,8 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
   index,
   onSelectCatalogue,
 }) => {
+  const { isDark } = useTheme();
+
   const previewAvatars = useMemo<SubcategoryAvatar[]>(() => {
     const items: SubcategoryAvatar[] = [];
     const seenImages = new Set<string>();
@@ -208,97 +214,158 @@ const CatalogueCard: React.FC<CatalogueCardProps> = ({
   }, [allCategoryProducts, cat]);
 
   return (
-    <div
-      className="relative flex flex-col justify-between p-4 sm:p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-xs cursor-pointer text-left"
+    <button
+      type="button"
       onClick={() => onSelectCatalogue(cat.slug)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && onSelectCatalogue(cat.slug)}
       aria-label={`Open ${cat.title} catalogue`}
+      className="group relative flex min-h-[228px] w-full flex-col justify-between overflow-hidden rounded-[22px] p-5 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.99] sm:p-6"
+      style={{
+        backgroundColor: isDark ? '#16181c' : '#f6f5f1',
+        boxShadow: isDark
+          ? '0 18px 40px -20px rgba(0,0,0,0.85)'
+          : '0 14px 34px -18px rgba(15,23,42,0.18)',
+        color: isDark ? '#f8fafc' : '#0f172a',
+      }}
     >
-      {/* Top Header */}
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-            <span className="font-bold text-neutral-800 dark:text-neutral-300">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span>/</span>
-            <span className="truncate max-w-[110px] sm:max-w-[160px]">
-              {cat.brand || 'Series'}
-            </span>
-          </span>
+      {/* Subtle architectural concentric curves */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 220"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        preserveAspectRatio="xMaxYMax slice"
+      >
+        <circle
+          cx="306"
+          cy="210"
+          r="128"
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.045)'}
+          strokeWidth="1"
+        />
+        <circle
+          cx="306"
+          cy="210"
+          r="176"
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.035)' : 'rgba(15,23,42,0.03)'}
+          strokeWidth="1"
+        />
+      </svg>
 
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border border-neutral-200/60 dark:border-neutral-700/60 whitespace-nowrap">
-            {totalCount}&thinsp;{totalCount === 1 ? 'item' : 'items'}
+      {/* Soft brand emblem watermark (original logo colors preserved) */}
+      <img
+        src="/logos/instyle-emblem.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-6 -right-4 h-28 w-28 select-none object-contain transition-transform duration-500 group-hover:scale-105"
+        style={{
+          opacity: isDark ? 0.08 : 0.055,
+        }}
+      />
+
+      {/* Top row: series index / brand + item count */}
+      <div className="relative flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src="/logos/instyle-emblem.png"
+            alt=""
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 object-contain"
+          />
+          <span
+            className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: isDark ? 'rgba(226,232,240,0.7)' : 'rgba(51,65,85,0.72)' }}
+          >
+            {String(index + 1).padStart(2, '0')} · {cat.brand || 'Series'}
           </span>
         </div>
 
-        {/* Title */}
-        <h2 className="text-base sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white leading-snug line-clamp-2">
+        <span
+          className="shrink-0 font-mono text-[11px] font-semibold tabular-nums"
+          style={{ color: isDark ? 'rgba(203,213,225,0.75)' : 'rgba(51,65,85,0.75)' }}
+        >
+          {totalCount}&thinsp;{totalCount === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+
+      {/* Middle: Series title + short subtitle */}
+      <div className="relative my-5">
+        <h2
+          className="line-clamp-2 text-xl font-semibold tracking-tight sm:text-[22px] leading-snug"
+          style={{ color: isDark ? '#ffffff' : '#0f172a' }}
+        >
           {cat.title}
         </h2>
-
-        {/* Subtitle */}
-        <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed line-clamp-2">
+        <p
+          className="mt-1.5 line-clamp-2 text-xs leading-relaxed sm:text-[13px]"
+          style={{ color: isDark ? 'rgba(203,213,225,0.68)' : 'rgba(71,85,105,0.82)' }}
+        >
           {cat.subtitle}
         </p>
       </div>
 
-      {/* Bottom section: Avatars & Explore */}
-      <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-neutral-100 dark:border-neutral-800/80">
-        <div className="flex items-center justify-between gap-2.5">
-          {/* Avatar Stack */}
-          <div className="flex items-center gap-2 min-w-0">
-            {previewAvatars.length > 0 && (
-              <div className="flex -space-x-2 overflow-hidden py-0.5 flex-shrink-0">
-                {previewAvatars.slice(0, 3).map((av, i) => (
-                  <div
-                    key={av.id || i}
-                    title={`${av.name} (${av.code})`}
-                    className="relative inline-block w-8 h-8 rounded-full ring-2 ring-white dark:ring-neutral-900 bg-neutral-100 dark:bg-neutral-800 shadow-xs overflow-hidden flex-shrink-0"
-                    style={{ zIndex: 10 - i }}
-                  >
-                    <img
-                      src={getOptimizedImageUrl(av.image, 'thumb')}
-                      alt={av.name}
-                      className="w-full h-full object-contain p-1"
-                      loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
-                  </div>
-                ))}
-                {previewAvatars.length > 3 && (
-                  <div
-                    className="relative inline-flex items-center justify-center w-8 h-8 rounded-full ring-2 ring-white dark:ring-neutral-900 bg-neutral-100 dark:bg-neutral-800 text-[10px] font-mono font-semibold text-neutral-600 dark:text-neutral-400 shadow-xs flex-shrink-0"
-                    style={{ zIndex: 5 }}
-                    title={`${previewAvatars.length - 3} more models`}
-                  >
-                    +{previewAvatars.length - 3}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="hidden sm:block lg:hidden xl:block text-left truncate">
-              <span className="block text-xs font-medium text-neutral-800 dark:text-neutral-200 truncate">
-                Subcategories
-              </span>
-              <span className="block text-[11px] text-neutral-400 dark:text-neutral-500 font-mono">
-                {previewAvatars.length} preview{previewAvatars.length === 1 ? '' : 's'}
-              </span>
+      {/* Bottom row: Swatch previews + quiet Explore A4 action */}
+      <div className="relative flex items-center justify-between gap-3 pt-1">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {previewAvatars.length > 0 && (
+            <div className="flex -space-x-2 overflow-hidden py-0.5 flex-shrink-0">
+              {previewAvatars.slice(0, 3).map((av, i) => (
+                <div
+                  key={av.id || i}
+                  title={`${av.name} (${av.code})`}
+                  className="relative inline-block h-8 w-8 rounded-full overflow-hidden flex-shrink-0"
+                  style={{
+                    zIndex: 10 - i,
+                    backgroundColor: isDark ? '#1e2128' : '#ffffff',
+                    boxShadow: isDark
+                      ? '0 0 0 2px #14161a'
+                      : '0 0 0 2px #f2f1ec, 0 2px 6px rgba(15,23,42,0.08)',
+                  }}
+                >
+                  <img
+                    src={getOptimizedImageUrl(av.image, 'thumb')}
+                    alt={av.name}
+                    className="h-full w-full object-cover object-center"
+                    loading="lazy"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                </div>
+              ))}
+              {previewAvatars.length > 3 && (
+                <div
+                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full font-mono text-[10px] font-semibold flex-shrink-0"
+                  style={{
+                    zIndex: 5,
+                    backgroundColor: isDark ? '#272b34' : '#e5e7eb',
+                    color: isDark ? '#e2e8f0' : '#334155',
+                    boxShadow: isDark ? '0 0 0 2px #14161a' : '0 0 0 2px #f2f1ec',
+                  }}
+                  title={`${previewAvatars.length - 3} more models`}
+                >
+                  +{previewAvatars.length - 3}
+                </div>
+              )}
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* Action indicator */}
-          <div className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-900 dark:text-white flex-shrink-0">
-            <span>Explore A4</span>
-            <ArrowRight className="w-3.5 h-3.5 inline-block" />
-          </div>
+        <div
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold tracking-tight"
+          style={{
+            color:
+              index % 2 === 0
+                ? isDark ? '#4db8ee' : '#0373ab'
+                : isDark ? '#fbbf24' : '#b45309',
+          }}
+        >
+          <span>Open A4</span>
+          <ArrowRight
+            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+          />
         </div>
       </div>
-    </div>
+    </button>
   );
 };

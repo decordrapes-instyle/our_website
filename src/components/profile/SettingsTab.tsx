@@ -63,6 +63,7 @@ interface SettingsPanelProps {
   onSaveBranding: (next: ProposalBranding) => Promise<void>;
   theme: "light" | "dark";
   setTheme: (value: "light" | "dark") => void;
+  notificationsSlot?: React.ReactNode;
 }
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -284,6 +285,7 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
   onSaveBranding,
   theme,
   setTheme,
+  notificationsSlot,
 }) => {
   const [draft, setDraft] = useState<ProposalBranding>(branding);
   const [hexInput, setHexInput] = useState(branding.accentColor || "#0f172a");
@@ -450,7 +452,7 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
         revokeLocalPreview();
         setPendingLogoFile(null);
       }
-      toast.success("Forwarding & PDF preferences saved");
+      toast.success("Settings & forwarding saved");
     } catch {
       toast.error("Could not save changes");
     } finally {
@@ -463,26 +465,30 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start">
         {/* Left: Branding, template, color, payment & appearance controls */}
         <div className="space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
-          {/* Branding identity */}
+          {/* Unified header + completeness bar */}
           <section className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Proposal branding
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-neutral-800">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                  Settings &amp; Forwarding
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                  Set once — applied automatically whenever you forward a quotation.
+                  Your branding, PDF styling, notifications, and app preferences in one place.
                 </p>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${
-                  status.isComplete
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                }`}
-              >
-                {status.percent}% ready
-              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium tabular-nums text-slate-700 dark:bg-neutral-800 dark:text-neutral-200">
+                  {status.percent}% ready
+                </span>
+                <Button type="submit" size="sm" disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  {saving ? "Saving…" : "Save"}
+                </Button>
+              </div>
             </div>
 
             {!status.isComplete && (
@@ -494,10 +500,16 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                  Missing: {status.missing.join(", ")}
+                  Missing for forwarding: {status.missing.join(", ")}
                 </p>
               </div>
             )}
+
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-neutral-500">
+                Business &amp; Logo
+              </h3>
+            </div>
 
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2 dark:border-neutral-700 dark:bg-neutral-950">
@@ -837,15 +849,24 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
 
           <Separator />
 
-          {/* Appearance + Save bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          {/* Notifications & Appearance (merged Settings) */}
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-neutral-500">
+                App Preferences
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                Manage alerts and appearance across the portal.
+              </p>
+            </div>
+            {notificationsSlot}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950/50">
               <div>
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">
                   Appearance
                 </p>
-                <p className="text-[11px] text-slate-400">
-                  {theme === "dark" ? "Dark mode" : "Light mode"}
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                  {theme === "dark" ? "Dark mode active" : "Light mode active"}
                 </p>
               </div>
               <Button
@@ -867,7 +888,15 @@ export const SettingsTab: React.FC<SettingsPanelProps> = ({
                 )}
               </Button>
             </div>
+          </section>
 
+          <Separator />
+
+          {/* Bottom Save bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-slate-400 dark:text-neutral-500">
+              Changes apply to all future forwarded proposals.
+            </p>
             <Button type="submit" disabled={saving}>
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

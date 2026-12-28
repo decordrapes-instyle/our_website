@@ -254,10 +254,13 @@ export const ProposalsTab: React.FC<ProposalsTabProps> = ({
                 <ChevronDown className="h-3.5 w-3.5 opacity-75" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuContent align="end" className="w-64 rounded-2xl p-1.5">
+              <p className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Create in portal
+              </p>
               <DropdownMenuItem
                 onClick={() => setPickerOpen(true)}
-                className="items-start gap-2.5 py-2.5"
+                className="items-start gap-2.5 rounded-xl py-2.5"
               >
                 <Send className="mt-0.5 text-slate-600 dark:text-neutral-300" />
                 <div className="min-w-0">
@@ -270,7 +273,10 @@ export const ProposalsTab: React.FC<ProposalsTabProps> = ({
                 </div>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild className="items-center justify-between gap-2.5 py-2.5">
+              <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                External builder
+              </p>
+              <DropdownMenuItem asChild className="items-center justify-between gap-2.5 rounded-xl py-2.5">
                 <a
                   href="https://www.biblion.in"
                   target="_blank"

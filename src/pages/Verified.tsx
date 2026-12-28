@@ -130,7 +130,7 @@ export default function Verified() {
           </div>
 
           {/* Title */}
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-gray-50">
+          <h1 className="text-3xl font-semibold text-gray-900 dark:text-gray-50">
             {status === "success" ? "Congratulations!" : status === "loading" ? "Almost there…" : "Oops! something went wrong"}
           </h1>
 

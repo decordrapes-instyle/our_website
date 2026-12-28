@@ -37,6 +37,11 @@ const CLIENT_LOGOS: LogoSpec[] = [
     lightSrc: "/logos/clients/akdez.jpg",
     rounded: true,
   },
+  {
+    name: "Mojo Hostels",
+    lightSrc: "/logos/clients/mojo-hostels.png",
+    darkSrc: "/logos/clients/mojo-hostels-dark.png",
+  },
 ];
 
 // Temporarily paused from homepage display; assets & specs retained for easy re-enabling

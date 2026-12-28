@@ -83,6 +83,7 @@ export interface BrowserNotificationPayload {
   title: string;
   body: string;
   tag?: string;
+  routePath?: string;
   routeHash?: string;
   icon?: string;
   onClick?: () => void;
@@ -98,7 +99,11 @@ export async function showBrowserNotification(
   if (Notification.permission !== "granted") return false;
   if (!isDesktopAlertsEnabled()) return false;
 
-  const targetUrl = payload.routeHash
+  const targetUrl = payload.routePath
+    ? payload.routePath.startsWith("/profile")
+      ? payload.routePath
+      : `/profile/${payload.routePath.replace(/^\/+/, "")}`
+    : payload.routeHash
     ? `/profile${payload.routeHash.startsWith("#") ? payload.routeHash : `#${payload.routeHash}`}`
     : "/profile";
 
@@ -131,6 +136,9 @@ export async function showBrowserNotification(
       notification.close();
       if (payload.onClick) {
         payload.onClick();
+      } else if (payload.routePath) {
+        window.history.pushState({}, "", targetUrl);
+        window.dispatchEvent(new PopStateEvent("popstate"));
       } else if (payload.routeHash) {
         window.location.hash = payload.routeHash;
       }

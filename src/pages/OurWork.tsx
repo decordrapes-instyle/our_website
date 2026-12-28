@@ -8,6 +8,7 @@ import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import { ArrowRight, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
+import PageDoodleBackdrop from '../components/common/PageDoodleBackdrop';
 
 interface WorkItem {
   id: string;
@@ -210,13 +211,18 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
           : 'relative overflow-hidden bg-neutral-50 dark:bg-neutral-950 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-neutral-900 dark:text-neutral-100 transition-colors duration-300'
       }
     >
+      {/* Doodle backdrop for standalone /our-work page */}
+      {!horizontalPreview && !useEmbeddedShowcase && (
+        <PageDoodleBackdrop className="absolute inset-x-0 top-0 z-0 h-[360px]" />
+      )}
+
       {/* Header */}
       {!horizontalPreview && showTitle && (
         <div
           className={
             isEmbedded
               ? 'mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4'
-              : 'relative text-center mb-12'
+              : 'relative z-10 text-center mb-12'
           }
         >
           <div className={isEmbedded ? 'max-w-xl' : 'max-w-2xl mx-auto'}>
@@ -227,7 +233,7 @@ const OurWorkPublic: React.FC<OurWorkPublicProps> = ({
               className={
                 isEmbedded
                   ? 'hm-display mt-1.5 text-3xl sm:text-4xl lg:text-5xl font-semibold text-neutral-900 dark:text-white'
-                  : 'text-3xl sm:text-4xl md:text-5xl font-light tracking-tight text-neutral-950 dark:text-white mt-2 mb-3'
+                  : 'text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-neutral-950 dark:text-white mt-2 mb-3'
               }
             >
               Our Work in Bengaluru

@@ -39,7 +39,7 @@ export default function MaintenancePage({
 
         {/* Heading */}
         <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white font-display">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display">
             {pageName ? `${pageName} is Under Construction` : 'This Page is Under Construction'}
           </h1>
           <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-md mx-auto">

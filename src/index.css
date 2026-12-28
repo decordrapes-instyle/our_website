@@ -19,6 +19,10 @@
 }
 
 @layer base {
+  html, body {
+    font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-optical-sizing: auto;
+  }
   @media (max-width:380px) {
     html {
       font-size: 92%;

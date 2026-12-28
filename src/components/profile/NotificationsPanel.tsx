@@ -6,10 +6,10 @@ import {
   CheckCheck,
   ExternalLink,
   FileText,
+  Info,
   Megaphone,
   Package,
   Send,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -72,7 +72,7 @@ const TONE_STYLES: Record<
     badgeLabel: "Proposal",
   },
   system: {
-    icon: Sparkles,
+    icon: Info,
     wrapClass:
       "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80 dark:bg-neutral-800 dark:text-neutral-200 dark:ring-neutral-700",
     badgeLabel: "Tip",

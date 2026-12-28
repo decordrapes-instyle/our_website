@@ -12,6 +12,7 @@ import {
   Languages,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import PageDoodleBackdrop from '../components/common/PageDoodleBackdrop';
 
 function BrandMark() {
   return (
@@ -39,7 +40,7 @@ function SectionHeading({
         <BrandMark />
       </div>
 
-      <h2 className="text-2xl sm:text-3xl font-light tracking-tight text-neutral-950 dark:text-white">
+      <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white">
         {title}
       </h2>
 
@@ -216,6 +217,7 @@ const About: React.FC = () => {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors duration-300">
       <div className="relative overflow-hidden">
+        <PageDoodleBackdrop className="absolute inset-x-0 top-0 z-0 h-[440px] sm:h-[520px]" />
         <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] rounded-full bg-sky-400/5 dark:bg-sky-400/5 blur-3xl" />
         <div className="pointer-events-none absolute top-20 right-0 w-[300px] h-[300px] rounded-full bg-amber-400/5 dark:bg-amber-400/5 blur-3xl" />
 
@@ -225,9 +227,9 @@ const About: React.FC = () => {
               <BrandMark />
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-neutral-950 dark:text-white">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-neutral-950 dark:text-white">
               About{' '}
-              <span className="font-normal bg-gradient-to-r from-sky-500 to-sky-600 dark:from-sky-400 dark:to-sky-300 bg-clip-text text-transparent">
+              <span className="text-[#058dd0] dark:text-[#4db8ee]">
                 {storeName}
               </span>
             </h1>
@@ -406,7 +408,6 @@ const About: React.FC = () => {
                       size === 'lg' ? 'w-28 h-28' : size === 'md' ? 'w-24 h-24' : 'w-20 h-20'
                     }`}
                   >
-                    <div className="absolute inset-0 rounded-full bg-gradient-to-br from-sky-400 to-amber-400 opacity-0 group-hover:opacity-100 blur-md transition-opacity duration-500" />
                     <div
                       className={`relative overflow-hidden rounded-full ring-4 ring-white dark:ring-neutral-900 ${
                         size === 'lg' ? 'w-28 h-28' : size === 'md' ? 'w-24 h-24' : 'w-20 h-20'
@@ -561,7 +562,7 @@ const About: React.FC = () => {
                 <p className="text-xs uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400 mb-2">
                   Showroom &amp; Home Visits
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-light text-neutral-950 dark:text-white">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-neutral-950 dark:text-white">
                   Ready to explore swatches in person?
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">

@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { ElementType } from "react";
 import {
   ArrowLeft,
@@ -248,7 +248,52 @@ const parseRemoteNotices = (
     .filter((item): item is RemoteNotice => Boolean(item));
 };
 
+const buildPortalPath = (
+  nextTab: Tab,
+  category: string | null = null,
+  quotation: string | null = null,
+  proposalId: string | null = null,
+  nextProfileSection: ProfileSection = "list",
+  warrantyId: string | null = null
+): string => {
+  if (nextTab === "home") return "/profile";
+  if (nextTab === "pricelist") {
+    return category
+      ? `/profile/pricelist/category/${encodeURIComponent(category)}`
+      : "/profile/pricelist";
+  }
+  if (nextTab === "quotations") {
+    return quotation
+      ? `/profile/quotations/${encodeURIComponent(quotation)}`
+      : "/profile/quotations";
+  }
+  if (nextTab === "proposals") {
+    return proposalId
+      ? `/profile/proposals/${encodeURIComponent(proposalId)}`
+      : "/profile/proposals";
+  }
+  if (nextTab === "warranty") {
+    return warrantyId
+      ? `/profile/warranty/${encodeURIComponent(warrantyId)}`
+      : "/profile/warranty";
+  }
+  if (nextProfileSection === "settings") return "/profile/setting";
+  if (nextProfileSection === "personal") return "/profile/account/personal";
+  if (nextProfileSection === "company") return "/profile/account/company";
+  return "/profile/account";
+};
+
+const safeDecodeSegment = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+};
+
 const Profile: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { currentUser, updateProfile, logout } = useAuth();
   const user = currentUser as ProfileUser | null;
   const { resolvedTheme, setTheme } = useContext(ThemeContext);
@@ -337,15 +382,23 @@ const Profile: React.FC = () => {
     const handler = (event: MessageEvent) => {
       const data = event.data as { type?: string; url?: string } | undefined;
       if (data?.type !== "PORTAL_NOTIFICATION_CLICK" || !data.url) return;
+      if (data.url.startsWith("/profile")) {
+        navigate(data.url);
+        return;
+      }
       const hashIdx = data.url.indexOf("#");
       if (hashIdx >= 0) {
-        window.location.hash = data.url.slice(hashIdx);
+        const legacy = data.url.slice(hashIdx + 1);
+        const mapped = legacy.startsWith("settings") || legacy === "profile/settings"
+          ? "/profile/setting"
+          : `/profile/${legacy}`;
+        navigate(mapped);
       }
     };
     navigator.serviceWorker.addEventListener("message", handler);
     return () =>
       navigator.serviceWorker.removeEventListener("message", handler);
-  }, []);
+  }, [navigate]);
 
   const [role, setRole] = useState<string | null | undefined>(undefined);
   const uid = user?.uid || user?.id;
@@ -382,13 +435,14 @@ const Profile: React.FC = () => {
       quotation: string | null = null,
       replace = false,
       proposalId: string | null = null,
-      nextProfileSection: ProfileSection = "list"
+      nextProfileSection: ProfileSection = "list",
+      warrantyId: string | null = null
     ) => {
       setTab(nextTab);
       setSelectedCategory(category);
       setSelectedQuotationNumber(quotation);
       setActiveProposalId(proposalId);
-      setActiveWarrantyId(null);
+      setActiveWarrantyId(warrantyId);
       setSearch("");
       setProfileSection(nextProfileSection);
       setOrderRequestsOpen(false);
@@ -396,33 +450,30 @@ const Profile: React.FC = () => {
       setQuickViewRequestId(null);
       setNotificationOpen(false);
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-      const suffix =
-        nextTab === "pricelist" && category
-          ? `/category/${encodeURIComponent(category)}`
-          : nextTab === "quotations" && quotation
-          ? `/${encodeURIComponent(quotation)}`
-          : nextTab === "proposals" && proposalId
-          ? `/${encodeURIComponent(proposalId)}`
-          : nextTab === "profile" && nextProfileSection === "settings"
-          ? "/settings"
-          : "";
-      const url = `#${nextTab}${suffix}`;
-      const state = {
-        portal: true,
-        tab: nextTab,
+      const targetPath = buildPortalPath(
+        nextTab,
         category,
         quotation,
         proposalId,
-        profileSection: nextProfileSection,
-      };
-      if (replace) window.history.replaceState(state, "", url);
-      else window.history.pushState(state, "", url);
+        nextProfileSection,
+        warrantyId
+      );
+      if (location.pathname !== targetPath || location.hash) {
+        navigate(targetPath, { replace });
+      }
     },
-    []
+    [location.pathname, location.hash, navigate]
   );
 
   const openTab = useCallback(
     (nextTab: Tab) => applyRoute(nextTab),
+    [applyRoute]
+  );
+
+  const handleProfileSectionChange = useCallback(
+    (nextSection: ProfileSection) => {
+      applyRoute("profile", null, null, false, null, nextSection);
+    },
     [applyRoute]
   );
 
@@ -529,7 +580,7 @@ const Profile: React.FC = () => {
                 title: n.title,
                 body: n.detail || "New portal update",
                 tag: n.id,
-                routeHash: "#profile",
+                routePath: "/profile/account",
               });
             }
           }
@@ -586,7 +637,7 @@ const Profile: React.FC = () => {
               title: `Quotation ${q.quotationNumber} · ${label}`,
               body: `Status changed from ${prevLabel} to ${label} (${totalText})`,
               tag: `quote-${q.quotationNumber}-${nextStatus}`,
-              routeHash: `#quotations/${encodeURIComponent(q.quotationNumber)}`,
+              routePath: `/profile/quotations/${encodeURIComponent(q.quotationNumber)}`,
               onClick: () => openQuotation(q.quotationNumber),
             });
           } else if (prevStatus === undefined) {
@@ -595,7 +646,7 @@ const Profile: React.FC = () => {
               title: `New quotation ${q.quotationNumber}`,
               body: `${label} · ${totalText}`,
               tag: `quote-new-${q.quotationNumber}`,
-              routeHash: `#quotations/${encodeURIComponent(q.quotationNumber)}`,
+              routePath: `/profile/quotations/${encodeURIComponent(q.quotationNumber)}`,
               onClick: () => openQuotation(q.quotationNumber),
             });
           }
@@ -639,9 +690,9 @@ const Profile: React.FC = () => {
                 ? `Quotation ${quoteNo} is now linked to your request.`
                 : meta?.note || "Your order request status changed.",
               tag: `order-${req.id}-${req.status}`,
-              routeHash: quoteNo
-                ? `#quotations/${encodeURIComponent(quoteNo)}`
-                : `#home/request/${encodeURIComponent(req.id)}`,
+              routePath: quoteNo
+                ? `/profile/quotations/${encodeURIComponent(quoteNo)}`
+                : `/profile/request/${encodeURIComponent(req.id)}`,
             });
           }
         }
@@ -728,83 +779,156 @@ const Profile: React.FC = () => {
     }
   };
 
-  // Hash routing
+  // Nested path routing under /profile/* (with automatic upgrade from legacy #hash URLs)
   useEffect(() => {
-    const route = () => {
-      const hash = window.location.hash.replace(/^#/, "");
-      const [rawTab, rawPart, ...rest] = hash.split("/");
-      const normalizedRaw = rawTab === "history" ? "quotations" : rawTab;
-      const known: Tab[] = [
-        "home",
-        "pricelist",
-        "quotations",
-        "proposals",
-        "warranty",
-        "profile",
-      ];
-      const parsedTab =
-        normalizedRaw === "settings"
-          ? "profile"
-          : known.includes(normalizedRaw as Tab)
-          ? (normalizedRaw as Tab)
-          : "home";
-      const isNarrow =
-        typeof window !== "undefined" && window.innerWidth < 768;
-      const nextTab: Tab =
-        parsedTab === "proposals" && isNarrow ? "quotations" : parsedTab;
-      const category =
-        nextTab === "pricelist" && rawPart === "category"
-          ? decodeURIComponent(rest.join("/"))
-          : null;
-      const quotation =
-        nextTab === "quotations" && rawPart
-          ? decodeURIComponent([rawPart, ...rest].join("/"))
-          : null;
-      const proposalId =
-        nextTab === "proposals" && rawPart
-          ? decodeURIComponent([rawPart, ...rest].join("/"))
-          : null;
-      const warrantyId =
-        nextTab === "warranty" && rawPart
-          ? decodeURIComponent([rawPart, ...rest].join("/"))
-          : null;
-      const nextProfileSection: ProfileSection =
-        normalizedRaw === "settings" ||
-        (nextTab === "profile" &&
-          (rawPart === "settings" || rawPart === "branding"))
-          ? "settings"
-          : nextTab === "profile" && rawPart === "personal"
-          ? "personal"
-          : nextTab === "profile" && rawPart === "company"
-          ? "company"
-          : "list";
-      const requestId =
-        nextTab === "home" && rawPart === "requests"
-          ? decodeURIComponent(rest.join("/")) || null
-          : null;
-      const quickRequestId =
-        nextTab === "home" && rawPart === "request"
-          ? decodeURIComponent(rest.join("/")) || null
-          : null;
+    const rawHash = (location.hash || "").replace(/^#/, "").trim();
+    const knownTabs: Tab[] = [
+      "home",
+      "pricelist",
+      "quotations",
+      "proposals",
+      "warranty",
+      "profile",
+    ];
 
-      setOrderSheetOpen(false);
-      setOrderRequestsOpen(!!(nextTab === "home" && rawPart === "requests"));
-      setSelectedOrderRequestId(requestId);
-      setQuickViewRequestId(quickRequestId);
-      setTab(nextTab);
-      setSelectedCategory(category);
-      setSelectedQuotationNumber(quotation);
-      setActiveProposalId(proposalId);
-      setActiveWarrantyId(warrantyId);
-      setSearch("");
-      setProfileSection(nextProfileSection);
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    };
-    if (!window.location.hash) applyRoute("home", null, null, true);
-    else route();
-    window.addEventListener("popstate", route);
-    return () => window.removeEventListener("popstate", route);
-  }, [applyRoute]);
+    const subPath = location.pathname
+      .replace(/^\/profile\/?/i, "")
+      .replace(/\/+$/, "");
+
+    let rawTab = "";
+    let rawPart = "";
+    let rest: string[] = [];
+    let isLegacyHash = false;
+
+    if (rawHash) {
+      const [hTab, hPart = "", ...hRest] = rawHash.split("/");
+      if (
+        knownTabs.includes(hTab as Tab) ||
+        hTab === "history" ||
+        hTab === "settings" ||
+        hTab === "setting"
+      ) {
+        isLegacyHash = true;
+        rawTab = hTab;
+        rawPart = hPart;
+        rest = hRest;
+      }
+    }
+
+    if (!isLegacyHash) {
+      const [pTab = "", pPart = "", ...pRest] = subPath
+        ? subPath.split("/")
+        : [];
+      rawTab = pTab;
+      rawPart = pPart;
+      rest = pRest;
+    }
+
+    const normalizedRaw =
+      rawTab === "history"
+        ? "quotations"
+        : rawTab === "setting" || rawTab === "settings" || rawTab === "branding"
+        ? "settings"
+        : rawTab === "account"
+        ? "profile"
+        : rawTab;
+
+    const isRequests =
+      normalizedRaw === "requests" ||
+      (normalizedRaw === "home" && rawPart === "requests");
+    const isQuickRequest =
+      normalizedRaw === "request" ||
+      (normalizedRaw === "home" && rawPart === "request");
+
+    const parsedTab: Tab =
+      isRequests || isQuickRequest
+        ? "home"
+        : normalizedRaw === "settings"
+        ? "profile"
+        : knownTabs.includes(normalizedRaw as Tab)
+        ? (normalizedRaw as Tab)
+        : "home";
+
+    const isNarrow =
+      typeof window !== "undefined" && window.innerWidth < 768;
+    const nextTab: Tab =
+      parsedTab === "proposals" && isNarrow ? "quotations" : parsedTab;
+
+    const category =
+      nextTab === "pricelist" && rawPart === "category"
+        ? safeDecodeSegment(rest.join("/"))
+        : nextTab === "pricelist" && rawPart
+        ? safeDecodeSegment([rawPart, ...rest].join("/"))
+        : null;
+    const quotation =
+      nextTab === "quotations" && rawPart
+        ? safeDecodeSegment([rawPart, ...rest].join("/"))
+        : null;
+    const proposalId =
+      nextTab === "proposals" && rawPart
+        ? safeDecodeSegment([rawPart, ...rest].join("/"))
+        : null;
+    const warrantyId =
+      nextTab === "warranty" && rawPart
+        ? safeDecodeSegment([rawPart, ...rest].join("/"))
+        : null;
+
+    const nextProfileSection: ProfileSection =
+      normalizedRaw === "settings" ||
+      (nextTab === "profile" &&
+        (rawPart === "setting" ||
+          rawPart === "settings" ||
+          rawPart === "branding"))
+        ? "settings"
+        : nextTab === "profile" && rawPart === "personal"
+        ? "personal"
+        : nextTab === "profile" && rawPart === "company"
+        ? "company"
+        : "list";
+
+    const requestId = isRequests
+      ? normalizedRaw === "requests"
+        ? safeDecodeSegment([rawPart, ...rest].filter(Boolean).join("/")) || null
+        : safeDecodeSegment(rest.join("/")) || null
+      : null;
+    const quickRequestId = isQuickRequest
+      ? normalizedRaw === "request"
+        ? safeDecodeSegment([rawPart, ...rest].filter(Boolean).join("/")) || null
+        : safeDecodeSegment(rest.join("/")) || null
+      : null;
+
+    setOrderSheetOpen(false);
+    setOrderRequestsOpen(isRequests);
+    setSelectedOrderRequestId(requestId);
+    setQuickViewRequestId(quickRequestId);
+    setTab(nextTab);
+    setSelectedCategory(category);
+    setSelectedQuotationNumber(quotation);
+    setActiveProposalId(proposalId);
+    setActiveWarrantyId(warrantyId);
+    setSearch("");
+    setProfileSection(nextProfileSection);
+
+    if (isLegacyHash) {
+      const upgraded = isRequests
+        ? requestId
+          ? `/profile/requests/${encodeURIComponent(requestId)}`
+          : "/profile/requests"
+        : isQuickRequest && quickRequestId
+        ? `/profile/request/${encodeURIComponent(quickRequestId)}`
+        : buildPortalPath(
+            nextTab,
+            category,
+            quotation,
+            proposalId,
+            nextProfileSection,
+            warrantyId
+          );
+      navigate(upgraded, { replace: true });
+    } else if (rawTab === "settings" || rawTab === "branding" || (rawTab === "profile" && rawPart === "settings")) {
+      navigate("/profile/setting", { replace: true });
+    }
+  }, [location.pathname, location.hash, navigate]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -836,15 +960,13 @@ const Profile: React.FC = () => {
     setQuickViewRequestId(null);
     setNotificationOpen(false);
     setOrderSheetOpen(false);
-    window.history.pushState(
-      { portal: true, tab: "home", orderRequests: true, requestId: requestId || null },
-      "",
+    navigate(
       requestId
-        ? `#home/requests/${encodeURIComponent(requestId)}`
-        : "#home/requests"
+        ? `/profile/requests/${encodeURIComponent(requestId)}`
+        : "/profile/requests"
     );
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, []);
+  }, [navigate]);
 
   const openOrderRequestQuickView = useCallback((requestId: string) => {
     setTab("home");
@@ -853,13 +975,9 @@ const Profile: React.FC = () => {
     setQuickViewRequestId(requestId);
     setNotificationOpen(false);
     setOrderSheetOpen(false);
-    window.history.pushState(
-      { portal: true, tab: "home", quickRequest: requestId },
-      "",
-      `#home/request/${encodeURIComponent(requestId)}`
-    );
+    navigate(`/profile/request/${encodeURIComponent(requestId)}`);
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, []);
+  }, [navigate]);
 
   const brandingStatus = getBrandingCompleteness(branding);
 
@@ -1009,8 +1127,7 @@ const Profile: React.FC = () => {
       : tab;
 
   const openProfileEdit = (section: ProfileSection = "company") => {
-    applyRoute("profile");
-    setProfileSection(section);
+    applyRoute("profile", null, null, false, null, section);
     setEditIntent(true);
   };
 
@@ -1115,21 +1232,7 @@ const Profile: React.FC = () => {
   };
 
   const openWarranty = (warrantyId?: string) => {
-    setActiveWarrantyId(warrantyId || null);
-    setTab("warranty");
-    setNotificationOpen(false);
-    setOrderRequestsOpen(false);
-    setSelectedOrderRequestId(null);
-    setQuickViewRequestId(null);
-    const url = warrantyId
-      ? `#warranty/${encodeURIComponent(warrantyId)}`
-      : "#warranty";
-    window.history.pushState(
-      { portal: true, tab: "warranty", warrantyId: warrantyId || null },
-      "",
-      url
-    );
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    applyRoute("warranty", null, null, false, null, "list", warrantyId || null);
   };
 
   const forwardedQuotationSet = new Set(
@@ -1173,7 +1276,7 @@ const Profile: React.FC = () => {
       className="portal-surface app-shell min-h-screen bg-[#f7f9fb] text-[14px] text-slate-900 antialiased dark:bg-neutral-950 dark:text-white"
       style={{
         fontFamily:
-          "'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
+          "'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif",
       }}
     >
       <div className="app-status-scrim" aria-hidden="true" />
@@ -1251,7 +1354,7 @@ const Profile: React.FC = () => {
             {tab === "home" && !restricted && quickViewRequest && (
               <OrderRequestSheetDetail
                 request={quickViewRequest}
-                onClose={() => window.history.back()}
+                onClose={() => navigate("/profile")}
                 onOpenQuotation={openQuotation}
               />
             )}
@@ -1319,7 +1422,7 @@ const Profile: React.FC = () => {
                 quotationsCount={quotations.length}
                 proposalsCount={proposals.length}
                 section={profileSection}
-                setSection={setProfileSection}
+                setSection={handleProfileSectionChange}
                 form={form}
                 saving={saving}
                 updateField={updateField}

@@ -1,106 +1,66 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  ArrowRight,
-  BookOpen,
-  Phone,
-  Layers,
-  Blinds,
-  Columns3,
-  CloudRain,
-  Shield,
-  Zap,
-  Building2,
-} from 'lucide-react';
-import MotorizedShowcase from '../components/MotorizedShowcase';
+import { ArrowRight, BookOpen, Phone } from 'lucide-react';
+import { MOTOR_BRANDS } from '../data/motorBrands';
+import PageDoodleBackdrop from '../components/common/PageDoodleBackdrop';
 
 interface Offering {
   title: string;
-  summary: string;
-  options: string[];
-  bestFor: string;
-  icon: React.FC<{ className?: string }>;
-  catalogueSlug?: string;
+  description: string;
+  image: string;
+  to: string;
+  cta: string;
 }
 
 const OFFERINGS: Offering[] = [
   {
     title: 'Curtains & Sheer Drapes',
-    summary:
-      'Floor-to-ceiling sheers, dimout fabrics, and blackout drapes stitched to your exact drop—hung on silent recessed tracks or stainless-steel rods.',
-    options: ['Sheer & blackout layers', 'Ripple-fold & pinch-pleat', 'Eyelet & concealed tracks'],
-    bestFor: 'Living rooms & bedrooms',
-    icon: Layers,
+    description: 'Sheer, dimout, and blackout drapes stitched to your drop on silent tracks or rods.',
+    image: '/images/windows/curtains-sheer.jpg',
+    to: '/contact',
+    cta: 'Ask about fabrics',
   },
   {
     title: 'Zebra, Roller & Roman Blinds',
-    summary:
-      'Everyday indoor blinds measured to fit inside or outside your window frame, from alternating day-night stripes to soft folded fabric.',
-    options: ['Zebra day-night', 'Roller & blackout', 'Roman & honeycomb'],
-    bestFor: 'Bedrooms, living areas & studies',
-    icon: Blinds,
-    catalogueSlug: '/catalogue/zebra',
+    description: 'Clean day-night stripes, blackout rollers, soft Roman folds, and honeycomb shades.',
+    image: '/images/windows/zebra-roller-blinds.jpg',
+    to: '/catalogue/zebra',
+    cta: 'View Catalogue',
   },
   {
-    title: 'PVC & Wooden Venetian Blinds',
-    summary:
-      'Tilting slats that let you fine-tune sunlight and privacy. Waterproof PVC handles steam and kitchen grease; basswood adds natural warmth.',
-    options: ['Waterproof PVC slats', '35mm & 50mm real wood', 'Wipe-clean finishes'],
-    bestFor: 'Kitchens, wet balconies & home offices',
-    icon: Columns3,
-    catalogueSlug: '/catalogue/wooden-blinds',
+    title: 'PVC & Wooden Venetians',
+    description: 'Waterproof PVC slats for kitchens and wet areas; natural basswood for warm rooms.',
+    image: '/images/windows/pvc-venetian-blinds.jpg',
+    to: '/catalogue/wooden-blinds',
+    cta: 'View Catalogue',
   },
   {
     title: 'Monsoon Blinds & Zip Screens',
-    summary:
-      'Weather-tested outdoor blinds and clear PVC rain curtains designed to keep Bengaluru rain and dust off balconies without blocking daylight.',
-    options: ['Balcony zip screens', 'Clear PVC rain blinds', 'Heavy-duty exterior rollers'],
-    bestFor: 'Balconies, verandas & sit-outs',
-    icon: CloudRain,
-    catalogueSlug: '/catalogue/outdoor-blinds',
+    description: 'Clear PVC rain blinds and balcony zip screens built to keep wind and rain out.',
+    image: '/images/pricelist/outdoor-pvc-monsoon.jpg',
+    to: '/catalogue/outdoor-blinds',
+    cta: 'View Catalogue',
   },
   {
     title: 'Mosquito Mesh Systems',
-    summary:
-      'Slim powder-coated aluminium frames matched to UPVC windows and balcony sliders so fresh air moves through freely while insects stay out.',
-    options: ['Pleated retractable mesh', 'Sliding & hinged doors', 'Stainless & pet-grade mesh'],
-    bestFor: 'Windows, balconies & main doors',
-    icon: Shield,
+    description: 'Slim pleated and sliding aluminium frames that keep fresh air in and insects out.',
+    image: '/images/windows/mosquito-mesh.jpg',
+    to: '/contact',
+    cta: 'Book measurement',
   },
   {
-    title: 'Motorised Systems & Automation',
-    summary:
-      'Quiet wired and rechargeable battery motors for curtains, blinds, and skylights—paired to remote, mobile app, or voice schedules.',
-    options: ['Somfy, Dooya, Wistar & Novo', 'Pull-to-start tracks', 'Wire-free battery retrofit'],
-    bestFor: 'Tall windows, smart homes & media rooms',
-    icon: Zap,
-    catalogueSlug: '/catalogue/motorized-solutions',
+    title: 'Motorised Systems',
+    description: 'Quiet remote, app, and voice control for curtains, blinds, and skylights.',
+    image: '/images/windows/motorised-blinds.jpg',
+    to: '/catalogue/motorized-solutions',
+    cta: 'View Catalogue',
   },
   {
-    title: 'Commercial & Office Solutions',
-    summary:
-      'Solar sunscreen rollers, vertical blinds, PVC strip curtains, and wide-span shading built for glare reduction and long daily use.',
-    options: ['Solar screen rollers', 'Vertical blinds', 'Flame-retardant fabrics'],
-    bestFor: 'Offices, clinics, studios & retail spaces',
-    icon: Building2,
-  },
-];
-
-const PROCESS = [
-  {
-    step: '01',
-    title: 'Visit & swatches',
-    detail: 'Stop by our Mission Road showroom or call us for a home visit with fabric books.',
-  },
-  {
-    step: '02',
-    title: 'Exact measurements',
-    detail: 'We measure every window on site and share a straightforward itemised quote.',
-  },
-  {
-    step: '03',
-    title: 'Custom fitting',
-    detail: 'Fabricated to size in our workshop and fitted cleanly by our own installation team.',
+    title: 'Commercial & Office Shading',
+    description: 'Solar screen rollers, vertical blinds, and strip curtains for offices and clinics.',
+    image: '/images/windows/industrial-blinds.jpg',
+    to: '/contact',
+    cta: 'Discuss a project',
   },
 ];
 
@@ -116,142 +76,151 @@ const Products: React.FC = () => {
   }, [location.hash]);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto transition-colors space-y-16">
-      {/* Simple Editorial Header */}
-      <header className="max-w-2xl space-y-3">
-        <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0373ab] dark:text-[#4db8ee] font-semibold">
-          What We Offer
-        </p>
-        <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-neutral-900 dark:text-white font-display tracking-tight leading-[1.1]">
-          Window &amp; outdoor shading, made to your space.
-        </h1>
-        <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
-          Everything we supply is custom-measured, stitched or cut to size in Bengaluru, and installed by our team—with a five-year warranty on workmanship and hardware.
-        </p>
-        <div className="pt-2 flex flex-wrap items-center gap-3">
-          <Link
-            to="/contact"
-            className="inline-flex items-center gap-2 rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 text-sm font-semibold hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors"
-          >
-            <span>Book a free visit</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/catalogue"
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 px-5 py-2.5 text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Open Catalogue</span>
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-white dark:bg-neutral-950 transition-colors">
+      {/* Smooth-fading doodle hero */}
+      <section className="relative overflow-hidden">
+        <PageDoodleBackdrop
+          className="absolute inset-x-0 top-0 z-0 h-[360px] sm:h-[400px]"
+        />
 
-      {/* Offerings List — clean hairline rows instead of product cards */}
-      <section aria-label="Our offerings">
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
-          {OFFERINGS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article
-                key={item.title}
-                className="py-7 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start"
-              >
-                <div className="md:col-span-4 flex items-start gap-3.5">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 dark:bg-neutral-900 text-[#0373ab] dark:text-[#4db8ee]">
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-semibold text-neutral-900 dark:text-white font-display leading-snug">
-                      {item.title}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                      {item.bestFor}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="md:col-span-6 space-y-2.5">
-                  <p className="text-sm sm:text-[15px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                    {item.summary}
-                  </p>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    {item.options.join('  ·  ')}
-                  </p>
-                </div>
-
-                <div className="md:col-span-2 flex md:justify-end pt-1">
-                  {item.catalogueSlug ? (
-                    <Link
-                      to={item.catalogueSlug}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0373ab] dark:text-[#4db8ee] hover:underline whitespace-nowrap"
-                    >
-                      <span>Catalogue</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/contact"
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:text-[#0373ab] dark:hover:text-[#4db8ee] transition-colors whitespace-nowrap"
-                    >
-                      <span>Enquire</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-10 sm:pb-14 text-center">
+          <div className="mb-4 flex items-center justify-center gap-1.5" aria-hidden="true">
+            <span className="h-1.5 w-7 rounded-full bg-[#058dd0]" />
+            <span className="h-1.5 w-3 rounded-full bg-[#f59e0b]" />
+          </div>
+          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#0373ab] dark:text-[#4db8ee] font-semibold">
+            What We Offer
+          </p>
+          <h1 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display leading-[1.08]">
+            Window &amp; outdoor offerings.
+          </h1>
+          <p className="mt-4 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
+            Everything is measured at your space, made to fit in Bengaluru, and installed by our own team.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/catalogue"
+              className="inline-flex items-center gap-2 rounded-full bg-[#058dd0] text-white px-5 py-2.5 text-sm font-semibold hover:bg-[#0373ab] transition-colors"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Open Catalogue</span>
+            </Link>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 rounded-full border border-[#f59e0b]/70 bg-[#f59e0b]/10 text-[#92400e] dark:text-[#fbbf24] dark:border-[#f59e0b]/45 px-5 py-2.5 text-sm font-semibold hover:bg-[#f59e0b] hover:text-[#062a3d] transition-colors"
+            >
+              <span>Book a free visit</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Simple 3-step How It Works */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {PROCESS.map((item) => (
-          <div key={item.step} className="space-y-1.5">
-            <span className="text-xs font-mono text-neutral-400 dark:text-neutral-500">
-              {item.step}
-            </span>
-            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
-              {item.title}
-            </h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              {item.detail}
+      {/* Clean visual offering grid — no prices, no showcase modals, no clutter */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 space-y-16 sm:space-y-20">
+        <section
+          aria-label="Offerings"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-12"
+        >
+          {OFFERINGS.map((item) => (
+            <Link
+              key={item.title}
+              to={item.to}
+              className="group flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-2xl"
+            >
+              <div className="relative overflow-hidden rounded-2xl aspect-[16/10] bg-neutral-100 dark:bg-neutral-900">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                />
+              </div>
+              <div className="pt-4 space-y-1.5">
+                <h2 className="text-lg font-semibold text-neutral-900 dark:text-white font-display tracking-tight leading-snug">
+                  {item.title}
+                </h2>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  {item.description}
+                </p>
+                <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#0373ab] dark:text-[#4db8ee]">
+                  {item.cta}
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </section>
+
+        {/* Quiet Motorised Brands Row (preserves /products#motorised anchor) */}
+        <section
+          id="motorised"
+          className="border-y border-neutral-200/80 dark:border-neutral-800/80 py-10 flex flex-col md:flex-row md:items-center justify-between gap-8"
+        >
+          <div className="max-w-sm space-y-1">
+            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-neutral-400 dark:text-neutral-500">
+              Automation Partners
+            </p>
+            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white font-display">
+              Genuine wired &amp; battery motors
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+              Supplied, fitted, and paired to remote, app, or voice controls.
             </p>
           </div>
-        ))}
-      </section>
+          <div className="flex flex-wrap items-center gap-8 sm:gap-10">
+            {MOTOR_BRANDS.map((brand) => (
+              <div key={brand.id} className="flex items-center">
+                {brand.darkLogo ? (
+                  <>
+                    <img
+                      src={brand.lightLogo}
+                      alt={brand.name}
+                      decoding="async"
+                      className="h-6 sm:h-7 w-auto object-contain opacity-85 dark:hidden"
+                    />
+                    <img
+                      src={brand.darkLogo}
+                      alt={brand.name}
+                      decoding="async"
+                      className="h-6 sm:h-7 w-auto object-contain opacity-85 hidden dark:block"
+                    />
+                  </>
+                ) : (
+                  <img
+                    src={brand.lightLogo}
+                    alt={brand.name}
+                    decoding="async"
+                    className={`h-6 sm:h-7 w-auto object-contain opacity-85 ${
+                      brand.invertOnLight ? 'invert dark:invert-0' : ''
+                    }`}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* Motorised Brands Section (keeps #motorised anchor live) */}
-      <MotorizedShowcase compact />
-
-      {/* Quiet Catalogue & Contact Strip */}
-      <section className="flex flex-col md:flex-row md:items-center justify-between gap-6 py-8 px-6 sm:px-8 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800">
-        <div className="max-w-xl space-y-1.5">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white font-display">
-            Want to see series sheets or talk through your windows?
-          </h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            Browse our full Catalogue with codes and specs, or reach out for a quick recommendation and home measurement visit.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Link
-            to="/catalogue"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors text-sm"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Open Catalogue</span>
-          </Link>
+        {/* Simple bottom prompt */}
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div>
+            <h2 className="text-xl font-semibold text-neutral-900 dark:text-white font-display">
+              Not sure which option suits your room?
+            </h2>
+            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              We bring swatch books to your home anywhere in Bengaluru.
+            </p>
+          </div>
           <Link
             to="/contact"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-medium hover:bg-white dark:hover:bg-neutral-800 transition-colors text-sm"
+            className="inline-flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-full bg-[#f59e0b] text-[#062a3d] text-sm font-semibold hover:bg-[#fbb53a] transition-colors shrink-0"
           >
             <Phone className="w-4 h-4" />
             <span>Get in touch</span>
           </Link>
-        </div>
-      </section>
+        </section>
+      </main>
     </div>
   );
 };

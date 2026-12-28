@@ -8,6 +8,7 @@ import { FileDown, Share2, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { SheetHeaderBrand } from '../components/catalogue/SheetBrandWatermark';
 import { useNavigate } from 'react-router-dom';
+import PageDoodleBackdrop from '../../components/common/PageDoodleBackdrop';
 
 interface FadeInDetailImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
@@ -155,7 +156,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     const shareUrl = `${window.location.origin}${buildCataloguePath(catalogue.slug, product.primaryCode)}`;
     updateOgMetadata({
-      title: `${product.name} (${product.primaryCode}) — ${catalogue.title} | ${catalogue.brand || 'Decor Drapes Instyle'}`,
+      title: `${product.name} (${product.primaryCode}) | ${catalogue.title} | ${catalogue.brand || 'Decor Drapes Instyle'}`,
       description: product.summary || `${product.name} specifications & swatch gallery.`,
       image: buildDynamicOgImageUrl(catalogue.slug, product.primaryCode),
       url: shareUrl,
@@ -230,7 +231,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   };
 
   return (
-    <div id="detail">
+    <div id="detail" className="relative">
+      {/* Monochrome doodles across the desk background outside A4 sheets */}
+      <PageDoodleBackdrop
+        fade="none"
+        softCenter={false}
+        intensity="soft"
+        className="fixed inset-0 z-0"
+      />
+
       {/* Back button */}
       <button
         type="button"
@@ -272,7 +281,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </button>
       </div>
 
-      <main className="pages">
+      <main className="pages relative z-10">
         {/* ===== SHEET 1: Overview, First Image & Specs ===== */}
         <section className="sheet dsheet">
           <div className="in">
